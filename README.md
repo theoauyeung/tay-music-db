@@ -9,6 +9,7 @@ A personal music analytics system built on ListenBrainz listening history (conne
 - **Rotation detection** — classifies tracks/artists/albums as *New in Rotation* (recently discovered) or *Back in Rotation* (returning after a gap)
 - **Era detection** — PELT change-point detection on weekly artist distributions identifies distinct listening eras over time
 - **Calendar stats** — yearly / monthly / weekly breakdowns with period navigation, timezone-aware boundaries
+- **The Observatory** — four planned statistical studies (obsessions, artist networks, year-end forecast, listening states). The page and schemas exist; the models wait for enough history. See `docs/observatory-roadmap.md`
 - **Monthly Issue** — a versioned snapshot of each month's listening: top artists/tracks/albums, rotation highlights, personal records
 
 ## Stack
@@ -28,6 +29,7 @@ A personal music analytics system built on ListenBrainz listening history (conne
 ```
 app/                    The UI
   [period]/page.tsx     Dashboard (yearly/monthly/weekly)
+  observatory/          The Observatory; preview/ shows its design with invented data
   admin/                Artwork admin page
   components/           Shared page components
   api/                  API routes: stats, rotation, eras, issues, sync, config
@@ -45,7 +47,7 @@ data/                   Collection and storage
 
 analytics/              The numbers
   site/                 TypeScript: stats engine, rankings, calendar, artist credits
-  models/               Python: rotation, eras, artist-weight estimator
+  models/               Python: rotation, eras, artist-weight estimator; observatory/ (placeholders)
   tests/                Both languages, with shared test cases
 
 docs/                   Methodology, research, design, brand/ (logo drafts)

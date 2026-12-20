@@ -1,0 +1,16 @@
+import type { Feature, Results } from '@/analytics/site/observatory/schemas'
+import { ForecastView } from './ForecastView'
+import { ObsessionView } from './ObsessionView'
+import { StatesView } from './StatesView'
+import { UniverseView } from './UniverseView'
+
+/** The finished form of a study, or null when it has no result. The live page and the preview both draw from here. */
+export function studyResult(feature: Feature, results: Results) {
+  if (feature === 'obsession_analysis') {
+    const e = results.obsession_analysis
+    return e ? <ObsessionView result={e.result} start={e.data_start} end={e.data_end} /> : null
+  }
+  if (feature === 'musical_universe') return results.musical_universe ? <UniverseView result={results.musical_universe.result} /> : null
+  if (feature === 'wrapped_forecast') return results.wrapped_forecast ? <ForecastView result={results.wrapped_forecast.result} /> : null
+  return results.listening_states ? <StatesView result={results.listening_states.result} /> : null
+}

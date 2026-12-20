@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import Link from 'next/link'
 import { Artwork } from '@/app/components/Artwork'
+import { isYearlyOpen, Masthead } from '@/app/components/Masthead'
 import { ListeningCalendar } from '@/app/components/ListeningCalendar'
 import type { StatsResponse, TopArtist, TopAlbum, TopTrack } from '@/analytics/site/types'
 import { isHistoryFile, toBatches } from '@/data/spotify/history'
@@ -25,7 +25,6 @@ const ROW = '#E5E2D9'
 const PLACEHOLDER = '#E8E5DF'
 const SERIF = 'var(--serif)'
 
-const YEARLY_OPENS = new Date('2027-01-01T00:00:00')
 const TRACKING_ORIGIN_MONTH = { y: 2026, m: 11 }            // December 2026 = issue 001
 const TRACKING_ORIGIN_WEEK = Date.parse('2026-12-14T08:00:00Z') // Monday, Pacific midnight
 const DAY_MS = 86_400_000
@@ -136,18 +135,6 @@ function leadNote(artist: TopArtist, stats: StatsResponse): string {
 
 // ─── Small pieces ──────────────────────────────────────────────────────────────
 
-function BrandMark({ size = 34 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden>
-      <circle cx="63" cy="50" r="27" fill={INK} />
-      <circle cx="63" cy="50" r="19" fill="none" stroke={IVORY} strokeWidth="1.5" />
-      <rect x="10" y="20" width="57" height="60" fill={INK} stroke={IVORY} strokeWidth="2" />
-      <rect x="18" y="28" width="41" height="44" fill="none" stroke={IVORY} strokeWidth="1.2" />
-      <path d="M28 39 H49 M38.5 39 V62" fill="none" stroke={IVORY} strokeWidth="3.8" strokeLinecap="butt" />
-    </svg>
-  )
-}
-
 function MetricToggle({ label, value, onChange }: { label: string; value: Metric; onChange: (m: Metric) => void }) {
   return (
     <div role="group" aria-label={label} style={{ display: 'flex', fontSize: 12, border: `1px solid ${RULE}` }}>
@@ -254,7 +241,7 @@ export default function DashboardPage() {
   const [locked, setLocked] = useState<'sync' | 'import' | null>(null)
   const [password, setPassword] = useState('')
   const { rotation, lastSync } = useSideData()
-  const yearlyOpen = Date.now() >= YEARLY_OPENS.getTime()
+  const yearlyOpen = isYearlyOpen()
 
   const fetchStats = useCallback(async (p: PeriodType, off: number) => {
     setStatsLoading(true)
@@ -376,44 +363,17 @@ export default function DashboardPage() {
       <div className="ed-wrap">
 
         {/* ── Masthead ───────────────────────────────────────────────────── */}
-        <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '22px 0 18px', borderBottom: `1px solid ${INK}` }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <BrandMark />
-            <div>
-              <div style={{ fontFamily: SERIF, fontSize: 22, fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1 }}>Tay Music DB</div>
-              <div style={{ fontSize: 10, letterSpacing: '0.16em', color: MUTED, marginTop: 4, minHeight: 15 }}>
-                {stats && !statsError ? issueLabel(stats, period) : '\u00a0'}
-              </div>
+        <Masthead current={period} issue={stats && !statsError ? issueLabel(stats, period) : '\u00a0'}>
+          {stats && !statsError && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+              <button type="button" aria-label={`Previous ${unit.toLowerCase()}`} disabled={atEarliest || statsLoading} onClick={() => navigate(-1)}
+                style={{ ...arrow, color: atEarliest ? '#B8B5AC' : INK, cursor: atEarliest ? 'default' : 'pointer' }}>‹</button>
+              <span style={{ fontFamily: SERIF, fontSize: 16, minWidth: 120, textAlign: 'center' }}>{periodLabel(stats, period)}</span>
+              <button type="button" aria-label={`Next ${unit.toLowerCase()}`} disabled={offset >= 0 || statsLoading} onClick={() => navigate(1)}
+                style={{ ...arrow, color: offset >= 0 ? '#B8B5AC' : INK, cursor: offset >= 0 ? 'default' : 'pointer' }}>›</button>
             </div>
-          </div>
-          <nav aria-label="Period" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 24, fontSize: 13 }}>
-            <div style={{ display: 'flex', gap: 18 }}>
-              {(['weekly', 'monthly'] as const).map(p => (
-                <Link key={p} href={`/${p}`} aria-current={p === period ? 'page' : undefined} style={p === period
-                  ? { fontWeight: 600, borderBottom: `1px solid ${INK}`, paddingBottom: 2 }
-                  : { color: MUTED }}>
-                  {capitalise(p)}
-                </Link>
-              ))}
-              {yearlyOpen ? (
-                <Link href="/yearly" aria-current={period === 'yearly' ? 'page' : undefined} style={period === 'yearly'
-                  ? { fontWeight: 600, borderBottom: `1px solid ${INK}`, paddingBottom: 2 }
-                  : { color: MUTED }}>Yearly</Link>
-              ) : (
-                <span style={{ color: '#8A8A80' }}>Yearly <span style={{ fontSize: 10, letterSpacing: '0.08em' }}>· FROM JAN 2027</span></span>
-              )}
-            </div>
-            {stats && !statsError && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-                <button type="button" aria-label={`Previous ${unit.toLowerCase()}`} disabled={atEarliest || statsLoading} onClick={() => navigate(-1)}
-                  style={{ ...arrow, color: atEarliest ? '#B8B5AC' : INK, cursor: atEarliest ? 'default' : 'pointer' }}>‹</button>
-                <span style={{ fontFamily: SERIF, fontSize: 16, minWidth: 120, textAlign: 'center' }}>{periodLabel(stats, period)}</span>
-                <button type="button" aria-label={`Next ${unit.toLowerCase()}`} disabled={offset >= 0 || statsLoading} onClick={() => navigate(1)}
-                  style={{ ...arrow, color: offset >= 0 ? '#B8B5AC' : INK, cursor: offset >= 0 ? 'default' : 'pointer' }}>›</button>
-              </div>
-            )}
-          </nav>
-        </header>
+          )}
+        </Masthead>
 
         {/* ── Yearly before 2027 ─────────────────────────────────────────── */}
         {(statsError === 'coming_soon' || (period === 'yearly' && !yearlyOpen)) && (

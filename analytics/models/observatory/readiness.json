@@ -1,0 +1,30 @@
+{
+  "note": "Provisional minimums for a first attempt at each model, read by the site and by the Python scripts. Reaching them starts validation; only passing validation publishes a result.",
+  "metrics": {
+    "plays": "Plays",
+    "listening_days": "Days with listening",
+    "full_weeks": "Full weeks of history",
+    "full_months": "Full calendar months",
+    "sessions": "Listening sessions",
+    "repeat_songs": "Songs played 10 times or more",
+    "regular_artists": "Artists played 5 times or more"
+  },
+  "features": {
+    "obsession_analysis": {
+      "minimums": { "full_weeks": 26, "repeat_songs": 30 },
+      "validation": "The decay curve must predict the later weeks of obsessions it has not seen better than a simple average does."
+    },
+    "musical_universe": {
+      "minimums": { "regular_artists": 60, "sessions": 200, "full_weeks": 12 },
+      "validation": "The same communities must reappear when part of the listening is left out."
+    },
+    "wrapped_forecast": {
+      "minimums": { "full_months": 12, "listening_days": 250 },
+      "validation": "Replayed over past months, the 80% ranges must contain the true total about 80% of the time."
+    },
+    "listening_states": {
+      "minimums": { "full_weeks": 40, "sessions": 300, "listening_days": 150 },
+      "validation": "The model must find the same states from different starting points, and describe unseen weeks better than a single average state."
+    }
+  }
+}

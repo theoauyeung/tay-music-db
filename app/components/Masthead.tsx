@@ -1,0 +1,50 @@
+import type { ReactNode } from 'react'
+import Link from 'next/link'
+
+const INK = '#292923'
+const IVORY = '#F7F5EF'
+const MUTED = '#686860'
+
+const YEARLY_OPENS = new Date('2027-01-01T00:00:00')
+export const isYearlyOpen = () => Date.now() >= YEARLY_OPENS.getTime()
+
+const SECTIONS = [['weekly', 'Weekly'], ['monthly', 'Monthly'], ['yearly', 'Yearly'], ['observatory', 'Observatory']] as const
+
+function BrandMark({ size = 34 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+      <circle cx="63" cy="50" r="27" fill={INK} />
+      <circle cx="63" cy="50" r="19" fill="none" stroke={IVORY} strokeWidth="1.5" />
+      <rect x="10" y="20" width="57" height="60" fill={INK} stroke={IVORY} strokeWidth="2" />
+      <rect x="18" y="28" width="41" height="44" fill="none" stroke={IVORY} strokeWidth="1.2" />
+      <path d="M28 39 H49 M38.5 39 V62" fill="none" stroke={IVORY} strokeWidth="3.8" strokeLinecap="butt" />
+    </svg>
+  )
+}
+
+/** The masthead and main navigation. `children`: controls for the open page, such as the period arrows. */
+export function Masthead({ current, issue, children }: { current: string; issue: string; children?: ReactNode }) {
+  return (
+    <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '22px 0 18px', borderBottom: `1px solid ${INK}` }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <BrandMark />
+        <div>
+          <div style={{ fontFamily: 'var(--serif)', fontSize: 22, fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1 }}>Tay Music DB</div>
+          <div style={{ fontSize: 10, letterSpacing: '0.16em', color: MUTED, marginTop: 4, minHeight: 15 }}>{issue}</div>
+        </div>
+      </div>
+      <nav aria-label="Main" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 24px', fontSize: 13 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 18px' }}>
+          {SECTIONS.map(([id, name]) => id === 'yearly' && !isYearlyOpen() ? (
+            <span key={id} style={{ color: '#8A8A80' }}>Yearly <span style={{ fontSize: 10, letterSpacing: '0.08em' }}>· FROM JAN 2027</span></span>
+          ) : (
+            <Link key={id} href={`/${id}`} aria-current={id === current ? 'page' : undefined} style={id === current
+              ? { fontWeight: 600, borderBottom: `1px solid ${INK}`, paddingBottom: 2 }
+              : { color: MUTED }}>{name}</Link>
+          ))}
+        </div>
+        {children}
+      </nav>
+    </header>
+  )
+}

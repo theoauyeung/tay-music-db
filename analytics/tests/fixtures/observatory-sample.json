@@ -1,0 +1,4714 @@
+{
+ "obsession_analysis": {
+  "schema_version": 1,
+  "feature": "obsession_analysis",
+  "simulated": true,
+  "generated_at": "2030-09-15T12:00:00Z",
+  "data_start": "2029-01-01",
+  "data_end": "2030-09-15",
+  "model": {
+   "name": "burst detection with exponential decay",
+   "version": "sample"
+  },
+  "validation": {
+   "passed": false,
+   "checks": []
+  },
+  "result": {
+   "episodes": [
+    {
+     "id": "sample-1",
+     "entity_type": "track",
+     "entity_id": "salt-lamp-weather",
+     "name": "Salt Lamp Weather",
+     "artist_name": "Oda Vesperlin",
+     "image_url": null,
+     "discovered_on": "2029-09-26",
+     "peak_week": "2029-10-22",
+     "ended_on": "2030-04-28",
+     "peak_plays": 26,
+     "total_plays": 178,
+     "duration_days": 215,
+     "half_life_days": {
+      "estimate": 18,
+      "low": 14,
+      "high": 24,
+      "level": 0.8
+     },
+     "resurgences": [
+      "2030-02-11"
+     ],
+     "weekly": [
+      {
+       "week": "2029-09-24",
+       "plays": 1,
+       "fitted": null
+      },
+      {
+       "week": "2029-10-01",
+       "plays": 4,
+       "fitted": null
+      },
+      {
+       "week": "2029-10-08",
+       "plays": 11,
+       "fitted": null
+      },
+      {
+       "week": "2029-10-15",
+       "plays": 20,
+       "fitted": null
+      },
+      {
+       "week": "2029-10-22",
+       "plays": 26,
+       "fitted": 26
+      },
+      {
+       "week": "2029-10-29",
+       "plays": 20,
+       "fitted": 19.9
+      },
+      {
+       "week": "2029-11-05",
+       "plays": 16,
+       "fitted": 15.3
+      },
+      {
+       "week": "2029-11-12",
+       "plays": 9,
+       "fitted": 11.7
+      },
+      {
+       "week": "2029-11-19",
+       "plays": 9,
+       "fitted": 9
+      },
+      {
+       "week": "2029-11-26",
+       "plays": 6,
+       "fitted": 6.9
+      },
+      {
+       "week": "2029-12-03",
+       "plays": 5,
+       "fitted": 5.3
+      },
+      {
+       "week": "2029-12-10",
+       "plays": 4,
+       "fitted": 4
+      },
+      {
+       "week": "2029-12-17",
+       "plays": 2,
+       "fitted": 3.1
+      },
+      {
+       "week": "2029-12-24",
+       "plays": 2,
+       "fitted": 2.4
+      },
+      {
+       "week": "2029-12-31",
+       "plays": 1,
+       "fitted": 1.8
+      },
+      {
+       "week": "2030-01-07",
+       "plays": 1,
+       "fitted": 1.4
+      },
+      {
+       "week": "2030-01-14",
+       "plays": 2,
+       "fitted": 1.1
+      },
+      {
+       "week": "2030-01-21",
+       "plays": 0,
+       "fitted": 0.8
+      },
+      {
+       "week": "2030-01-28",
+       "plays": 1,
+       "fitted": 0.6
+      },
+      {
+       "week": "2030-02-04",
+       "plays": 0,
+       "fitted": 0.5
+      },
+      {
+       "week": "2030-02-11",
+       "plays": 10,
+       "fitted": 11.4
+      },
+      {
+       "week": "2030-02-18",
+       "plays": 9,
+       "fitted": 8.2
+      },
+      {
+       "week": "2030-02-25",
+       "plays": 6,
+       "fitted": 5.9
+      },
+      {
+       "week": "2030-03-04",
+       "plays": 5,
+       "fitted": 4.2
+      },
+      {
+       "week": "2030-03-11",
+       "plays": 2,
+       "fitted": 3
+      },
+      {
+       "week": "2030-03-18",
+       "plays": 2,
+       "fitted": 2.2
+      },
+      {
+       "week": "2030-03-25",
+       "plays": 2,
+       "fitted": 1.6
+      },
+      {
+       "week": "2030-04-01",
+       "plays": 1,
+       "fitted": 1.1
+      },
+      {
+       "week": "2030-04-08",
+       "plays": 0,
+       "fitted": 0.8
+      },
+      {
+       "week": "2030-04-15",
+       "plays": 1,
+       "fitted": 0.6
+      },
+      {
+       "week": "2030-04-22",
+       "plays": 0,
+       "fitted": 0.4
+      }
+     ]
+    },
+    {
+     "id": "sample-2",
+     "entity_type": "artist",
+     "entity_id": "paper-meridian",
+     "name": "Paper Meridian",
+     "artist_name": "Paper Meridian",
+     "image_url": null,
+     "discovered_on": "2029-01-31",
+     "peak_week": "2029-03-12",
+     "ended_on": "2030-02-10",
+     "peak_plays": 41,
+     "total_plays": 567,
+     "duration_days": 376,
+     "half_life_days": {
+      "estimate": 43,
+      "low": 34,
+      "high": 57,
+      "level": 0.8
+     },
+     "resurgences": [
+      "2029-08-27"
+     ],
+     "weekly": [
+      {
+       "week": "2029-01-29",
+       "plays": 1,
+       "fitted": null
+      },
+      {
+       "week": "2029-02-05",
+       "plays": 5,
+       "fitted": null
+      },
+      {
+       "week": "2029-02-12",
+       "plays": 9,
+       "fitted": null
+      },
+      {
+       "week": "2029-02-19",
+       "plays": 16,
+       "fitted": null
+      },
+      {
+       "week": "2029-02-26",
+       "plays": 22,
+       "fitted": null
+      },
+      {
+       "week": "2029-03-05",
+       "plays": 33,
+       "fitted": null
+      },
+      {
+       "week": "2029-03-12",
+       "plays": 41,
+       "fitted": 41
+      },
+      {
+       "week": "2029-03-19",
+       "plays": 37,
+       "fitted": 36.7
+      },
+      {
+       "week": "2029-03-26",
+       "plays": 37,
+       "fitted": 32.8
+      },
+      {
+       "week": "2029-04-02",
+       "plays": 27,
+       "fitted": 29.3
+      },
+      {
+       "week": "2029-04-09",
+       "plays": 23,
+       "fitted": 26.2
+      },
+      {
+       "week": "2029-04-16",
+       "plays": 23,
+       "fitted": 23.4
+      },
+      {
+       "week": "2029-04-23",
+       "plays": 23,
+       "fitted": 21
+      },
+      {
+       "week": "2029-04-30",
+       "plays": 18,
+       "fitted": 18.7
+      },
+      {
+       "week": "2029-05-07",
+       "plays": 19,
+       "fitted": 16.8
+      },
+      {
+       "week": "2029-05-14",
+       "plays": 15,
+       "fitted": 15
+      },
+      {
+       "week": "2029-05-21",
+       "plays": 11,
+       "fitted": 13.4
+      },
+      {
+       "week": "2029-05-28",
+       "plays": 10,
+       "fitted": 12
+      },
+      {
+       "week": "2029-06-04",
+       "plays": 10,
+       "fitted": 10.7
+      },
+      {
+       "week": "2029-06-11",
+       "plays": 7,
+       "fitted": 9.6
+      },
+      {
+       "week": "2029-06-18",
+       "plays": 7,
+       "fitted": 8.6
+      },
+      {
+       "week": "2029-06-25",
+       "plays": 9,
+       "fitted": 7.7
+      },
+      {
+       "week": "2029-07-02",
+       "plays": 6,
+       "fitted": 6.9
+      },
+      {
+       "week": "2029-07-09",
+       "plays": 4,
+       "fitted": 6.1
+      },
+      {
+       "week": "2029-07-16",
+       "plays": 6,
+       "fitted": 5.5
+      },
+      {
+       "week": "2029-07-23",
+       "plays": 3,
+       "fitted": 4.9
+      },
+      {
+       "week": "2029-07-30",
+       "plays": 5,
+       "fitted": 4.4
+      },
+      {
+       "week": "2029-08-06",
+       "plays": 3,
+       "fitted": 3.9
+      },
+      {
+       "week": "2029-08-13",
+       "plays": 3,
+       "fitted": 3.5
+      },
+      {
+       "week": "2029-08-20",
+       "plays": 4,
+       "fitted": 3.1
+      },
+      {
+       "week": "2029-08-27",
+       "plays": 17,
+       "fitted": 17.8
+      },
+      {
+       "week": "2029-09-03",
+       "plays": 17,
+       "fitted": 15.5
+      },
+      {
+       "week": "2029-09-10",
+       "plays": 16,
+       "fitted": 13.6
+      },
+      {
+       "week": "2029-09-17",
+       "plays": 13,
+       "fitted": 11.9
+      },
+      {
+       "week": "2029-09-24",
+       "plays": 8,
+       "fitted": 10.4
+      },
+      {
+       "week": "2029-10-01",
+       "plays": 8,
+       "fitted": 9.1
+      },
+      {
+       "week": "2029-10-08",
+       "plays": 6,
+       "fitted": 7.9
+      },
+      {
+       "week": "2029-10-15",
+       "plays": 7,
+       "fitted": 6.9
+      },
+      {
+       "week": "2029-10-22",
+       "plays": 4,
+       "fitted": 6
+      },
+      {
+       "week": "2029-10-29",
+       "plays": 6,
+       "fitted": 5.3
+      },
+      {
+       "week": "2029-11-05",
+       "plays": 3,
+       "fitted": 4.6
+      },
+      {
+       "week": "2029-11-12",
+       "plays": 3,
+       "fitted": 4
+      },
+      {
+       "week": "2029-11-19",
+       "plays": 2,
+       "fitted": 3.5
+      },
+      {
+       "week": "2029-11-26",
+       "plays": 4,
+       "fitted": 3.1
+      },
+      {
+       "week": "2029-12-03",
+       "plays": 3,
+       "fitted": 2.7
+      },
+      {
+       "week": "2029-12-10",
+       "plays": 2,
+       "fitted": 2.4
+      },
+      {
+       "week": "2029-12-17",
+       "plays": 3,
+       "fitted": 2.1
+      },
+      {
+       "week": "2029-12-24",
+       "plays": 1,
+       "fitted": 1.8
+      },
+      {
+       "week": "2029-12-31",
+       "plays": 2,
+       "fitted": 1.6
+      },
+      {
+       "week": "2030-01-07",
+       "plays": 1,
+       "fitted": 1.4
+      },
+      {
+       "week": "2030-01-14",
+       "plays": 1,
+       "fitted": 1.2
+      },
+      {
+       "week": "2030-01-21",
+       "plays": 2,
+       "fitted": 1.1
+      },
+      {
+       "week": "2030-01-28",
+       "plays": 0,
+       "fitted": 0.9
+      },
+      {
+       "week": "2030-02-04",
+       "plays": 1,
+       "fitted": 0.8
+      }
+     ]
+    },
+    {
+     "id": "sample-3",
+     "entity_type": "track",
+     "entity_id": "nine-small-rooms",
+     "name": "Nine Small Rooms",
+     "artist_name": "Halden Moorcroft",
+     "image_url": null,
+     "discovered_on": "2029-04-11",
+     "peak_week": "2029-04-23",
+     "ended_on": "2029-06-10",
+     "peak_plays": 19,
+     "total_plays": 65,
+     "duration_days": 61,
+     "half_life_days": {
+      "estimate": 10,
+      "low": 8,
+      "high": 13,
+      "level": 0.8
+     },
+     "resurgences": [],
+     "weekly": [
+      {
+       "week": "2029-04-09",
+       "plays": 3,
+       "fitted": null
+      },
+      {
+       "week": "2029-04-16",
+       "plays": 9,
+       "fitted": null
+      },
+      {
+       "week": "2029-04-23",
+       "plays": 19,
+       "fitted": 19
+      },
+      {
+       "week": "2029-04-30",
+       "plays": 13,
+       "fitted": 11.6
+      },
+      {
+       "week": "2029-05-07",
+       "plays": 9,
+       "fitted": 7.1
+      },
+      {
+       "week": "2029-05-14",
+       "plays": 6,
+       "fitted": 4.3
+      },
+      {
+       "week": "2029-05-21",
+       "plays": 3,
+       "fitted": 2.6
+      },
+      {
+       "week": "2029-05-28",
+       "plays": 2,
+       "fitted": 1.6
+      },
+      {
+       "week": "2029-06-04",
+       "plays": 1,
+       "fitted": 1
+      }
+     ]
+    },
+    {
+     "id": "sample-4",
+     "entity_type": "artist",
+     "entity_id": "the-slow-harbourers",
+     "name": "The Slow Harbourers",
+     "artist_name": "The Slow Harbourers",
+     "image_url": null,
+     "discovered_on": "2029-06-06",
+     "peak_week": "2029-07-09",
+     "ended_on": "2029-10-28",
+     "peak_plays": 33,
+     "total_plays": 241,
+     "duration_days": 145,
+     "half_life_days": {
+      "estimate": 29,
+      "low": 22,
+      "high": 38,
+      "level": 0.8
+     },
+     "resurgences": [],
+     "weekly": [
+      {
+       "week": "2029-06-04",
+       "plays": 1,
+       "fitted": null
+      },
+      {
+       "week": "2029-06-11",
+       "plays": 6,
+       "fitted": null
+      },
+      {
+       "week": "2029-06-18",
+       "plays": 8,
+       "fitted": null
+      },
+      {
+       "week": "2029-06-25",
+       "plays": 18,
+       "fitted": null
+      },
+      {
+       "week": "2029-07-02",
+       "plays": 22,
+       "fitted": null
+      },
+      {
+       "week": "2029-07-09",
+       "plays": 33,
+       "fitted": 33
+      },
+      {
+       "week": "2029-07-16",
+       "plays": 26,
+       "fitted": 27.9
+      },
+      {
+       "week": "2029-07-23",
+       "plays": 23,
+       "fitted": 23.5
+      },
+      {
+       "week": "2029-07-30",
+       "plays": 17,
+       "fitted": 19.9
+      },
+      {
+       "week": "2029-08-06",
+       "plays": 18,
+       "fitted": 16.8
+      },
+      {
+       "week": "2029-08-13",
+       "plays": 12,
+       "fitted": 14.2
+      },
+      {
+       "week": "2029-08-20",
+       "plays": 10,
+       "fitted": 12
+      },
+      {
+       "week": "2029-08-27",
+       "plays": 8,
+       "fitted": 10.1
+      },
+      {
+       "week": "2029-09-03",
+       "plays": 7,
+       "fitted": 8.5
+      },
+      {
+       "week": "2029-09-10",
+       "plays": 7,
+       "fitted": 7.2
+      },
+      {
+       "week": "2029-09-17",
+       "plays": 6,
+       "fitted": 6.1
+      },
+      {
+       "week": "2029-09-24",
+       "plays": 4,
+       "fitted": 5.1
+      },
+      {
+       "week": "2029-10-01",
+       "plays": 4,
+       "fitted": 4.3
+      },
+      {
+       "week": "2029-10-08",
+       "plays": 4,
+       "fitted": 3.7
+      },
+      {
+       "week": "2029-10-15",
+       "plays": 4,
+       "fitted": 3.1
+      },
+      {
+       "week": "2029-10-22",
+       "plays": 3,
+       "fitted": 2.6
+      }
+     ]
+    },
+    {
+     "id": "sample-5",
+     "entity_type": "track",
+     "entity_id": "cartographer-s-lullaby",
+     "name": "Cartographer’s Lullaby",
+     "artist_name": "Paper Meridian",
+     "image_url": null,
+     "discovered_on": "2029-08-01",
+     "peak_week": "2029-08-20",
+     "ended_on": "2030-08-04",
+     "peak_plays": 15,
+     "total_plays": 171,
+     "duration_days": 369,
+     "half_life_days": {
+      "estimate": 23,
+      "low": 18,
+      "high": 30,
+      "level": 0.8
+     },
+     "resurgences": [
+      "2029-12-10",
+      "2030-05-06"
+     ],
+     "weekly": [
+      {
+       "week": "2029-07-30",
+       "plays": 2,
+       "fitted": null
+      },
+      {
+       "week": "2029-08-06",
+       "plays": 6,
+       "fitted": null
+      },
+      {
+       "week": "2029-08-13",
+       "plays": 10,
+       "fitted": null
+      },
+      {
+       "week": "2029-08-20",
+       "plays": 15,
+       "fitted": 15
+      },
+      {
+       "week": "2029-08-27",
+       "plays": 11,
+       "fitted": 12.2
+      },
+      {
+       "week": "2029-09-03",
+       "plays": 10,
+       "fitted": 9.9
+      },
+      {
+       "week": "2029-09-10",
+       "plays": 6,
+       "fitted": 8
+      },
+      {
+       "week": "2029-09-17",
+       "plays": 8,
+       "fitted": 6.5
+      },
+      {
+       "week": "2029-09-24",
+       "plays": 5,
+       "fitted": 5.2
+      },
+      {
+       "week": "2029-10-01",
+       "plays": 3,
+       "fitted": 4.3
+      },
+      {
+       "week": "2029-10-08",
+       "plays": 2,
+       "fitted": 3.4
+      },
+      {
+       "week": "2029-10-15",
+       "plays": 4,
+       "fitted": 2.8
+      },
+      {
+       "week": "2029-10-22",
+       "plays": 3,
+       "fitted": 2.3
+      },
+      {
+       "week": "2029-10-29",
+       "plays": 2,
+       "fitted": 1.8
+      },
+      {
+       "week": "2029-11-05",
+       "plays": 2,
+       "fitted": 1.5
+      },
+      {
+       "week": "2029-11-12",
+       "plays": 1,
+       "fitted": 1.2
+      },
+      {
+       "week": "2029-11-19",
+       "plays": 2,
+       "fitted": 1
+      },
+      {
+       "week": "2029-11-26",
+       "plays": 1,
+       "fitted": 0.8
+      },
+      {
+       "week": "2029-12-03",
+       "plays": 1,
+       "fitted": 0.6
+      },
+      {
+       "week": "2029-12-10",
+       "plays": 8,
+       "fitted": 8.5
+      },
+      {
+       "week": "2029-12-17",
+       "plays": 7,
+       "fitted": 6.6
+      },
+      {
+       "week": "2029-12-24",
+       "plays": 6,
+       "fitted": 5.1
+      },
+      {
+       "week": "2029-12-31",
+       "plays": 2,
+       "fitted": 3.9
+      },
+      {
+       "week": "2030-01-07",
+       "plays": 3,
+       "fitted": 3
+      },
+      {
+       "week": "2030-01-14",
+       "plays": 2,
+       "fitted": 2.3
+      },
+      {
+       "week": "2030-01-21",
+       "plays": 2,
+       "fitted": 1.8
+      },
+      {
+       "week": "2030-01-28",
+       "plays": 2,
+       "fitted": 1.4
+      },
+      {
+       "week": "2030-02-04",
+       "plays": 2,
+       "fitted": 1.1
+      },
+      {
+       "week": "2030-02-11",
+       "plays": 0,
+       "fitted": 0.8
+      },
+      {
+       "week": "2030-02-18",
+       "plays": 1,
+       "fitted": 0.6
+      },
+      {
+       "week": "2030-02-25",
+       "plays": 1,
+       "fitted": 0.5
+      },
+      {
+       "week": "2030-03-04",
+       "plays": 0,
+       "fitted": 0.4
+      },
+      {
+       "week": "2030-03-11",
+       "plays": 0,
+       "fitted": 0.3
+      },
+      {
+       "week": "2030-03-18",
+       "plays": 0,
+       "fitted": 0.2
+      },
+      {
+       "week": "2030-03-25",
+       "plays": 0,
+       "fitted": 0.2
+      },
+      {
+       "week": "2030-04-01",
+       "plays": 0,
+       "fitted": 0.1
+      },
+      {
+       "week": "2030-04-08",
+       "plays": 0,
+       "fitted": 0.1
+      },
+      {
+       "week": "2030-04-15",
+       "plays": 0,
+       "fitted": 0.1
+      },
+      {
+       "week": "2030-04-22",
+       "plays": 0,
+       "fitted": 0.1
+      },
+      {
+       "week": "2030-04-29",
+       "plays": 0,
+       "fitted": 0
+      },
+      {
+       "week": "2030-05-06",
+       "plays": 10,
+       "fitted": 10
+      },
+      {
+       "week": "2030-05-13",
+       "plays": 6,
+       "fitted": 7.7
+      },
+      {
+       "week": "2030-05-20",
+       "plays": 5,
+       "fitted": 5.9
+      },
+      {
+       "week": "2030-05-27",
+       "plays": 5,
+       "fitted": 4.6
+      },
+      {
+       "week": "2030-06-03",
+       "plays": 4,
+       "fitted": 3.5
+      },
+      {
+       "week": "2030-06-10",
+       "plays": 3,
+       "fitted": 2.7
+      },
+      {
+       "week": "2030-06-17",
+       "plays": 2,
+       "fitted": 2.1
+      },
+      {
+       "week": "2030-06-24",
+       "plays": 1,
+       "fitted": 1.6
+      },
+      {
+       "week": "2030-07-01",
+       "plays": 2,
+       "fitted": 1.2
+      },
+      {
+       "week": "2030-07-08",
+       "plays": 1,
+       "fitted": 0.9
+      },
+      {
+       "week": "2030-07-15",
+       "plays": 1,
+       "fitted": 0.7
+      },
+      {
+       "week": "2030-07-22",
+       "plays": 1,
+       "fitted": 0.6
+      },
+      {
+       "week": "2030-07-29",
+       "plays": 0,
+       "fitted": 0.4
+      }
+     ]
+    },
+    {
+     "id": "sample-6",
+     "entity_type": "track",
+     "entity_id": "glasshouse-a-m-",
+     "name": "Glasshouse, 4 a.m.",
+     "artist_name": "Tomas Reyelle",
+     "image_url": null,
+     "discovered_on": "2030-01-23",
+     "peak_week": "2030-01-28",
+     "ended_on": "2030-03-03",
+     "peak_plays": 31,
+     "total_plays": 73,
+     "duration_days": 40,
+     "half_life_days": {
+      "estimate": 8,
+      "low": 6,
+      "high": 10,
+      "level": 0.8
+     },
+     "resurgences": [],
+     "weekly": [
+      {
+       "week": "2030-01-21",
+       "plays": 7,
+       "fitted": null
+      },
+      {
+       "week": "2030-01-28",
+       "plays": 31,
+       "fitted": 31
+      },
+      {
+       "week": "2030-02-04",
+       "plays": 15,
+       "fitted": 16.5
+      },
+      {
+       "week": "2030-02-11",
+       "plays": 11,
+       "fitted": 8.8
+      },
+      {
+       "week": "2030-02-18",
+       "plays": 6,
+       "fitted": 4.7
+      },
+      {
+       "week": "2030-02-25",
+       "plays": 3,
+       "fitted": 2.5
+      }
+     ]
+    },
+    {
+     "id": "sample-7",
+     "entity_type": "artist",
+     "entity_id": "junebird-arcade",
+     "name": "Junebird Arcade",
+     "artist_name": "Junebird Arcade",
+     "image_url": null,
+     "discovered_on": "2030-02-27",
+     "peak_week": "2030-04-15",
+     "ended_on": "2030-08-25",
+     "peak_plays": 38,
+     "total_plays": 360,
+     "duration_days": 180,
+     "half_life_days": {
+      "estimate": 35,
+      "low": 27,
+      "high": 46,
+      "level": 0.8
+     },
+     "resurgences": [],
+     "weekly": [
+      {
+       "week": "2030-02-25",
+       "plays": 1,
+       "fitted": null
+      },
+      {
+       "week": "2030-03-04",
+       "plays": 4,
+       "fitted": null
+      },
+      {
+       "week": "2030-03-11",
+       "plays": 5,
+       "fitted": null
+      },
+      {
+       "week": "2030-03-18",
+       "plays": 12,
+       "fitted": null
+      },
+      {
+       "week": "2030-03-25",
+       "plays": 15,
+       "fitted": null
+      },
+      {
+       "week": "2030-04-01",
+       "plays": 23,
+       "fitted": null
+      },
+      {
+       "week": "2030-04-08",
+       "plays": 32,
+       "fitted": null
+      },
+      {
+       "week": "2030-04-15",
+       "plays": 38,
+       "fitted": 38
+      },
+      {
+       "week": "2030-04-22",
+       "plays": 36,
+       "fitted": 33.1
+      },
+      {
+       "week": "2030-04-29",
+       "plays": 25,
+       "fitted": 28.8
+      },
+      {
+       "week": "2030-05-06",
+       "plays": 22,
+       "fitted": 25.1
+      },
+      {
+       "week": "2030-05-13",
+       "plays": 23,
+       "fitted": 21.8
+      },
+      {
+       "week": "2030-05-20",
+       "plays": 22,
+       "fitted": 19
+      },
+      {
+       "week": "2030-05-27",
+       "plays": 14,
+       "fitted": 16.5
+      },
+      {
+       "week": "2030-06-03",
+       "plays": 14,
+       "fitted": 14.4
+      },
+      {
+       "week": "2030-06-10",
+       "plays": 11,
+       "fitted": 12.5
+      },
+      {
+       "week": "2030-06-17",
+       "plays": 12,
+       "fitted": 10.9
+      },
+      {
+       "week": "2030-06-24",
+       "plays": 9,
+       "fitted": 9.5
+      },
+      {
+       "week": "2030-07-01",
+       "plays": 9,
+       "fitted": 8.3
+      },
+      {
+       "week": "2030-07-08",
+       "plays": 9,
+       "fitted": 7.2
+      },
+      {
+       "week": "2030-07-15",
+       "plays": 7,
+       "fitted": 6.3
+      },
+      {
+       "week": "2030-07-22",
+       "plays": 4,
+       "fitted": 5.5
+      },
+      {
+       "week": "2030-07-29",
+       "plays": 5,
+       "fitted": 4.8
+      },
+      {
+       "week": "2030-08-05",
+       "plays": 3,
+       "fitted": 4.1
+      },
+      {
+       "week": "2030-08-12",
+       "plays": 3,
+       "fitted": 3.6
+      },
+      {
+       "week": "2030-08-19",
+       "plays": 2,
+       "fitted": 3.1
+      }
+     ]
+    },
+    {
+     "id": "sample-8",
+     "entity_type": "track",
+     "entity_id": "understudy",
+     "name": "Understudy",
+     "artist_name": "Junebird Arcade",
+     "image_url": null,
+     "discovered_on": "2030-07-10",
+     "peak_week": "2030-08-05",
+     "ended_on": null,
+     "peak_plays": 22,
+     "total_plays": 111,
+     "duration_days": 68,
+     "half_life_days": {
+      "estimate": 21,
+      "low": 16,
+      "high": 28,
+      "level": 0.8
+     },
+     "resurgences": [],
+     "weekly": [
+      {
+       "week": "2030-07-08",
+       "plays": 2,
+       "fitted": null
+      },
+      {
+       "week": "2030-07-15",
+       "plays": 4,
+       "fitted": null
+      },
+      {
+       "week": "2030-07-22",
+       "plays": 10,
+       "fitted": null
+      },
+      {
+       "week": "2030-07-29",
+       "plays": 15,
+       "fitted": null
+      },
+      {
+       "week": "2030-08-05",
+       "plays": 22,
+       "fitted": 22
+      },
+      {
+       "week": "2030-08-12",
+       "plays": 20,
+       "fitted": 17.5
+      },
+      {
+       "week": "2030-08-19",
+       "plays": 13,
+       "fitted": 13.9
+      },
+      {
+       "week": "2030-08-26",
+       "plays": 9,
+       "fitted": 11
+      },
+      {
+       "week": "2030-09-02",
+       "plays": 10,
+       "fitted": 8.7
+      },
+      {
+       "week": "2030-09-09",
+       "plays": 6,
+       "fitted": 6.9
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "musical_universe": {
+  "schema_version": 1,
+  "feature": "musical_universe",
+  "simulated": true,
+  "generated_at": "2030-09-15T12:00:00Z",
+  "data_start": "2029-01-01",
+  "data_end": "2030-09-15",
+  "model": {
+   "name": "Leiden communities",
+   "version": "sample"
+  },
+  "validation": {
+   "passed": false,
+   "checks": []
+  },
+  "result": {
+   "artists": [
+    {
+     "artist_id": "paper-meridian",
+     "name": "Paper Meridian",
+     "image_url": null,
+     "minutes": 5304,
+     "plays": 1560,
+     "first_heard": "2029-01-01"
+    },
+    {
+     "artist_id": "junebird-arcade",
+     "name": "Junebird Arcade",
+     "image_url": null,
+     "minutes": 4998,
+     "plays": 1470,
+     "first_heard": "2029-01-14"
+    },
+    {
+     "artist_id": "oda-vesperlin",
+     "name": "Oda Vesperlin",
+     "image_url": null,
+     "minutes": 4097,
+     "plays": 1205,
+     "first_heard": "2029-01-27"
+    },
+    {
+     "artist_id": "the-slow-harbourers",
+     "name": "The Slow Harbourers",
+     "image_url": null,
+     "minutes": 3366,
+     "plays": 990,
+     "first_heard": "2029-02-09"
+    },
+    {
+     "artist_id": "tomas-reyelle",
+     "name": "Tomas Reyelle",
+     "image_url": null,
+     "minutes": 2805,
+     "plays": 825,
+     "first_heard": "2029-02-22"
+    },
+    {
+     "artist_id": "halden-moorcroft",
+     "name": "Halden Moorcroft",
+     "image_url": null,
+     "minutes": 2533,
+     "plays": 745,
+     "first_heard": "2029-03-07"
+    },
+    {
+     "artist_id": "velvet-almanack",
+     "name": "Velvet Almanack",
+     "image_url": null,
+     "minutes": 2227,
+     "plays": 655,
+     "first_heard": "2029-03-20"
+    },
+    {
+     "artist_id": "mirrorpine",
+     "name": "Mirrorpine",
+     "image_url": null,
+     "minutes": 2006,
+     "plays": 590,
+     "first_heard": "2029-04-02"
+    },
+    {
+     "artist_id": "cass-ardenwell",
+     "name": "Cass Ardenwell",
+     "image_url": null,
+     "minutes": 1683,
+     "plays": 495,
+     "first_heard": "2029-04-15"
+    },
+    {
+     "artist_id": "low-lanternists",
+     "name": "Low Lanternists",
+     "image_url": null,
+     "minutes": 1547,
+     "plays": 455,
+     "first_heard": "2029-04-28"
+    },
+    {
+     "artist_id": "inkwell-sundays",
+     "name": "Inkwell Sundays",
+     "image_url": null,
+     "minutes": 1428,
+     "plays": 420,
+     "first_heard": "2029-05-11"
+    },
+    {
+     "artist_id": "priya-solenne",
+     "name": "Priya Solenne",
+     "image_url": null,
+     "minutes": 1343,
+     "plays": 395,
+     "first_heard": "2029-05-24"
+    },
+    {
+     "artist_id": "northbound-ferns",
+     "name": "Northbound Ferns",
+     "image_url": null,
+     "minutes": 1224,
+     "plays": 360,
+     "first_heard": "2029-06-06"
+    },
+    {
+     "artist_id": "marlo-quillfeather",
+     "name": "Marlo Quillfeather",
+     "image_url": null,
+     "minutes": 1122,
+     "plays": 330,
+     "first_heard": "2029-06-19"
+    },
+    {
+     "artist_id": "the-tidy-ghosts",
+     "name": "The Tidy Ghosts",
+     "image_url": null,
+     "minutes": 1037,
+     "plays": 305,
+     "first_heard": "2029-07-02"
+    },
+    {
+     "artist_id": "saffron-dialect",
+     "name": "Saffron Dialect",
+     "image_url": null,
+     "minutes": 952,
+     "plays": 280,
+     "first_heard": "2029-07-15"
+    },
+    {
+     "artist_id": "elm-ivorysmith",
+     "name": "Elm & Ivorysmith",
+     "image_url": null,
+     "minutes": 884,
+     "plays": 260,
+     "first_heard": "2029-07-28"
+    },
+    {
+     "artist_id": "desmond-larkrise",
+     "name": "Desmond Larkrise",
+     "image_url": null,
+     "minutes": 816,
+     "plays": 240,
+     "first_heard": "2029-08-10"
+    },
+    {
+     "artist_id": "attic-weather",
+     "name": "Attic Weather",
+     "image_url": null,
+     "minutes": 748,
+     "plays": 220,
+     "first_heard": "2029-08-23"
+    },
+    {
+     "artist_id": "neon-haberdash",
+     "name": "Neon Haberdash",
+     "image_url": null,
+     "minutes": 697,
+     "plays": 205,
+     "first_heard": "2029-09-05"
+    },
+    {
+     "artist_id": "wren-castellary",
+     "name": "Wren Castellary",
+     "image_url": null,
+     "minutes": 646,
+     "plays": 190,
+     "first_heard": "2029-09-18"
+    },
+    {
+     "artist_id": "hollow-postcards",
+     "name": "Hollow Postcards",
+     "image_url": null,
+     "minutes": 595,
+     "plays": 175,
+     "first_heard": "2029-10-01"
+    },
+    {
+     "artist_id": "juno-brackwater",
+     "name": "Juno Brackwater",
+     "image_url": null,
+     "minutes": 544,
+     "plays": 160,
+     "first_heard": "2029-10-14"
+    },
+    {
+     "artist_id": "fernseed-union",
+     "name": "Fernseed Union",
+     "image_url": null,
+     "minutes": 510,
+     "plays": 150,
+     "first_heard": "2029-10-27"
+    },
+    {
+     "artist_id": "pocket-cathedral",
+     "name": "Pocket Cathedral",
+     "image_url": null,
+     "minutes": 459,
+     "plays": 135,
+     "first_heard": "2029-11-09"
+    },
+    {
+     "artist_id": "osric-vane-trio",
+     "name": "Osric Vane Trio",
+     "image_url": null,
+     "minutes": 425,
+     "plays": 125,
+     "first_heard": "2029-11-22"
+    },
+    {
+     "artist_id": "kestrel-motel",
+     "name": "Kestrel Motel",
+     "image_url": null,
+     "minutes": 391,
+     "plays": 115,
+     "first_heard": "2029-12-05"
+    },
+    {
+     "artist_id": "lila-thornbury-oh",
+     "name": "Lila Thornbury-Oh",
+     "image_url": null,
+     "minutes": 357,
+     "plays": 105,
+     "first_heard": "2029-12-18"
+    },
+    {
+     "artist_id": "quiet-machinery-club",
+     "name": "Quiet Machinery Club",
+     "image_url": null,
+     "minutes": 323,
+     "plays": 95,
+     "first_heard": "2029-12-31"
+    },
+    {
+     "artist_id": "bramblewick",
+     "name": "Bramblewick",
+     "image_url": null,
+     "minutes": 289,
+     "plays": 85,
+     "first_heard": "2030-01-13"
+    }
+   ],
+   "networks": [
+    {
+     "kind": "session",
+     "edges": [
+      {
+       "source": "paper-meridian",
+       "target": "oda-vesperlin",
+       "weight": 0.71
+      },
+      {
+       "source": "paper-meridian",
+       "target": "halden-moorcroft",
+       "weight": 0.51
+      },
+      {
+       "source": "paper-meridian",
+       "target": "inkwell-sundays",
+       "weight": 0.68
+      },
+      {
+       "source": "paper-meridian",
+       "target": "the-tidy-ghosts",
+       "weight": 0.53
+      },
+      {
+       "source": "paper-meridian",
+       "target": "attic-weather",
+       "weight": 0.3
+      },
+      {
+       "source": "paper-meridian",
+       "target": "fernseed-union",
+       "weight": 0.82
+      },
+      {
+       "source": "paper-meridian",
+       "target": "pocket-cathedral",
+       "weight": 0.27
+      },
+      {
+       "source": "junebird-arcade",
+       "target": "velvet-almanack",
+       "weight": 0.44
+      },
+      {
+       "source": "junebird-arcade",
+       "target": "priya-solenne",
+       "weight": 0.91
+      },
+      {
+       "source": "junebird-arcade",
+       "target": "saffron-dialect",
+       "weight": 0.98
+      },
+      {
+       "source": "junebird-arcade",
+       "target": "neon-haberdash",
+       "weight": 0.55
+      },
+      {
+       "source": "junebird-arcade",
+       "target": "pocket-cathedral",
+       "weight": 0.98
+      },
+      {
+       "source": "junebird-arcade",
+       "target": "quiet-machinery-club",
+       "weight": 0.89
+      },
+      {
+       "source": "oda-vesperlin",
+       "target": "inkwell-sundays",
+       "weight": 0.87
+      },
+      {
+       "source": "oda-vesperlin",
+       "target": "the-tidy-ghosts",
+       "weight": 0.78
+      },
+      {
+       "source": "oda-vesperlin",
+       "target": "fernseed-union",
+       "weight": 0.59
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "mirrorpine",
+       "weight": 0.28
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "low-lanternists",
+       "weight": 0.31
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "northbound-ferns",
+       "weight": 0.76
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "elm-ivorysmith",
+       "weight": 0.74
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "hollow-postcards",
+       "weight": 0.49
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "kestrel-motel",
+       "weight": 0.59
+      },
+      {
+       "source": "tomas-reyelle",
+       "target": "cass-ardenwell",
+       "weight": 0.78
+      },
+      {
+       "source": "tomas-reyelle",
+       "target": "marlo-quillfeather",
+       "weight": 0.36
+      },
+      {
+       "source": "tomas-reyelle",
+       "target": "desmond-larkrise",
+       "weight": 0.78
+      },
+      {
+       "source": "tomas-reyelle",
+       "target": "juno-brackwater",
+       "weight": 0.44
+      },
+      {
+       "source": "tomas-reyelle",
+       "target": "fernseed-union",
+       "weight": 0.39
+      },
+      {
+       "source": "tomas-reyelle",
+       "target": "lila-thornbury-oh",
+       "weight": 0.74
+      },
+      {
+       "source": "halden-moorcroft",
+       "target": "attic-weather",
+       "weight": 0.4
+      },
+      {
+       "source": "velvet-almanack",
+       "target": "saffron-dialect",
+       "weight": 0.28
+      },
+      {
+       "source": "velvet-almanack",
+       "target": "attic-weather",
+       "weight": 0.86
+      },
+      {
+       "source": "velvet-almanack",
+       "target": "pocket-cathedral",
+       "weight": 0.76
+      },
+      {
+       "source": "cass-ardenwell",
+       "target": "desmond-larkrise",
+       "weight": 0.32
+      },
+      {
+       "source": "cass-ardenwell",
+       "target": "lila-thornbury-oh",
+       "weight": 0.51
+      },
+      {
+       "source": "low-lanternists",
+       "target": "the-tidy-ghosts",
+       "weight": 0.84
+      },
+      {
+       "source": "low-lanternists",
+       "target": "elm-ivorysmith",
+       "weight": 0.74
+      },
+      {
+       "source": "low-lanternists",
+       "target": "hollow-postcards",
+       "weight": 0.48
+      },
+      {
+       "source": "low-lanternists",
+       "target": "osric-vane-trio",
+       "weight": 0.9
+      },
+      {
+       "source": "low-lanternists",
+       "target": "kestrel-motel",
+       "weight": 0.67
+      },
+      {
+       "source": "inkwell-sundays",
+       "target": "the-tidy-ghosts",
+       "weight": 0.35
+      },
+      {
+       "source": "priya-solenne",
+       "target": "saffron-dialect",
+       "weight": 0.73
+      },
+      {
+       "source": "priya-solenne",
+       "target": "pocket-cathedral",
+       "weight": 0.73
+      },
+      {
+       "source": "priya-solenne",
+       "target": "quiet-machinery-club",
+       "weight": 0.61
+      },
+      {
+       "source": "northbound-ferns",
+       "target": "wren-castellary",
+       "weight": 0.72
+      },
+      {
+       "source": "northbound-ferns",
+       "target": "osric-vane-trio",
+       "weight": 0.54
+      },
+      {
+       "source": "marlo-quillfeather",
+       "target": "desmond-larkrise",
+       "weight": 0.5
+      },
+      {
+       "source": "the-tidy-ghosts",
+       "target": "fernseed-union",
+       "weight": 0.57
+      },
+      {
+       "source": "saffron-dialect",
+       "target": "bramblewick",
+       "weight": 0.43
+      },
+      {
+       "source": "elm-ivorysmith",
+       "target": "osric-vane-trio",
+       "weight": 0.33
+      },
+      {
+       "source": "desmond-larkrise",
+       "target": "juno-brackwater",
+       "weight": 0.73
+      },
+      {
+       "source": "neon-haberdash",
+       "target": "quiet-machinery-club",
+       "weight": 0.9
+      },
+      {
+       "source": "juno-brackwater",
+       "target": "lila-thornbury-oh",
+       "weight": 0.38
+      },
+      {
+       "source": "juno-brackwater",
+       "target": "quiet-machinery-club",
+       "weight": 0.63
+      }
+     ],
+     "communities": [
+      {
+       "community_id": "c1",
+       "label": "Late-night folk",
+       "defining_artists": [
+        "paper-meridian",
+        "oda-vesperlin",
+        "halden-moorcroft"
+       ],
+       "share_of_minutes": 0.345
+      },
+      {
+       "community_id": "c2",
+       "label": "Bright electronics",
+       "defining_artists": [
+        "junebird-arcade",
+        "velvet-almanack",
+        "priya-solenne"
+       ],
+       "share_of_minutes": 0.243
+      },
+      {
+       "community_id": "c3",
+       "label": "Slow guitars",
+       "defining_artists": [
+        "the-slow-harbourers",
+        "mirrorpine",
+        "low-lanternists"
+       ],
+       "share_of_minutes": 0.221
+      },
+      {
+       "community_id": "c4",
+       "label": "Voices and piano",
+       "defining_artists": [
+        "tomas-reyelle",
+        "cass-ardenwell",
+        "marlo-quillfeather"
+       ],
+       "share_of_minutes": 0.162
+      }
+     ],
+     "nodes": [
+      {
+       "artist_id": "paper-meridian",
+       "x": 0.284,
+       "y": 0.333,
+       "community_id": "c1",
+       "centrality": 0.8
+      },
+      {
+       "artist_id": "junebird-arcade",
+       "x": 0.725,
+       "y": 0.276,
+       "community_id": "c2",
+       "centrality": 1
+      },
+      {
+       "artist_id": "oda-vesperlin",
+       "x": 0.197,
+       "y": 0.358,
+       "community_id": "c1",
+       "centrality": 0.62
+      },
+      {
+       "artist_id": "the-slow-harbourers",
+       "x": 0.37,
+       "y": 0.758,
+       "community_id": "c3",
+       "centrality": 0.67
+      },
+      {
+       "artist_id": "tomas-reyelle",
+       "x": 0.764,
+       "y": 0.71,
+       "community_id": "c4",
+       "centrality": 0.73
+      },
+      {
+       "artist_id": "halden-moorcroft",
+       "x": 0.278,
+       "y": 0.199,
+       "community_id": "c1",
+       "centrality": 0.19
+      },
+      {
+       "artist_id": "velvet-almanack",
+       "x": 0.655,
+       "y": 0.21,
+       "community_id": "c2",
+       "centrality": 0.49
+      },
+      {
+       "artist_id": "mirrorpine",
+       "x": 0.388,
+       "y": 0.639,
+       "community_id": "c3",
+       "centrality": 0.06
+      },
+      {
+       "artist_id": "cass-ardenwell",
+       "x": 0.831,
+       "y": 0.665,
+       "community_id": "c4",
+       "centrality": 0.34
+      },
+      {
+       "artist_id": "low-lanternists",
+       "x": 0.43,
+       "y": 0.826,
+       "community_id": "c3",
+       "centrality": 0.83
+      },
+      {
+       "artist_id": "inkwell-sundays",
+       "x": 0.335,
+       "y": 0.429,
+       "community_id": "c1",
+       "centrality": 0.4
+      },
+      {
+       "artist_id": "priya-solenne",
+       "x": 0.804,
+       "y": 0.274,
+       "community_id": "c2",
+       "centrality": 0.63
+      },
+      {
+       "artist_id": "northbound-ferns",
+       "x": 0.265,
+       "y": 0.738,
+       "community_id": "c3",
+       "centrality": 0.43
+      },
+      {
+       "artist_id": "marlo-quillfeather",
+       "x": 0.747,
+       "y": 0.818,
+       "community_id": "c4",
+       "centrality": 0.18
+      },
+      {
+       "artist_id": "the-tidy-ghosts",
+       "x": 0.167,
+       "y": 0.234,
+       "community_id": "c1",
+       "centrality": 0.65
+      },
+      {
+       "artist_id": "saffron-dialect",
+       "x": 0.641,
+       "y": 0.363,
+       "community_id": "c2",
+       "centrality": 0.51
+      },
+      {
+       "artist_id": "elm-ivorysmith",
+       "x": 0.476,
+       "y": 0.642,
+       "community_id": "c3",
+       "centrality": 0.38
+      },
+      {
+       "artist_id": "desmond-larkrise",
+       "x": 0.736,
+       "y": 0.585,
+       "community_id": "c4",
+       "centrality": 0.49
+      },
+      {
+       "artist_id": "attic-weather",
+       "x": 0.412,
+       "y": 0.328,
+       "community_id": "c1",
+       "centrality": 0.33
+      },
+      {
+       "artist_id": "neon-haberdash",
+       "x": 0.684,
+       "y": 0.118,
+       "community_id": "c2",
+       "centrality": 0.31
+      },
+      {
+       "artist_id": "wren-castellary",
+       "x": 0.469,
+       "y": 0.437,
+       "community_id": null,
+       "centrality": 0.15
+      },
+      {
+       "artist_id": "hollow-postcards",
+       "x": 0.32,
+       "y": 0.89,
+       "community_id": "c3",
+       "centrality": 0.2
+      },
+      {
+       "artist_id": "juno-brackwater",
+       "x": 0.892,
+       "y": 0.75,
+       "community_id": "c4",
+       "centrality": 0.46
+      },
+      {
+       "artist_id": "fernseed-union",
+       "x": 0.193,
+       "y": 0.484,
+       "community_id": "c1",
+       "centrality": 0.5
+      },
+      {
+       "artist_id": "pocket-cathedral",
+       "x": 0.834,
+       "y": 0.358,
+       "community_id": "c2",
+       "centrality": 0.58
+      },
+      {
+       "artist_id": "osric-vane-trio",
+       "x": 0.613,
+       "y": 0.527,
+       "community_id": null,
+       "centrality": 0.37
+      },
+      {
+       "artist_id": "kestrel-motel",
+       "x": 0.282,
+       "y": 0.585,
+       "community_id": "c3",
+       "centrality": 0.27
+      },
+      {
+       "artist_id": "lila-thornbury-oh",
+       "x": 0.659,
+       "y": 0.816,
+       "community_id": "c4",
+       "centrality": 0.34
+      },
+      {
+       "artist_id": "quiet-machinery-club",
+       "x": 0.561,
+       "y": 0.293,
+       "community_id": "c2",
+       "centrality": 0.64
+      },
+      {
+       "artist_id": "bramblewick",
+       "x": 0.342,
+       "y": 0.578,
+       "community_id": null,
+       "centrality": 0.09
+      }
+     ]
+    },
+    {
+     "kind": "collaboration",
+     "edges": [
+      {
+       "source": "paper-meridian",
+       "target": "oda-vesperlin",
+       "weight": 0.42
+      },
+      {
+       "source": "paper-meridian",
+       "target": "halden-moorcroft",
+       "weight": 0.49
+      },
+      {
+       "source": "paper-meridian",
+       "target": "the-tidy-ghosts",
+       "weight": 0.94
+      },
+      {
+       "source": "paper-meridian",
+       "target": "attic-weather",
+       "weight": 0.67
+      },
+      {
+       "source": "paper-meridian",
+       "target": "fernseed-union",
+       "weight": 0.88
+      },
+      {
+       "source": "junebird-arcade",
+       "target": "velvet-almanack",
+       "weight": 0.75
+      },
+      {
+       "source": "junebird-arcade",
+       "target": "priya-solenne",
+       "weight": 0.64
+      },
+      {
+       "source": "junebird-arcade",
+       "target": "saffron-dialect",
+       "weight": 0.66
+      },
+      {
+       "source": "junebird-arcade",
+       "target": "desmond-larkrise",
+       "weight": 0.61
+      },
+      {
+       "source": "junebird-arcade",
+       "target": "neon-haberdash",
+       "weight": 0.61
+      },
+      {
+       "source": "junebird-arcade",
+       "target": "quiet-machinery-club",
+       "weight": 0.49
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "mirrorpine",
+       "weight": 0.26
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "low-lanternists",
+       "weight": 0.26
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "inkwell-sundays",
+       "weight": 0.63
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "northbound-ferns",
+       "weight": 0.94
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "elm-ivorysmith",
+       "weight": 0.66
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "hollow-postcards",
+       "weight": 0.45
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "kestrel-motel",
+       "weight": 0.37
+      },
+      {
+       "source": "tomas-reyelle",
+       "target": "cass-ardenwell",
+       "weight": 0.89
+      },
+      {
+       "source": "tomas-reyelle",
+       "target": "marlo-quillfeather",
+       "weight": 0.75
+      },
+      {
+       "source": "tomas-reyelle",
+       "target": "juno-brackwater",
+       "weight": 0.92
+      },
+      {
+       "source": "tomas-reyelle",
+       "target": "pocket-cathedral",
+       "weight": 0.51
+      },
+      {
+       "source": "tomas-reyelle",
+       "target": "lila-thornbury-oh",
+       "weight": 0.47
+      },
+      {
+       "source": "velvet-almanack",
+       "target": "pocket-cathedral",
+       "weight": 0.72
+      },
+      {
+       "source": "northbound-ferns",
+       "target": "lila-thornbury-oh",
+       "weight": 0.44
+      },
+      {
+       "source": "northbound-ferns",
+       "target": "quiet-machinery-club",
+       "weight": 0.86
+      },
+      {
+       "source": "marlo-quillfeather",
+       "target": "the-tidy-ghosts",
+       "weight": 0.79
+      },
+      {
+       "source": "marlo-quillfeather",
+       "target": "pocket-cathedral",
+       "weight": 0.39
+      }
+     ],
+     "communities": [
+      {
+       "community_id": "c1",
+       "label": "The Meridian circle",
+       "defining_artists": [
+        "paper-meridian",
+        "oda-vesperlin",
+        "halden-moorcroft"
+       ],
+       "share_of_minutes": 0.314
+      },
+      {
+       "community_id": "c2",
+       "label": "Arcade and friends",
+       "defining_artists": [
+        "junebird-arcade",
+        "velvet-almanack",
+        "priya-solenne"
+       ],
+       "share_of_minutes": 0.25
+      },
+      {
+       "community_id": "c3",
+       "label": "Harbour sessions",
+       "defining_artists": [
+        "the-slow-harbourers",
+        "mirrorpine",
+        "low-lanternists"
+       ],
+       "share_of_minutes": 0.252
+      },
+      {
+       "community_id": "c4",
+       "label": "Reyelle’s guests",
+       "defining_artists": [
+        "tomas-reyelle",
+        "cass-ardenwell",
+        "marlo-quillfeather"
+       ],
+       "share_of_minutes": 0.154
+      }
+     ],
+     "nodes": [
+      {
+       "artist_id": "paper-meridian",
+       "x": 0.731,
+       "y": 0.717,
+       "community_id": "c1",
+       "centrality": 0.9
+      },
+      {
+       "artist_id": "junebird-arcade",
+       "x": 0.275,
+       "y": 0.699,
+       "community_id": "c2",
+       "centrality": 1
+      },
+      {
+       "artist_id": "oda-vesperlin",
+       "x": 0.645,
+       "y": 0.75,
+       "community_id": "c1",
+       "centrality": 0.11
+      },
+      {
+       "artist_id": "the-slow-harbourers",
+       "x": 0.297,
+       "y": 0.287,
+       "community_id": "c3",
+       "centrality": 0.95
+      },
+      {
+       "artist_id": "tomas-reyelle",
+       "x": 0.728,
+       "y": 0.268,
+       "community_id": "c4",
+       "centrality": 0.94
+      },
+      {
+       "artist_id": "halden-moorcroft",
+       "x": 0.773,
+       "y": 0.601,
+       "community_id": "c1",
+       "centrality": 0.13
+      },
+      {
+       "artist_id": "velvet-almanack",
+       "x": 0.198,
+       "y": 0.657,
+       "community_id": "c2",
+       "centrality": 0.39
+      },
+      {
+       "artist_id": "mirrorpine",
+       "x": 0.301,
+       "y": 0.166,
+       "community_id": "c3",
+       "centrality": 0.07
+      },
+      {
+       "artist_id": "cass-ardenwell",
+       "x": 0.79,
+       "y": 0.208,
+       "community_id": "c4",
+       "centrality": 0.24
+      },
+      {
+       "artist_id": "low-lanternists",
+       "x": 0.357,
+       "y": 0.355,
+       "community_id": "c3",
+       "centrality": 0.07
+      },
+      {
+       "artist_id": "inkwell-sundays",
+       "x": 0.194,
+       "y": 0.233,
+       "community_id": "c3",
+       "centrality": 0.17
+      },
+      {
+       "artist_id": "priya-solenne",
+       "x": 0.351,
+       "y": 0.662,
+       "community_id": "c2",
+       "centrality": 0.17
+      },
+      {
+       "artist_id": "northbound-ferns",
+       "x": 0.386,
+       "y": 0.155,
+       "community_id": "c3",
+       "centrality": 0.6
+      },
+      {
+       "artist_id": "marlo-quillfeather",
+       "x": 0.729,
+       "y": 0.379,
+       "community_id": "c4",
+       "centrality": 0.51
+      },
+      {
+       "artist_id": "the-tidy-ghosts",
+       "x": 0.75,
+       "y": 0.836,
+       "community_id": "c1",
+       "centrality": 0.46
+      },
+      {
+       "artist_id": "saffron-dialect",
+       "x": 0.187,
+       "y": 0.786,
+       "community_id": "c2",
+       "centrality": 0.18
+      },
+      {
+       "artist_id": "elm-ivorysmith",
+       "x": 0.294,
+       "y": 0.436,
+       "community_id": "c3",
+       "centrality": 0.18
+      },
+      {
+       "artist_id": "desmond-larkrise",
+       "x": 0.252,
+       "y": 0.543,
+       "community_id": "c2",
+       "centrality": 0.16
+      },
+      {
+       "artist_id": "attic-weather",
+       "x": 0.615,
+       "y": 0.625,
+       "community_id": "c1",
+       "centrality": 0.18
+      },
+      {
+       "artist_id": "neon-haberdash",
+       "x": 0.36,
+       "y": 0.819,
+       "community_id": "c2",
+       "centrality": 0.16
+      },
+      {
+       "artist_id": "wren-castellary",
+       "x": 0.478,
+       "y": 0.433,
+       "community_id": null,
+       "centrality": 0
+      },
+      {
+       "artist_id": "hollow-postcards",
+       "x": 0.224,
+       "y": 0.104,
+       "community_id": "c3",
+       "centrality": 0.12
+      },
+      {
+       "artist_id": "juno-brackwater",
+       "x": 0.687,
+       "y": 0.148,
+       "community_id": "c4",
+       "centrality": 0.24
+      },
+      {
+       "artist_id": "fernseed-union",
+       "x": 0.855,
+       "y": 0.656,
+       "community_id": "c1",
+       "centrality": 0.23
+      },
+      {
+       "artist_id": "pocket-cathedral",
+       "x": 0.862,
+       "y": 0.277,
+       "community_id": "c4",
+       "centrality": 0.43
+      },
+      {
+       "artist_id": "osric-vane-trio",
+       "x": 0.613,
+       "y": 0.521,
+       "community_id": null,
+       "centrality": 0
+      },
+      {
+       "artist_id": "kestrel-motel",
+       "x": 0.449,
+       "y": 0.358,
+       "community_id": "c3",
+       "centrality": 0.1
+      },
+      {
+       "artist_id": "lila-thornbury-oh",
+       "x": 0.612,
+       "y": 0.35,
+       "community_id": "c4",
+       "centrality": 0.24
+      },
+      {
+       "artist_id": "quiet-machinery-club",
+       "x": 0.11,
+       "y": 0.703,
+       "community_id": "c2",
+       "centrality": 0.36
+      },
+      {
+       "artist_id": "bramblewick",
+       "x": 0.336,
+       "y": 0.549,
+       "community_id": null,
+       "centrality": 0
+      }
+     ]
+    },
+    {
+     "kind": "similarity",
+     "edges": [
+      {
+       "source": "paper-meridian",
+       "target": "oda-vesperlin",
+       "weight": 0.79
+      },
+      {
+       "source": "paper-meridian",
+       "target": "halden-moorcroft",
+       "weight": 0.3
+      },
+      {
+       "source": "paper-meridian",
+       "target": "the-tidy-ghosts",
+       "weight": 0.49
+      },
+      {
+       "source": "paper-meridian",
+       "target": "attic-weather",
+       "weight": 0.53
+      },
+      {
+       "source": "paper-meridian",
+       "target": "juno-brackwater",
+       "weight": 0.99
+      },
+      {
+       "source": "paper-meridian",
+       "target": "fernseed-union",
+       "weight": 0.92
+      },
+      {
+       "source": "junebird-arcade",
+       "target": "velvet-almanack",
+       "weight": 0.33
+      },
+      {
+       "source": "junebird-arcade",
+       "target": "priya-solenne",
+       "weight": 0.35
+      },
+      {
+       "source": "junebird-arcade",
+       "target": "saffron-dialect",
+       "weight": 0.51
+      },
+      {
+       "source": "junebird-arcade",
+       "target": "desmond-larkrise",
+       "weight": 0.73
+      },
+      {
+       "source": "junebird-arcade",
+       "target": "neon-haberdash",
+       "weight": 0.36
+      },
+      {
+       "source": "junebird-arcade",
+       "target": "quiet-machinery-club",
+       "weight": 0.47
+      },
+      {
+       "source": "oda-vesperlin",
+       "target": "attic-weather",
+       "weight": 0.36
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "mirrorpine",
+       "weight": 0.81
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "low-lanternists",
+       "weight": 0.4
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "inkwell-sundays",
+       "weight": 0.95
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "northbound-ferns",
+       "weight": 0.75
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "elm-ivorysmith",
+       "weight": 0.99
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "neon-haberdash",
+       "weight": 0.71
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "hollow-postcards",
+       "weight": 0.75
+      },
+      {
+       "source": "the-slow-harbourers",
+       "target": "kestrel-motel",
+       "weight": 0.58
+      },
+      {
+       "source": "tomas-reyelle",
+       "target": "cass-ardenwell",
+       "weight": 0.36
+      },
+      {
+       "source": "tomas-reyelle",
+       "target": "inkwell-sundays",
+       "weight": 0.74
+      },
+      {
+       "source": "tomas-reyelle",
+       "target": "marlo-quillfeather",
+       "weight": 0.96
+      },
+      {
+       "source": "tomas-reyelle",
+       "target": "juno-brackwater",
+       "weight": 0.92
+      },
+      {
+       "source": "tomas-reyelle",
+       "target": "pocket-cathedral",
+       "weight": 0.86
+      },
+      {
+       "source": "tomas-reyelle",
+       "target": "lila-thornbury-oh",
+       "weight": 0.76
+      },
+      {
+       "source": "halden-moorcroft",
+       "target": "saffron-dialect",
+       "weight": 0.62
+      },
+      {
+       "source": "velvet-almanack",
+       "target": "saffron-dialect",
+       "weight": 0.25
+      },
+      {
+       "source": "velvet-almanack",
+       "target": "elm-ivorysmith",
+       "weight": 0.7
+      },
+      {
+       "source": "velvet-almanack",
+       "target": "desmond-larkrise",
+       "weight": 0.4
+      },
+      {
+       "source": "velvet-almanack",
+       "target": "fernseed-union",
+       "weight": 0.42
+      },
+      {
+       "source": "mirrorpine",
+       "target": "low-lanternists",
+       "weight": 0.41
+      },
+      {
+       "source": "mirrorpine",
+       "target": "northbound-ferns",
+       "weight": 0.25
+      },
+      {
+       "source": "mirrorpine",
+       "target": "desmond-larkrise",
+       "weight": 0.43
+      },
+      {
+       "source": "mirrorpine",
+       "target": "hollow-postcards",
+       "weight": 0.84
+      },
+      {
+       "source": "cass-ardenwell",
+       "target": "low-lanternists",
+       "weight": 0.95
+      },
+      {
+       "source": "cass-ardenwell",
+       "target": "marlo-quillfeather",
+       "weight": 0.88
+      },
+      {
+       "source": "cass-ardenwell",
+       "target": "lila-thornbury-oh",
+       "weight": 0.39
+      },
+      {
+       "source": "low-lanternists",
+       "target": "inkwell-sundays",
+       "weight": 0.62
+      },
+      {
+       "source": "low-lanternists",
+       "target": "northbound-ferns",
+       "weight": 0.5
+      },
+      {
+       "source": "low-lanternists",
+       "target": "kestrel-motel",
+       "weight": 0.33
+      },
+      {
+       "source": "inkwell-sundays",
+       "target": "northbound-ferns",
+       "weight": 0.67
+      },
+      {
+       "source": "inkwell-sundays",
+       "target": "elm-ivorysmith",
+       "weight": 0.78
+      },
+      {
+       "source": "inkwell-sundays",
+       "target": "attic-weather",
+       "weight": 0.64
+      },
+      {
+       "source": "inkwell-sundays",
+       "target": "osric-vane-trio",
+       "weight": 0.58
+      },
+      {
+       "source": "inkwell-sundays",
+       "target": "kestrel-motel",
+       "weight": 0.36
+      },
+      {
+       "source": "priya-solenne",
+       "target": "saffron-dialect",
+       "weight": 0.87
+      },
+      {
+       "source": "priya-solenne",
+       "target": "desmond-larkrise",
+       "weight": 0.98
+      },
+      {
+       "source": "priya-solenne",
+       "target": "neon-haberdash",
+       "weight": 0.87
+      },
+      {
+       "source": "priya-solenne",
+       "target": "quiet-machinery-club",
+       "weight": 0.33
+      },
+      {
+       "source": "priya-solenne",
+       "target": "bramblewick",
+       "weight": 0.75
+      },
+      {
+       "source": "northbound-ferns",
+       "target": "kestrel-motel",
+       "weight": 0.63
+      },
+      {
+       "source": "marlo-quillfeather",
+       "target": "lila-thornbury-oh",
+       "weight": 0.97
+      },
+      {
+       "source": "the-tidy-ghosts",
+       "target": "attic-weather",
+       "weight": 0.98
+      },
+      {
+       "source": "the-tidy-ghosts",
+       "target": "fernseed-union",
+       "weight": 0.49
+      },
+      {
+       "source": "saffron-dialect",
+       "target": "neon-haberdash",
+       "weight": 0.88
+      },
+      {
+       "source": "elm-ivorysmith",
+       "target": "wren-castellary",
+       "weight": 0.91
+      },
+      {
+       "source": "elm-ivorysmith",
+       "target": "hollow-postcards",
+       "weight": 0.65
+      },
+      {
+       "source": "elm-ivorysmith",
+       "target": "quiet-machinery-club",
+       "weight": 0.97
+      },
+      {
+       "source": "attic-weather",
+       "target": "fernseed-union",
+       "weight": 0.8
+      },
+      {
+       "source": "attic-weather",
+       "target": "quiet-machinery-club",
+       "weight": 0.57
+      },
+      {
+       "source": "neon-haberdash",
+       "target": "quiet-machinery-club",
+       "weight": 0.26
+      },
+      {
+       "source": "hollow-postcards",
+       "target": "kestrel-motel",
+       "weight": 0.83
+      },
+      {
+       "source": "hollow-postcards",
+       "target": "lila-thornbury-oh",
+       "weight": 0.44
+      },
+      {
+       "source": "juno-brackwater",
+       "target": "pocket-cathedral",
+       "weight": 0.78
+      },
+      {
+       "source": "juno-brackwater",
+       "target": "lila-thornbury-oh",
+       "weight": 0.56
+      },
+      {
+       "source": "fernseed-union",
+       "target": "osric-vane-trio",
+       "weight": 0.33
+      }
+     ],
+     "communities": [
+      {
+       "community_id": "c1",
+       "label": "Chamber folk",
+       "defining_artists": [
+        "paper-meridian",
+        "oda-vesperlin",
+        "halden-moorcroft"
+       ],
+       "share_of_minutes": 0.314
+      },
+      {
+       "community_id": "c2",
+       "label": "Synth pop",
+       "defining_artists": [
+        "junebird-arcade",
+        "velvet-almanack",
+        "priya-solenne"
+       ],
+       "share_of_minutes": 0.25
+      },
+      {
+       "community_id": "c3",
+       "label": "Dream pop",
+       "defining_artists": [
+        "the-slow-harbourers",
+        "mirrorpine",
+        "low-lanternists"
+       ],
+       "share_of_minutes": 0.252
+      },
+      {
+       "community_id": "c4",
+       "label": "Contemporary soul",
+       "defining_artists": [
+        "tomas-reyelle",
+        "cass-ardenwell",
+        "marlo-quillfeather"
+       ],
+       "share_of_minutes": 0.154
+      }
+     ],
+     "nodes": [
+      {
+       "artist_id": "paper-meridian",
+       "x": 0.415,
+       "y": 0.282,
+       "community_id": "c1",
+       "centrality": 0.68
+      },
+      {
+       "artist_id": "junebird-arcade",
+       "x": 0.25,
+       "y": 0.683,
+       "community_id": "c2",
+       "centrality": 0.46
+      },
+      {
+       "artist_id": "oda-vesperlin",
+       "x": 0.331,
+       "y": 0.326,
+       "community_id": "c1",
+       "centrality": 0.19
+      },
+      {
+       "artist_id": "the-slow-harbourers",
+       "x": 0.762,
+       "y": 0.423,
+       "community_id": "c3",
+       "centrality": 1
+      },
+      {
+       "artist_id": "tomas-reyelle",
+       "x": 0.615,
+       "y": 0.757,
+       "community_id": "c4",
+       "centrality": 0.77
+      },
+      {
+       "artist_id": "halden-moorcroft",
+       "x": 0.414,
+       "y": 0.148,
+       "community_id": "c1",
+       "centrality": 0.15
+      },
+      {
+       "artist_id": "velvet-almanack",
+       "x": 0.173,
+       "y": 0.641,
+       "community_id": "c2",
+       "centrality": 0.35
+      },
+      {
+       "artist_id": "mirrorpine",
+       "x": 0.762,
+       "y": 0.302,
+       "community_id": "c3",
+       "centrality": 0.46
+      },
+      {
+       "artist_id": "cass-ardenwell",
+       "x": 0.685,
+       "y": 0.729,
+       "community_id": "c4",
+       "centrality": 0.43
+      },
+      {
+       "artist_id": "low-lanternists",
+       "x": 0.819,
+       "y": 0.498,
+       "community_id": "c3",
+       "centrality": 0.54
+      },
+      {
+       "artist_id": "inkwell-sundays",
+       "x": 0.657,
+       "y": 0.382,
+       "community_id": "c3",
+       "centrality": 0.9
+      },
+      {
+       "artist_id": "priya-solenne",
+       "x": 0.326,
+       "y": 0.647,
+       "community_id": "c2",
+       "centrality": 0.7
+      },
+      {
+       "artist_id": "northbound-ferns",
+       "x": 0.843,
+       "y": 0.283,
+       "community_id": "c3",
+       "centrality": 0.47
+      },
+      {
+       "artist_id": "marlo-quillfeather",
+       "x": 0.601,
+       "y": 0.866,
+       "community_id": "c4",
+       "centrality": 0.47
+      },
+      {
+       "artist_id": "the-tidy-ghosts",
+       "x": 0.428,
+       "y": 0.403,
+       "community_id": "c1",
+       "centrality": 0.33
+      },
+      {
+       "artist_id": "saffron-dialect",
+       "x": 0.181,
+       "y": 0.789,
+       "community_id": "c2",
+       "centrality": 0.53
+      },
+      {
+       "artist_id": "elm-ivorysmith",
+       "x": 0.706,
+       "y": 0.558,
+       "community_id": "c3",
+       "centrality": 0.84
+      },
+      {
+       "artist_id": "desmond-larkrise",
+       "x": 0.259,
+       "y": 0.528,
+       "community_id": "c2",
+       "centrality": 0.43
+      },
+      {
+       "artist_id": "attic-weather",
+       "x": 0.288,
+       "y": 0.204,
+       "community_id": "c1",
+       "centrality": 0.65
+      },
+      {
+       "artist_id": "neon-haberdash",
+       "x": 0.355,
+       "y": 0.777,
+       "community_id": "c2",
+       "centrality": 0.52
+      },
+      {
+       "artist_id": "wren-castellary",
+       "x": 0.485,
+       "y": 0.43,
+       "community_id": null,
+       "centrality": 0.15
+      },
+      {
+       "artist_id": "hollow-postcards",
+       "x": 0.671,
+       "y": 0.255,
+       "community_id": "c3",
+       "centrality": 0.59
+      },
+      {
+       "artist_id": "juno-brackwater",
+       "x": 0.596,
+       "y": 0.63,
+       "community_id": "c4",
+       "centrality": 0.55
+      },
+      {
+       "artist_id": "fernseed-union",
+       "x": 0.539,
+       "y": 0.243,
+       "community_id": "c1",
+       "centrality": 0.5
+      },
+      {
+       "artist_id": "pocket-cathedral",
+       "x": 0.735,
+       "y": 0.821,
+       "community_id": "c4",
+       "centrality": 0.28
+      },
+      {
+       "artist_id": "osric-vane-trio",
+       "x": 0.612,
+       "y": 0.527,
+       "community_id": null,
+       "centrality": 0.15
+      },
+      {
+       "artist_id": "kestrel-motel",
+       "x": 0.933,
+       "y": 0.416,
+       "community_id": "c3",
+       "centrality": 0.46
+      },
+      {
+       "artist_id": "lila-thornbury-oh",
+       "x": 0.482,
+       "y": 0.797,
+       "community_id": "c4",
+       "centrality": 0.53
+      },
+      {
+       "artist_id": "quiet-machinery-club",
+       "x": 0.089,
+       "y": 0.632,
+       "community_id": "c2",
+       "centrality": 0.44
+      },
+      {
+       "artist_id": "bramblewick",
+       "x": 0.333,
+       "y": 0.527,
+       "community_id": null,
+       "centrality": 0.13
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "wrapped_forecast": {
+  "schema_version": 1,
+  "feature": "wrapped_forecast",
+  "simulated": true,
+  "generated_at": "2030-09-15T12:00:00Z",
+  "data_start": "2029-01-01",
+  "data_end": "2030-09-15",
+  "model": {
+   "name": "structural time series with simulation",
+   "version": "sample"
+  },
+  "validation": {
+   "passed": false,
+   "checks": []
+  },
+  "result": {
+   "year": 2030,
+   "as_of": "2030-09-15",
+   "observed_minutes": 28708,
+   "projected_minutes": {
+    "estimate": 41227,
+    "low": 39240,
+    "high": 43214,
+    "level": 0.8
+   },
+   "trajectory": [
+    {
+     "date": "2030-01-01",
+     "observed": 0,
+     "projected": null
+    },
+    {
+     "date": "2030-01-08",
+     "observed": 578,
+     "projected": null
+    },
+    {
+     "date": "2030-01-15",
+     "observed": 1213,
+     "projected": null
+    },
+    {
+     "date": "2030-01-22",
+     "observed": 2326,
+     "projected": null
+    },
+    {
+     "date": "2030-01-29",
+     "observed": 3330,
+     "projected": null
+    },
+    {
+     "date": "2030-02-05",
+     "observed": 4269,
+     "projected": null
+    },
+    {
+     "date": "2030-02-12",
+     "observed": 5170,
+     "projected": null
+    },
+    {
+     "date": "2030-02-19",
+     "observed": 6112,
+     "projected": null
+    },
+    {
+     "date": "2030-02-26",
+     "observed": 6950,
+     "projected": null
+    },
+    {
+     "date": "2030-03-05",
+     "observed": 7941,
+     "projected": null
+    },
+    {
+     "date": "2030-03-12",
+     "observed": 9013,
+     "projected": null
+    },
+    {
+     "date": "2030-03-19",
+     "observed": 9842,
+     "projected": null
+    },
+    {
+     "date": "2030-03-26",
+     "observed": 10603,
+     "projected": null
+    },
+    {
+     "date": "2030-04-02",
+     "observed": 11640,
+     "projected": null
+    },
+    {
+     "date": "2030-04-09",
+     "observed": 12531,
+     "projected": null
+    },
+    {
+     "date": "2030-04-16",
+     "observed": 13233,
+     "projected": null
+    },
+    {
+     "date": "2030-04-23",
+     "observed": 13988,
+     "projected": null
+    },
+    {
+     "date": "2030-04-30",
+     "observed": 14672,
+     "projected": null
+    },
+    {
+     "date": "2030-05-07",
+     "observed": 15442,
+     "projected": null
+    },
+    {
+     "date": "2030-05-14",
+     "observed": 16062,
+     "projected": null
+    },
+    {
+     "date": "2030-05-21",
+     "observed": 16986,
+     "projected": null
+    },
+    {
+     "date": "2030-05-28",
+     "observed": 17526,
+     "projected": null
+    },
+    {
+     "date": "2030-06-04",
+     "observed": 18351,
+     "projected": null
+    },
+    {
+     "date": "2030-06-11",
+     "observed": 18822,
+     "projected": null
+    },
+    {
+     "date": "2030-06-18",
+     "observed": 19257,
+     "projected": null
+    },
+    {
+     "date": "2030-06-25",
+     "observed": 19691,
+     "projected": null
+    },
+    {
+     "date": "2030-07-02",
+     "observed": 20191,
+     "projected": null
+    },
+    {
+     "date": "2030-07-09",
+     "observed": 20822,
+     "projected": null
+    },
+    {
+     "date": "2030-07-16",
+     "observed": 21570,
+     "projected": null
+    },
+    {
+     "date": "2030-07-23",
+     "observed": 21999,
+     "projected": null
+    },
+    {
+     "date": "2030-07-30",
+     "observed": 22860,
+     "projected": null
+    },
+    {
+     "date": "2030-08-06",
+     "observed": 23572,
+     "projected": null
+    },
+    {
+     "date": "2030-08-13",
+     "observed": 24347,
+     "projected": null
+    },
+    {
+     "date": "2030-08-20",
+     "observed": 25182,
+     "projected": null
+    },
+    {
+     "date": "2030-08-27",
+     "observed": 26191,
+     "projected": null
+    },
+    {
+     "date": "2030-09-03",
+     "observed": 27065,
+     "projected": null
+    },
+    {
+     "date": "2030-09-10",
+     "observed": 28118,
+     "projected": null
+    },
+    {
+     "date": "2030-09-15",
+     "observed": 28708,
+     "projected": null
+    },
+    {
+     "date": "2030-09-16",
+     "observed": null,
+     "projected": {
+      "estimate": 28825,
+      "low50": 28724,
+      "high50": 28926,
+      "low90": 28708,
+      "high90": 29071
+     }
+    },
+    {
+     "date": "2030-09-23",
+     "observed": null,
+     "projected": {
+      "estimate": 29644,
+      "low50": 29358,
+      "high50": 29930,
+      "low90": 28947,
+      "high90": 30341
+     }
+    },
+    {
+     "date": "2030-09-30",
+     "observed": null,
+     "projected": {
+      "estimate": 30463,
+      "low50": 30072,
+      "high50": 30854,
+      "low90": 29508,
+      "high90": 31418
+     }
+    },
+    {
+     "date": "2030-10-07",
+     "observed": null,
+     "projected": {
+      "estimate": 31282,
+      "low50": 30808,
+      "high50": 31756,
+      "low90": 30126,
+      "high90": 32438
+     }
+    },
+    {
+     "date": "2030-10-14",
+     "observed": null,
+     "projected": {
+      "estimate": 32101,
+      "low50": 31557,
+      "high50": 32645,
+      "low90": 30774,
+      "high90": 33428
+     }
+    },
+    {
+     "date": "2030-10-21",
+     "observed": null,
+     "projected": {
+      "estimate": 32920,
+      "low50": 32314,
+      "high50": 33526,
+      "low90": 31441,
+      "high90": 34399
+     }
+    },
+    {
+     "date": "2030-10-28",
+     "observed": null,
+     "projected": {
+      "estimate": 33739,
+      "low50": 33077,
+      "high50": 34401,
+      "low90": 32123,
+      "high90": 35355
+     }
+    },
+    {
+     "date": "2030-11-04",
+     "observed": null,
+     "projected": {
+      "estimate": 34558,
+      "low50": 33844,
+      "high50": 35272,
+      "low90": 32815,
+      "high90": 36301
+     }
+    },
+    {
+     "date": "2030-11-11",
+     "observed": null,
+     "projected": {
+      "estimate": 35377,
+      "low50": 34615,
+      "high50": 36139,
+      "low90": 33516,
+      "high90": 37238
+     }
+    },
+    {
+     "date": "2030-11-18",
+     "observed": null,
+     "projected": {
+      "estimate": 36196,
+      "low50": 35388,
+      "high50": 37004,
+      "low90": 34224,
+      "high90": 38168
+     }
+    },
+    {
+     "date": "2030-11-25",
+     "observed": null,
+     "projected": {
+      "estimate": 37015,
+      "low50": 36164,
+      "high50": 37866,
+      "low90": 34938,
+      "high90": 39092
+     }
+    },
+    {
+     "date": "2030-12-02",
+     "observed": null,
+     "projected": {
+      "estimate": 37834,
+      "low50": 36942,
+      "high50": 38726,
+      "low90": 35657,
+      "high90": 40011
+     }
+    },
+    {
+     "date": "2030-12-09",
+     "observed": null,
+     "projected": {
+      "estimate": 38653,
+      "low50": 37722,
+      "high50": 39584,
+      "low90": 36380,
+      "high90": 40926
+     }
+    },
+    {
+     "date": "2030-12-16",
+     "observed": null,
+     "projected": {
+      "estimate": 39472,
+      "low50": 38503,
+      "high50": 40441,
+      "low90": 37108,
+      "high90": 41836
+     }
+    },
+    {
+     "date": "2030-12-23",
+     "observed": null,
+     "projected": {
+      "estimate": 40291,
+      "low50": 39286,
+      "high50": 41296,
+      "low90": 37838,
+      "high90": 42744
+     }
+    },
+    {
+     "date": "2030-12-30",
+     "observed": null,
+     "projected": {
+      "estimate": 41110,
+      "low50": 40070,
+      "high50": 42150,
+      "low90": 38572,
+      "high90": 43648
+     }
+    },
+    {
+     "date": "2030-12-31",
+     "observed": null,
+     "projected": {
+      "estimate": 41227,
+      "low50": 40182,
+      "high50": 42272,
+      "low90": 38677,
+      "high90": 43777
+     }
+    }
+   ],
+   "number_one": [
+    {
+     "artist_id": "paper-meridian",
+     "name": "Paper Meridian",
+     "image_url": null,
+     "probability": 0.46
+    },
+    {
+     "artist_id": "junebird-arcade",
+     "name": "Junebird Arcade",
+     "image_url": null,
+     "probability": 0.35
+    },
+    {
+     "artist_id": "oda-vesperlin",
+     "name": "Oda Vesperlin",
+     "image_url": null,
+     "probability": 0.11
+    },
+    {
+     "artist_id": "the-slow-harbourers",
+     "name": "The Slow Harbourers",
+     "image_url": null,
+     "probability": 0.04
+    },
+    {
+     "artist_id": "tomas-reyelle",
+     "name": "Tomas Reyelle",
+     "image_url": null,
+     "probability": 0.02
+    }
+   ],
+   "rankings": {
+    "artists": [
+     {
+      "rank": 1,
+      "name": "Paper Meridian",
+      "artist_name": null,
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 3120,
+       "low": 2777,
+       "high": 3463,
+       "level": 0.8
+      },
+      "observed_rank": 2
+     },
+     {
+      "rank": 2,
+      "name": "Junebird Arcade",
+      "artist_name": null,
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 2940,
+       "low": 2617,
+       "high": 3263,
+       "level": 0.8
+      },
+      "observed_rank": 1
+     },
+     {
+      "rank": 3,
+      "name": "Oda Vesperlin",
+      "artist_name": null,
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 2410,
+       "low": 2145,
+       "high": 2675,
+       "level": 0.8
+      },
+      "observed_rank": 3
+     },
+     {
+      "rank": 4,
+      "name": "The Slow Harbourers",
+      "artist_name": null,
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 1980,
+       "low": 1762,
+       "high": 2198,
+       "level": 0.8
+      },
+      "observed_rank": 5
+     },
+     {
+      "rank": 5,
+      "name": "Tomas Reyelle",
+      "artist_name": null,
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 1650,
+       "low": 1469,
+       "high": 1832,
+       "level": 0.8
+      },
+      "observed_rank": 4
+     },
+     {
+      "rank": 6,
+      "name": "Halden Moorcroft",
+      "artist_name": null,
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 1490,
+       "low": 1326,
+       "high": 1654,
+       "level": 0.8
+      },
+      "observed_rank": 6
+     },
+     {
+      "rank": 7,
+      "name": "Velvet Almanack",
+      "artist_name": null,
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 1310,
+       "low": 1166,
+       "high": 1454,
+       "level": 0.8
+      },
+      "observed_rank": 8
+     },
+     {
+      "rank": 8,
+      "name": "Mirrorpine",
+      "artist_name": null,
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 1180,
+       "low": 1050,
+       "high": 1310,
+       "level": 0.8
+      },
+      "observed_rank": 7
+     },
+     {
+      "rank": 9,
+      "name": "Cass Ardenwell",
+      "artist_name": null,
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 990,
+       "low": 881,
+       "high": 1099,
+       "level": 0.8
+      },
+      "observed_rank": 9
+     },
+     {
+      "rank": 10,
+      "name": "Low Lanternists",
+      "artist_name": null,
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 910,
+       "low": 810,
+       "high": 1010,
+       "level": 0.8
+      },
+      "observed_rank": 10
+     }
+    ],
+    "songs": [
+     {
+      "rank": 1,
+      "name": "Understudy",
+      "artist_name": "Junebird Arcade",
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 512,
+       "low": 456,
+       "high": 568,
+       "level": 0.8
+      },
+      "observed_rank": 4
+     },
+     {
+      "rank": 2,
+      "name": "Salt Lamp Weather",
+      "artist_name": "Oda Vesperlin",
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 478,
+       "low": 425,
+       "high": 531,
+       "level": 0.8
+      },
+      "observed_rank": 1
+     },
+     {
+      "rank": 3,
+      "name": "Glasshouse, 4 a.m.",
+      "artist_name": "Tomas Reyelle",
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 431,
+       "low": 384,
+       "high": 478,
+       "level": 0.8
+      },
+      "observed_rank": 2
+     },
+     {
+      "rank": 4,
+      "name": "Cartographer’s Lullaby",
+      "artist_name": "Paper Meridian",
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 402,
+       "low": 358,
+       "high": 446,
+       "level": 0.8
+      },
+      "observed_rank": 3
+     },
+     {
+      "rank": 5,
+      "name": "Blue Hour Inventory",
+      "artist_name": "Paper Meridian",
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 366,
+       "low": 326,
+       "high": 406,
+       "level": 0.8
+      },
+      "observed_rank": 6
+     },
+     {
+      "rank": 6,
+      "name": "Tin Roof Theology",
+      "artist_name": "The Slow Harbourers",
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 340,
+       "low": 303,
+       "high": 377,
+       "level": 0.8
+      },
+      "observed_rank": 5
+     },
+     {
+      "rank": 7,
+      "name": "Second Coat",
+      "artist_name": "Velvet Almanack",
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 318,
+       "low": 283,
+       "high": 353,
+       "level": 0.8
+      },
+      "observed_rank": 7
+     },
+     {
+      "rank": 8,
+      "name": "Nine Small Rooms",
+      "artist_name": "Halden Moorcroft",
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 297,
+       "low": 264,
+       "high": 330,
+       "level": 0.8
+      },
+      "observed_rank": 8
+     },
+     {
+      "rank": 9,
+      "name": "Parallel Parking",
+      "artist_name": "Cass Ardenwell",
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 271,
+       "low": 241,
+       "high": 301,
+       "level": 0.8
+      },
+      "observed_rank": 10
+     },
+     {
+      "rank": 10,
+      "name": "Moss Season",
+      "artist_name": "Mirrorpine",
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 260,
+       "low": 231,
+       "high": 289,
+       "level": 0.8
+      },
+      "observed_rank": 9
+     }
+    ],
+    "albums": [
+     {
+      "rank": 1,
+      "name": "The Paper Year",
+      "artist_name": "Paper Meridian",
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 1840,
+       "low": 1638,
+       "high": 2042,
+       "level": 0.8
+      },
+      "observed_rank": 1
+     },
+     {
+      "rank": 2,
+      "name": "Coin-Op Summer",
+      "artist_name": "Junebird Arcade",
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 1790,
+       "low": 1593,
+       "high": 1987,
+       "level": 0.8
+      },
+      "observed_rank": 3
+     },
+     {
+      "rank": 3,
+      "name": "Evening Instruments",
+      "artist_name": "Oda Vesperlin",
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 1510,
+       "low": 1344,
+       "high": 1676,
+       "level": 0.8
+      },
+      "observed_rank": 2
+     },
+     {
+      "rank": 4,
+      "name": "Low Tide, High Rooms",
+      "artist_name": "The Slow Harbourers",
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 1120,
+       "low": 997,
+       "high": 1243,
+       "level": 0.8
+      },
+      "observed_rank": 4
+     },
+     {
+      "rank": 5,
+      "name": "Reyelle in Colour",
+      "artist_name": "Tomas Reyelle",
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 980,
+       "low": 872,
+       "high": 1088,
+       "level": 0.8
+      },
+      "observed_rank": 5
+     },
+     {
+      "rank": 6,
+      "name": "Moorcroft at Home",
+      "artist_name": "Halden Moorcroft",
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 870,
+       "low": 774,
+       "high": 966,
+       "level": 0.8
+      },
+      "observed_rank": 7
+     },
+     {
+      "rank": 7,
+      "name": "Almanack",
+      "artist_name": "Velvet Almanack",
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 760,
+       "low": 676,
+       "high": 844,
+       "level": 0.8
+      },
+      "observed_rank": 6
+     },
+     {
+      "rank": 8,
+      "name": "Evergreen Static",
+      "artist_name": "Mirrorpine",
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 690,
+       "low": 614,
+       "high": 766,
+       "level": 0.8
+      },
+      "observed_rank": 8
+     },
+     {
+      "rank": 9,
+      "name": "Plain Speech",
+      "artist_name": "Cass Ardenwell",
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 540,
+       "low": 481,
+       "high": 599,
+       "level": 0.8
+      },
+      "observed_rank": 9
+     },
+     {
+      "rank": 10,
+      "name": "Lantern Law",
+      "artist_name": "Low Lanternists",
+      "image_url": null,
+      "projected_minutes": {
+       "estimate": 500,
+       "low": 445,
+       "high": 555,
+       "level": 0.8
+      },
+      "observed_rank": 10
+     }
+    ]
+   },
+   "snapshots": [
+    {
+     "as_of": "2030-02-01",
+     "projected_minutes": {
+      "estimate": 35327,
+      "low": 27727,
+      "high": 42927,
+      "level": 0.8
+     },
+     "leader": "Oda Vesperlin",
+     "leader_probability": 0.21
+    },
+    {
+     "as_of": "2030-03-01",
+     "projected_minutes": {
+      "estimate": 38527,
+      "low": 32227,
+      "high": 44827,
+      "level": 0.8
+     },
+     "leader": "Oda Vesperlin",
+     "leader_probability": 0.26
+    },
+    {
+     "as_of": "2030-04-01",
+     "projected_minutes": {
+      "estimate": 43127,
+      "low": 37727,
+      "high": 48527,
+      "level": 0.8
+     },
+     "leader": "Paper Meridian",
+     "leader_probability": 0.29
+    },
+    {
+     "as_of": "2030-05-01",
+     "projected_minutes": {
+      "estimate": 43827,
+      "low": 39127,
+      "high": 48527,
+      "level": 0.8
+     },
+     "leader": "Paper Meridian",
+     "leader_probability": 0.34
+    },
+    {
+     "as_of": "2030-06-01",
+     "projected_minutes": {
+      "estimate": 42527,
+      "low": 38527,
+      "high": 46527,
+      "level": 0.8
+     },
+     "leader": "Junebird Arcade",
+     "leader_probability": 0.35
+    },
+    {
+     "as_of": "2030-07-01",
+     "projected_minutes": {
+      "estimate": 40927,
+      "low": 37627,
+      "high": 44227,
+      "level": 0.8
+     },
+     "leader": "Junebird Arcade",
+     "leader_probability": 0.38
+    },
+    {
+     "as_of": "2030-08-01",
+     "projected_minutes": {
+      "estimate": 40327,
+      "low": 37527,
+      "high": 43127,
+      "level": 0.8
+     },
+     "leader": "Paper Meridian",
+     "leader_probability": 0.39
+    },
+    {
+     "as_of": "2030-09-01",
+     "projected_minutes": {
+      "estimate": 41027,
+      "low": 38827,
+      "high": 43227,
+      "level": 0.8
+     },
+     "leader": "Paper Meridian",
+     "leader_probability": 0.43
+    },
+    {
+     "as_of": "2030-09-15",
+     "projected_minutes": {
+      "estimate": 41227,
+      "low": 39240,
+      "high": 43214,
+      "level": 0.8
+     },
+     "leader": "Paper Meridian",
+     "leader_probability": 0.46
+    }
+   ]
+  }
+ },
+ "listening_states": {
+  "schema_version": 1,
+  "feature": "listening_states",
+  "simulated": true,
+  "generated_at": "2030-09-15T12:00:00Z",
+  "data_start": "2029-01-01",
+  "data_end": "2030-09-15",
+  "model": {
+   "name": "hidden Markov model",
+   "version": "sample"
+  },
+  "validation": {
+   "passed": false,
+   "checks": []
+  },
+  "result": {
+   "states": [
+    {
+     "state_id": "s1",
+     "label": "Deep exploration",
+     "description": "Many unfamiliar artists, few repeats, long sessions.",
+     "share_of_weeks": 0.225,
+     "average_weeks": 5,
+     "profile": [
+      {
+       "feature": "Volume",
+       "z": 0.5
+      },
+      {
+       "feature": "Artist diversity",
+       "z": 1.6
+      },
+      {
+       "feature": "Repetition",
+       "z": -1.3
+      },
+      {
+       "feature": "Discovery",
+       "z": 1.8
+      },
+      {
+       "feature": "Album completion",
+       "z": -0.4
+      },
+      {
+       "feature": "Session length",
+       "z": 0.7
+      }
+     ],
+     "artists": [
+      {
+       "name": "Priya Solenne",
+       "image_url": null
+      },
+      {
+       "name": "Wren Castellary",
+       "image_url": null
+      },
+      {
+       "name": "Saffron Dialect",
+       "image_url": null
+      }
+     ],
+     "albums": [
+      {
+       "name": "Dialects",
+       "artist_name": "Saffron Dialect",
+       "image_url": null
+      },
+      {
+       "name": "Castellary",
+       "artist_name": "Wren Castellary",
+       "image_url": null
+      }
+     ]
+    },
+    {
+     "state_id": "s2",
+     "label": "Comfort listening",
+     "description": "A small circle of familiar artists, in short sessions.",
+     "share_of_weeks": 0.337,
+     "average_weeks": 7.5,
+     "profile": [
+      {
+       "feature": "Volume",
+       "z": -0.6
+      },
+      {
+       "feature": "Artist diversity",
+       "z": -0.8
+      },
+      {
+       "feature": "Repetition",
+       "z": 0.5
+      },
+      {
+       "feature": "Discovery",
+       "z": -1.2
+      },
+      {
+       "feature": "Album completion",
+       "z": -0.3
+      },
+      {
+       "feature": "Session length",
+       "z": -0.7
+      }
+     ],
+     "artists": [
+      {
+       "name": "Oda Vesperlin",
+       "image_url": null
+      },
+      {
+       "name": "Halden Moorcroft",
+       "image_url": null
+      },
+      {
+       "name": "Inkwell Sundays",
+       "image_url": null
+      }
+     ],
+     "albums": [
+      {
+       "name": "Evening Instruments",
+       "artist_name": "Oda Vesperlin",
+       "image_url": null
+      },
+      {
+       "name": "Moorcroft at Home",
+       "artist_name": "Halden Moorcroft",
+       "image_url": null
+      }
+     ]
+    },
+    {
+     "state_id": "s3",
+     "label": "Album immersion",
+     "description": "Records played from start to finish.",
+     "share_of_weeks": 0.258,
+     "average_weeks": 5.8,
+     "profile": [
+      {
+       "feature": "Volume",
+       "z": 0.8
+      },
+      {
+       "feature": "Artist diversity",
+       "z": -0.2
+      },
+      {
+       "feature": "Repetition",
+       "z": -0.6
+      },
+      {
+       "feature": "Discovery",
+       "z": 0.1
+      },
+      {
+       "feature": "Album completion",
+       "z": 1.9
+      },
+      {
+       "feature": "Session length",
+       "z": 1.2
+      }
+     ],
+     "artists": [
+      {
+       "name": "Paper Meridian",
+       "image_url": null
+      },
+      {
+       "name": "The Slow Harbourers",
+       "image_url": null
+      },
+      {
+       "name": "Mirrorpine",
+       "image_url": null
+      }
+     ],
+     "albums": [
+      {
+       "name": "The Paper Year",
+       "artist_name": "Paper Meridian",
+       "image_url": null
+      },
+      {
+       "name": "Low Tide, High Rooms",
+       "artist_name": "The Slow Harbourers",
+       "image_url": null
+      }
+     ]
+    },
+    {
+     "state_id": "s4",
+     "label": "Song obsession",
+     "description": "One or two songs, over and over.",
+     "share_of_weeks": 0.18,
+     "average_weeks": 4,
+     "profile": [
+      {
+       "feature": "Volume",
+       "z": 0.2
+      },
+      {
+       "feature": "Artist diversity",
+       "z": -1.5
+      },
+      {
+       "feature": "Repetition",
+       "z": 2
+      },
+      {
+       "feature": "Discovery",
+       "z": -0.7
+      },
+      {
+       "feature": "Album completion",
+       "z": -1.1
+      },
+      {
+       "feature": "Session length",
+       "z": -0.2
+      }
+     ],
+     "artists": [
+      {
+       "name": "Junebird Arcade",
+       "image_url": null
+      },
+      {
+       "name": "Tomas Reyelle",
+       "image_url": null
+      }
+     ],
+     "albums": [
+      {
+       "name": "Coin-Op Summer",
+       "artist_name": "Junebird Arcade",
+       "image_url": null
+      },
+      {
+       "name": "Reyelle in Colour",
+       "artist_name": "Tomas Reyelle",
+       "image_url": null
+      }
+     ]
+    }
+   ],
+   "current": {
+    "state_id": "s3",
+    "probability": 0.84,
+    "since": "2030-08-12"
+   },
+   "timeline": [
+    {
+     "week": "2029-01-01",
+     "state_id": "s1",
+     "probability": 0.68
+    },
+    {
+     "week": "2029-01-08",
+     "state_id": "s1",
+     "probability": 0.95
+    },
+    {
+     "week": "2029-01-15",
+     "state_id": "s1",
+     "probability": 0.94
+    },
+    {
+     "week": "2029-01-22",
+     "state_id": "s1",
+     "probability": 0.83
+    },
+    {
+     "week": "2029-01-29",
+     "state_id": "s1",
+     "probability": 0.89
+    },
+    {
+     "week": "2029-02-05",
+     "state_id": "s1",
+     "probability": 0.62
+    },
+    {
+     "week": "2029-02-12",
+     "state_id": "s3",
+     "probability": 0.57
+    },
+    {
+     "week": "2029-02-19",
+     "state_id": "s3",
+     "probability": 0.97
+    },
+    {
+     "week": "2029-02-26",
+     "state_id": "s3",
+     "probability": 0.95
+    },
+    {
+     "week": "2029-03-05",
+     "state_id": "s3",
+     "probability": 0.93
+    },
+    {
+     "week": "2029-03-12",
+     "state_id": "s3",
+     "probability": 0.61
+    },
+    {
+     "week": "2029-03-19",
+     "state_id": "s2",
+     "probability": 0.7
+    },
+    {
+     "week": "2029-03-26",
+     "state_id": "s2",
+     "probability": 0.91
+    },
+    {
+     "week": "2029-04-02",
+     "state_id": "s2",
+     "probability": 0.89
+    },
+    {
+     "week": "2029-04-09",
+     "state_id": "s2",
+     "probability": 0.94
+    },
+    {
+     "week": "2029-04-16",
+     "state_id": "s2",
+     "probability": 0.83
+    },
+    {
+     "week": "2029-04-23",
+     "state_id": "s2",
+     "probability": 0.93
+    },
+    {
+     "week": "2029-04-30",
+     "state_id": "s2",
+     "probability": 0.94
+    },
+    {
+     "week": "2029-05-07",
+     "state_id": "s2",
+     "probability": 0.72
+    },
+    {
+     "week": "2029-05-14",
+     "state_id": "s4",
+     "probability": 0.61
+    },
+    {
+     "week": "2029-05-21",
+     "state_id": "s4",
+     "probability": 0.96
+    },
+    {
+     "week": "2029-05-28",
+     "state_id": "s4",
+     "probability": 0.95
+    },
+    {
+     "week": "2029-06-04",
+     "state_id": "s4",
+     "probability": 0.7
+    },
+    {
+     "week": "2029-06-11",
+     "state_id": "s1",
+     "probability": 0.71
+    },
+    {
+     "week": "2029-06-18",
+     "state_id": "s1",
+     "probability": 0.97
+    },
+    {
+     "week": "2029-06-25",
+     "state_id": "s1",
+     "probability": 0.92
+    },
+    {
+     "week": "2029-07-02",
+     "state_id": "s1",
+     "probability": 0.92
+    },
+    {
+     "week": "2029-07-09",
+     "state_id": "s1",
+     "probability": 0.56
+    },
+    {
+     "week": "2029-07-16",
+     "state_id": "s2",
+     "probability": 0.58
+    },
+    {
+     "week": "2029-07-23",
+     "state_id": "s2",
+     "probability": 0.85
+    },
+    {
+     "week": "2029-07-30",
+     "state_id": "s2",
+     "probability": 0.93
+    },
+    {
+     "week": "2029-08-06",
+     "state_id": "s2",
+     "probability": 0.86
+    },
+    {
+     "week": "2029-08-13",
+     "state_id": "s2",
+     "probability": 0.86
+    },
+    {
+     "week": "2029-08-20",
+     "state_id": "s2",
+     "probability": 0.93
+    },
+    {
+     "week": "2029-08-27",
+     "state_id": "s2",
+     "probability": 0.68
+    },
+    {
+     "week": "2029-09-03",
+     "state_id": "s3",
+     "probability": 0.75
+    },
+    {
+     "week": "2029-09-10",
+     "state_id": "s3",
+     "probability": 0.95
+    },
+    {
+     "week": "2029-09-17",
+     "state_id": "s3",
+     "probability": 0.95
+    },
+    {
+     "week": "2029-09-24",
+     "state_id": "s3",
+     "probability": 0.96
+    },
+    {
+     "week": "2029-10-01",
+     "state_id": "s3",
+     "probability": 0.87
+    },
+    {
+     "week": "2029-10-08",
+     "state_id": "s3",
+     "probability": 0.63
+    },
+    {
+     "week": "2029-10-15",
+     "state_id": "s4",
+     "probability": 0.62
+    },
+    {
+     "week": "2029-10-22",
+     "state_id": "s4",
+     "probability": 0.83
+    },
+    {
+     "week": "2029-10-29",
+     "state_id": "s4",
+     "probability": 0.95
+    },
+    {
+     "week": "2029-11-05",
+     "state_id": "s4",
+     "probability": 0.82
+    },
+    {
+     "week": "2029-11-12",
+     "state_id": "s4",
+     "probability": 0.63
+    },
+    {
+     "week": "2029-11-19",
+     "state_id": "s2",
+     "probability": 0.56
+    },
+    {
+     "week": "2029-11-26",
+     "state_id": "s2",
+     "probability": 0.89
+    },
+    {
+     "week": "2029-12-03",
+     "state_id": "s2",
+     "probability": 0.96
+    },
+    {
+     "week": "2029-12-10",
+     "state_id": "s2",
+     "probability": 0.98
+    },
+    {
+     "week": "2029-12-17",
+     "state_id": "s2",
+     "probability": 0.92
+    },
+    {
+     "week": "2029-12-24",
+     "state_id": "s2",
+     "probability": 0.71
+    },
+    {
+     "week": "2029-12-31",
+     "state_id": "s1",
+     "probability": 0.66
+    },
+    {
+     "week": "2030-01-07",
+     "state_id": "s1",
+     "probability": 0.88
+    },
+    {
+     "week": "2030-01-14",
+     "state_id": "s1",
+     "probability": 0.84
+    },
+    {
+     "week": "2030-01-21",
+     "state_id": "s1",
+     "probability": 0.74
+    },
+    {
+     "week": "2030-01-28",
+     "state_id": "s3",
+     "probability": 0.69
+    },
+    {
+     "week": "2030-02-04",
+     "state_id": "s3",
+     "probability": 0.97
+    },
+    {
+     "week": "2030-02-11",
+     "state_id": "s3",
+     "probability": 0.95
+    },
+    {
+     "week": "2030-02-18",
+     "state_id": "s3",
+     "probability": 0.86
+    },
+    {
+     "week": "2030-02-25",
+     "state_id": "s3",
+     "probability": 0.95
+    },
+    {
+     "week": "2030-03-04",
+     "state_id": "s3",
+     "probability": 0.89
+    },
+    {
+     "week": "2030-03-11",
+     "state_id": "s3",
+     "probability": 0.72
+    },
+    {
+     "week": "2030-03-18",
+     "state_id": "s2",
+     "probability": 0.71
+    },
+    {
+     "week": "2030-03-25",
+     "state_id": "s2",
+     "probability": 0.97
+    },
+    {
+     "week": "2030-04-01",
+     "state_id": "s2",
+     "probability": 0.9
+    },
+    {
+     "week": "2030-04-08",
+     "state_id": "s2",
+     "probability": 0.88
+    },
+    {
+     "week": "2030-04-15",
+     "state_id": "s2",
+     "probability": 0.96
+    },
+    {
+     "week": "2030-04-22",
+     "state_id": "s2",
+     "probability": 0.86
+    },
+    {
+     "week": "2030-04-29",
+     "state_id": "s2",
+     "probability": 0.94
+    },
+    {
+     "week": "2030-05-06",
+     "state_id": "s2",
+     "probability": 0.88
+    },
+    {
+     "week": "2030-05-13",
+     "state_id": "s2",
+     "probability": 0.71
+    },
+    {
+     "week": "2030-05-20",
+     "state_id": "s4",
+     "probability": 0.57
+    },
+    {
+     "week": "2030-05-27",
+     "state_id": "s4",
+     "probability": 0.97
+    },
+    {
+     "week": "2030-06-03",
+     "state_id": "s4",
+     "probability": 0.58
+    },
+    {
+     "week": "2030-06-10",
+     "state_id": "s1",
+     "probability": 0.72
+    },
+    {
+     "week": "2030-06-17",
+     "state_id": "s1",
+     "probability": 0.91
+    },
+    {
+     "week": "2030-06-24",
+     "state_id": "s1",
+     "probability": 0.97
+    },
+    {
+     "week": "2030-07-01",
+     "state_id": "s1",
+     "probability": 0.9
+    },
+    {
+     "week": "2030-07-08",
+     "state_id": "s1",
+     "probability": 0.64
+    },
+    {
+     "week": "2030-07-15",
+     "state_id": "s4",
+     "probability": 0.65
+    },
+    {
+     "week": "2030-07-22",
+     "state_id": "s4",
+     "probability": 0.87
+    },
+    {
+     "week": "2030-07-29",
+     "state_id": "s4",
+     "probability": 0.84
+    },
+    {
+     "week": "2030-08-05",
+     "state_id": "s4",
+     "probability": 0.67
+    },
+    {
+     "week": "2030-08-12",
+     "state_id": "s3",
+     "probability": 0.64
+    },
+    {
+     "week": "2030-08-19",
+     "state_id": "s3",
+     "probability": 0.9
+    },
+    {
+     "week": "2030-08-26",
+     "state_id": "s3",
+     "probability": 0.9
+    },
+    {
+     "week": "2030-09-02",
+     "state_id": "s3",
+     "probability": 0.91
+    },
+    {
+     "week": "2030-09-09",
+     "state_id": "s3",
+     "probability": 0.84
+    }
+   ],
+   "transitions": [
+    [
+     0.8,
+     0.05,
+     0.1,
+     0.05
+    ],
+    [
+     0.033,
+     0.867,
+     0.033,
+     0.067
+    ],
+    [
+     0,
+     0.091,
+     0.864,
+     0.045
+    ],
+    [
+     0.125,
+     0.063,
+     0.063,
+     0.75
+    ]
+   ]
+  }
+ }
+}

@@ -100,6 +100,17 @@ December 2026 is an introductory partial issue, not Issue 01. January 2027 is Vo
 
 ---
 
+### The Observatory
+
+A research publication in four studies, at `/observatory`. Same palette, type and rules as the period pages.
+
+- Each study is numbered and opens with a serif title and an italic question. Each has its own layout: portrait and timeline, network map, large numeral and fan chart, lanes and profiles.
+- Charts are ink on ivory. Two data colours are allowed: rust (`#99482F`) for a fitted curve over observed bars, and the four community colours of the network (`#99482F`, `#195C8D`, `#B99246`, `#BC79A6`), which were checked for colour-blind separation. Never more than four communities; the rest stay grey. Names always accompany the colours.
+- Observed figures are solid; projected ones are dashed or shown as a band, and labelled.
+- A study without results shows empty axes, never an invented curve. Sample data appears only on `/observatory/preview`, under a banner that stays on screen.
+
+---
+
 ## Implementation Rules
 
 - Implement one complete editorial page for approval before extending the design across the application
