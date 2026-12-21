@@ -1,0 +1,17 @@
+{
+  "description": "Which plays are skips. Run by analytics/tests/listening-time.test.ts and analytics/tests/test_listening_time.py: change both implementations together.",
+  "min_ms": 30000,
+  "tracks": { "rec-g": 200000 },
+  "listens": [
+    { "id": "a", "listened_at": "2026-12-15T04:00:00+00:00", "duration_ms": 200000, "recording_mbid": null, "why": "first play: nothing to measure against, counts" },
+    { "id": "b", "listened_at": "2026-12-15T04:00:08+00:00", "duration_ms": 180000, "recording_mbid": null, "why": "8 s after the last play ended: skip" },
+    { "id": "c", "listened_at": "2026-12-15T04:00:16+00:00", "duration_ms": 180000, "recording_mbid": null, "why": "8 s again: skip" },
+    { "id": "d", "listened_at": "2026-12-15T04:03:16+00:00", "duration_ms": 180000, "recording_mbid": null, "why": "a skip still marks where this play began: 180 s, counts" },
+    { "id": "e", "listened_at": "2026-12-15T05:03:16+00:00", "duration_ms": null, "recording_mbid": null, "why": "length unknown after an hour's break: imputed, counts" },
+    { "id": "f", "listened_at": "2026-12-15T05:03:36+00:00", "duration_ms": 25000, "recording_mbid": null, "why": "a 25 s track that ran 20 s: skip" },
+    { "id": "g", "listened_at": "2026-12-15T05:05:00+00:00", "duration_ms": null, "recording_mbid": "rec-g", "why": "length from MusicBrainz, ran 84 s: counts" },
+    { "id": "h", "listened_at": "2026-12-15T05:05:30+00:00", "duration_ms": 240000, "recording_mbid": null, "why": "exactly 30 s: counts" },
+    { "id": "i", "listened_at": "2026-12-15T05:05:50+00:00", "duration_ms": 0, "recording_mbid": null, "why": "a zero length is unknown; ran 20 s: skip" }
+  ],
+  "skipped": ["b", "c", "f", "i"]
+}

@@ -48,3 +48,25 @@ describe('estimateListenDurations', () => {
     expect(r.byId.get('a')!.ms).toBe(90_000)
   })
 })
+
+describe('skips (shared with Python: fixtures/skip-cases.json)', async () => {
+  const { findSkips, withoutPlays } = await import('@/analytics/site/listening-time')
+  const fx = (await import('./fixtures/skip-cases.json')).default
+
+  it('finds the plays that ran under 30 seconds', () => {
+    expect([...findSkips(fx.listens, fx.tracks, fx.min_ms)].sort()).toEqual(fx.skipped)
+  })
+
+  it('a higher minimum skips more', () => {
+    expect(findSkips(fx.listens, fx.tracks, 90_000).has('g')).toBe(true)
+  })
+
+  it('withoutPlays recomputes the totals over the plays that count', () => {
+    const est = estimateListenDurations(fx.listens, fx.tracks, null)
+    const kept = withoutPlays(est, new Set(fx.skipped))
+    expect(kept.byId.size).toBe(5)
+    expect(kept.totalMs).toBe([...kept.byId.values()].reduce((s, d) => s + d.ms, 0))
+    expect(kept.coverage).toBe(4 / 5)
+    expect(kept.cappedListens).toBe(2) // g and h; d ran exactly its length
+  })
+})

@@ -77,3 +77,43 @@ export function estimateListenDurations(
     cappedListens,
   }
 }
+
+// ─── Skips ───────────────────────────────────────────────────────────────────
+
+/**
+ * A play counts as a listen only if it ran at least this long by the estimate
+ * above, as in Spotify Wrapped ("a song counts once you've played it for more
+ * than 30 seconds"). Shorter plays are skips: left out of plays, minutes,
+ * rankings and rotation, but kept in the database, and still used as the end of
+ * the previous play when the next one is measured. A play that cannot be
+ * measured (the first after a break) counts. Mirrored in
+ * analytics/models/lib/listening_time.py; analytics/tests/fixtures/skip-cases.json
+ * is run against both.
+ */
+export const MIN_LISTEN_MS = 30_000
+export const MIN_LISTEN_KEY = 'listens.min_ms_played'
+
+/**
+ * Ids of plays that ran less than `minMs`. `listens` must be the whole archive,
+ * every source, so that each play is measured against the play before it.
+ */
+export function findSkips(
+  listens: DurationListen[],
+  trackDurations: Record<string, number | null | undefined>,
+  minMs = MIN_LISTEN_MS,
+): Set<string> {
+  const { byId } = estimateListenDurations(listens, trackDurations, null)
+  return new Set([...byId].filter(([, d]) => d.ms < minMs).map(([id]) => id))
+}
+
+/** The estimate restricted to the plays not in `drop`, with totals, coverage and caps recomputed. */
+export function withoutPlays(estimate: DurationEstimate, drop: Set<string>): DurationEstimate {
+  const byId = new Map([...estimate.byId].filter(([id]) => !drop.has(id)))
+  let totalMs = 0, imputedMs = 0, known = 0, cappedListens = 0
+  for (const d of byId.values()) {
+    totalMs += d.ms
+    if (d.known) known++; else imputedMs += d.ms
+    if (d.capped) cappedListens++
+  }
+  return { byId, totalMs, imputedMs, coverage: byId.size ? known / byId.size : 0, cappedListens }
+}

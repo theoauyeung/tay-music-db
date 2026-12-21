@@ -5,6 +5,7 @@ export interface StatsOverview {
   durationCoverage: number            // 0–1, share of listens with a known track duration
   imputedMinutesShare: number         // 0–1, share of estimated minutes from imputed durations
   cappedListens: number               // listens shortened to the gap since the previous listen
+  skippedListens: number              // plays under the minimum (30 s): left out of every figure
   uniqueTracks: number
   /** Artists heard as a primary artist. */
   uniqueArtists: number

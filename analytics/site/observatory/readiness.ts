@@ -66,6 +66,7 @@ export async function loadMeasures(db: any, timezone: string, now = new Date()):
       .select(`id, listened_at, track_name, artist_name, artist_mbid, recording_mbid, album_name, release_group_mbid, source, ${SPOTIFY_CREDIT_COLUMNS}`)
       .order('listened_at', { ascending: true }).order('id', { ascending: true })),
   ])
-  const credits = attributeListens(loaded, attribution.catalogue, attribution.config)
-  return measure(identifyListens(loaded, credits, attribution.identity), credits, timezone, now)
+  const counted = loaded.filter(l => !attribution.skipped.has(l.id))
+  const credits = attributeListens(counted, attribution.catalogue, attribution.config)
+  return measure(identifyListens(counted, credits, attribution.identity), credits, timezone, now)
 }

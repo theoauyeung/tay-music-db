@@ -611,13 +611,14 @@ export default function DashboardPage() {
             <h2 style={{ marginBottom: 12, fontSize: 11, letterSpacing: '0.14em', fontWeight: 600 }}>HOW THESE NUMBERS ARE MADE</h2>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px 40px', fontSize: 13, lineHeight: 1.55, color: BODY }}>
               <p style={{ flex: '2 1 420px' }}>
-                Minutes are <strong>estimated listening time</strong>, not measured playback: Spotify reports each play to ListenBrainz but not how long it ran. Each play counts as its track length, cut short when the next play began sooner, so a skip counts only the seconds before it. Artists rank by <strong>weighted credit</strong>: on a collaboration most of the play goes to the main artists and a smaller part to featured guests, and an artist’s minutes are divided the same way. Play counts are always actual plays, so a frequent guest can rank below an artist with fewer.
+                Minutes are <strong>estimated listening time</strong>, not measured playback: Spotify reports each play to ListenBrainz but not how long it ran. Each play counts as its track length, cut short when the next play began sooner. A play that ran under 30 seconds is a skip and is left out of every figure, as in Spotify Wrapped. Artists rank by <strong>weighted credit</strong>: on a collaboration most of the play goes to the main artists and a smaller part to featured guests, and an artist’s minutes are divided the same way. Play counts are always actual plays, so a frequent guest can rank below an artist with fewer.
               </p>
-              <dl style={{ flex: '1 1 260px', display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
+              <dl style={{ flex: '1 1 260px', display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 12 }}>
                 {[
                   ['Track lengths known', `${Math.round(stats.overview.durationCoverage * 100)}%`],
                   ['Minutes imputed', `${Math.round(stats.overview.imputedMinutesShare * 100)}%`],
                   ['Plays cut short', stats.overview.cappedListens.toLocaleString()],
+                  ['Skips left out', (stats.overview.skippedListens ?? 0).toLocaleString()],
                 ].map(([k, v]) => (
                   <div key={k}><dt style={{ fontSize: 11, color: MUTED }}>{k}</dt><dd style={{ marginTop: 2, fontFamily: SERIF, fontSize: 22 }}>{v}</dd></div>
                 ))}

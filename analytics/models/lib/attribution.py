@@ -292,7 +292,7 @@ def attribute_listens(listens: list[dict], cat: Catalogue, cfg: dict) -> list[di
 
 _INFO = "raw_data->track_metadata->additional_info"
 LISTEN_COLUMNS = (
-    "id,listened_at,track_name,artist_name,album_name,artist_mbid,recording_mbid,release_group_mbid,source,"
+    "id,listened_at,track_name,artist_name,album_name,artist_mbid,recording_mbid,release_group_mbid,source,duration_ms,"
     f"sp_names:{_INFO}->artist_names,sp_ids:{_INFO}->spotify_artist_ids,sp_release:{_INFO}->release_artist_names"
 )
 
@@ -303,9 +303,10 @@ def load_credits() -> list[dict]:
 
 
 def load_archive() -> tuple[list[dict], list[dict]]:
-    """Every play, and every credited artist (no contributors) on it."""
-    from lib.config import get
+    """Every listen (skips left out), and every credited artist (no contributors) on it."""
+    from lib.config import get, get_int
     from lib.db import fetch_all, get_client
+    from lib.listening_time import MIN_LISTEN_KEY, MIN_LISTEN_MS, find_skips
 
     db = get_client()
     listens = fetch_all(lambda: db.table("listens").select(LISTEN_COLUMNS).order("listened_at").order("id"))
@@ -314,5 +315,8 @@ def load_archive() -> tuple[list[dict], list[dict]]:
         .eq("entity_type", "recording").order("entity_mbid").order("position").order("id"))
     # Spotify history rows have no track-level credits to learn from (as in attribution-data.ts).
     catalogue = Catalogue([l for l in listens if l["source"] != "spotify_history"], recordings)
+    tracks = fetch_all(lambda: db.table("tracks").select("recording_mbid,duration_ms").order("recording_mbid"))
+    skipped = find_skips(listens, {t["recording_mbid"]: t["duration_ms"] for t in tracks}, get_int(MIN_LISTEN_KEY, MIN_LISTEN_MS))
+    listens = [l for l in listens if l["id"] not in skipped]
     rows = attribute_listens(listens, catalogue, parse_config(get(CONFIG_KEY)))
     return listens, [r for r in rows if r["role"] != "contributor"]

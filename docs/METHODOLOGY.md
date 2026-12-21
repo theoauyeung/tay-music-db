@@ -29,6 +29,23 @@ The methodology panel on the dashboard shows, for the period: the share of plays
 with a known track length, the share of minutes that came from imputed lengths,
 and how many plays were cut short.
 
+## What counts as a play
+
+A play counts only if it ran **at least 30 seconds** by the estimate above, the
+rule Spotify Wrapped uses. Shorter plays are skips: they are left out of play
+counts, minutes, rankings, the Listening Calendar, New and Back in Rotation and
+era detection. They stay in the database, and each still marks when the next
+play began, so the play after a skip is measured correctly. The minimum is the
+`listens.min_ms_played` key in `analytics_config` (30,000 when the row is absent).
+
+Most skips come from the direct Spotify connector, which reports a play even
+after a few seconds (often in runs 8 seconds apart, skipping through a
+playlist); the Last.fm route rarely does. The first play after a break cannot be
+measured, so a skip there still counts. Skips are decided over the whole archive
+(`findSkips` in `analytics/site/listening-time.ts`, mirrored in
+`analytics/models/lib/listening_time.py`), so a play is a skip on every page or
+on none.
+
 ## Attribution
 
 - **Artists rank by weighted credit.** A solo track counts in full. Main artists on
