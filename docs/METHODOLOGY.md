@@ -21,8 +21,9 @@ estimate in `analytics/site/listening-time.ts`.
    long each one really ran, and that time is used, also for plays ListenBrainz had
    already logged.
 3. **No other adjustment.** Pauses are not detected (a paused-then-finished play
-   counts at most its track length), and a play with no following play is never
-   cut.
+   counts at most its track length). The first play after a break is never cut,
+   because there is no recent play to measure it against: a track skipped as the
+   first of a session counts in full. Idle time between plays is never counted.
 
 The methodology panel on the dashboard shows, for the period: the share of plays
 with a known track length, the share of minutes that came from imputed lengths,
@@ -53,6 +54,10 @@ and how many plays were cut short.
   import stops. Guests are looked up in MusicBrainz afterwards, over several days.
 - **Back in Rotation** measures the break between two plays: the last one before the
   return and the return itself. Only plays since the return count.
+- **Days and weeks** are counted in the archive timezone (America/Los_Angeles by
+  default) everywhere: on the site, in New and Back in Rotation, and in era
+  detection. A play belongs to the day it ended on. Tracking began at midnight
+  on Monday 14 December 2026 in that timezone.
 - **The artist count** is artists heard as a main artist. Those met only as guests are
   counted separately.
 - **Stored data is untouched.** Roles and weights are worked out when statistics are

@@ -36,6 +36,15 @@ class TestNew:
     def test_heard_before_the_window_is_not_new(self):
         assert ids([45, 25, 10, 8, 5, 2]) == (0, 0)
 
+    def test_days_are_counted_in_the_archive_timezone(self):
+        # Five plays on three UTC days, but the two late-evening Pacific plays
+        # (03:00 and 04:00 UTC) fall on the day before: two Pacific days only.
+        day = lambda age, hour: f"{(TODAY - datetime.timedelta(days=age)).isoformat()}T{hour:02d}:00:00+00:00"
+        rows = [{"key": "x", "listened_at": t, "credit": 1.0, "primary": True, "names": {}}
+                for t in (day(5, 18), day(5, 20), day(4, 3), day(4, 4), day(3, 18))]
+        assert len(classify("track", rows, TODAY, T, "UTC")[0]) == 1
+        assert len(classify("track", rows, TODAY, T, "America/Los_Angeles")[0]) == 0
+
 
 class TestBack:
     def test_return_after_a_long_break(self):
@@ -123,7 +132,9 @@ class TestRun:
         monkeypatch.setattr(rotation, "get_client", lambda: type("Db", (), {"table": staticmethod(Table)}))
         monkeypatch.setattr(rotation, "load_archive", lambda: ([], []))
         monkeypatch.setattr(rotation, "get_int", lambda key, default: default)
+        monkeypatch.setattr(rotation, "archive_timezone", lambda: "America/Los_Angeles")
         rotation.run()
         assert [c[:2] for c in calls] == [("rotation_snapshots", "delete"), ("analytics_config", "upsert")]
         assert calls[-1][2]["key"] == "rotation.last_run"
-        assert calls[-1][2]["value"] == datetime.date.today().isoformat()
+        from zoneinfo import ZoneInfo
+        assert calls[-1][2]["value"] == datetime.datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()

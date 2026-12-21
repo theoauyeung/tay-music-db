@@ -17,22 +17,24 @@ import ruptures as rpt
 from scipy.spatial.distance import jensenshannon
 
 from lib.db import get_client
-from lib.config import get_int, get_float
+from lib.config import DEFAULT_TIMEZONE, archive_timezone, get_int, get_float
 from lib.attribution import load_credits
 
 
-def load_artist_credits() -> pd.DataFrame:
-    """One row per credited artist per play; `weight` adds up to 1 for each play."""
+def load_artist_credits(timezone: str = DEFAULT_TIMEZONE) -> pd.DataFrame:
+    """One row per credited artist per play; `weight` adds up to 1 for each play.
+    `date` is the day the play ended on in the archive timezone, as on the site."""
     df = pd.DataFrame(load_credits())
     if df.empty:
         return df
     df["listened_at"] = pd.to_datetime(df["listened_at"], utc=True)
-    df["date"] = df["listened_at"].dt.date
+    df["date"] = df["listened_at"].dt.tz_convert(timezone).dt.date
     df["weight"] = df["share"]
     return df
 
 
-def build_weekly_distributions(listens_df: pd.DataFrame, top_n_artists: int = 50) -> tuple[pd.DataFrame, list[str]]:
+def build_weekly_distributions(listens_df: pd.DataFrame, top_n_artists: int = 50,
+                               timezone: str = DEFAULT_TIMEZONE) -> tuple[pd.DataFrame, list[str]]:
     """
     Convert raw listens to a weekly artist probability distribution matrix.
 
@@ -43,7 +45,9 @@ def build_weekly_distributions(listens_df: pd.DataFrame, top_n_artists: int = 50
     listens_df = listens_df.copy()
     if "weight" not in listens_df.columns:
         listens_df["weight"] = 1.0
-    listens_df["week"] = pd.to_datetime(listens_df["listened_at"], utc=True).dt.to_period("W").apply(lambda r: r.start_time.date())
+    # Monday-start weeks in the archive timezone, the same weeks as the weekly pages
+    local = pd.to_datetime(listens_df["listened_at"], utc=True).dt.tz_convert(timezone).dt.tz_localize(None)
+    listens_df["week"] = local.dt.to_period("W-SUN").apply(lambda r: r.start_time.date())
 
     # Identify top N artists by weighted listens (limits dimensionality)
     top_artists = (
@@ -135,7 +139,8 @@ def run() -> dict:
     min_weeks = max(1, min_segment_days // 7)
 
     # Weighted artist credits for every listen
-    df = load_artist_credits()
+    timezone = archive_timezone()
+    df = load_artist_credits(timezone)
     if df.empty or df["listen_id"].nunique() < min_segment_days:
         print("Insufficient data for era detection.")
         return {"status": "insufficient_data", "eras": 0}
@@ -143,7 +148,7 @@ def run() -> dict:
     input_start = df["date"].min()
     input_end = df["date"].max()
 
-    distributions, artist_ids = build_weekly_distributions(df)
+    distributions, artist_ids = build_weekly_distributions(df, timezone=timezone)
 
     if len(distributions) < (2 * min_weeks):
         print(f"Too few weeks ({len(distributions)}) for era detection.")
@@ -203,7 +208,7 @@ def apply_detection_run(run_id: str) -> int:
     boundaries = [datetime.date.fromisoformat(d) for d in (run["boundaries_detected"] or [])]
 
     # Fetch all listens for stats
-    df = load_artist_credits()
+    df = load_artist_credits(archive_timezone())
 
     # Build era date ranges
     all_dates = sorted([df["date"].min()] + boundaries + [None])  # None = ongoing

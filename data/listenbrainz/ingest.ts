@@ -14,7 +14,6 @@ import { normalizeEntry, groupByCanonical, extractEnrichmentTargets, isSameUnmat
 import { fetchAll } from '@/data/database/fetch-all'
 import { matchStreams, type StoredPlay } from '@/data/spotify/history'
 import { mergeListenAttribution, type StoredAttribution } from './attribution'
-import { extractArtistCredits } from './normalize'
 import type { LBListen } from './types'
 import type { Json } from '@/data/database/types'
 
@@ -35,8 +34,10 @@ export interface IngestBatchResult {
  *   3. Group by canonical key; pick best representative per group
  *   4. Upsert canonical events to listens (create or improve existing)
  *   5. Link lb_raw_entries.listen_id → canonical event
- *   6. Upsert artist credits for all canonical events
- *   7. Enqueue enrichment jobs for new entities
+ *   6. Enqueue enrichment jobs for new entities
+ *
+ * Artist credits are not stored per listen: statistics work them out from the
+ * raw payload and MusicBrainz recording credits (analytics/site/attribution.ts).
  *
  * This function is idempotent: re-running with the same batch is safe.
  */
@@ -257,39 +258,7 @@ export async function ingestBatch(
     }
   }
 
-  // ── Step 6: Artist credits ─────────────────────────────────────────────────
-  if (canonicalRows && canonicalRows.length > 0) {
-    const msidToId: Record<string, string> = {}
-    for (const row of canonicalRows) {
-      if (row.listenbrainz_id) msidToId[playKey(row.listenbrainz_id, row.listened_at)] = row.id
-    }
-
-    const creditRows: Array<{
-      listen_id: string
-      position: number
-      artist_mbid: string | null
-      artist_name: string
-      credit_name: string | null
-      join_phrase: string | null
-    }> = []
-
-    for (const rep of representatives) {
-      const listenId = msidToId[playKey(rep.msid, rep.listenedAt)]
-      if (!listenId) continue
-      const credits = extractArtistCredits(rep.rawPayload)
-      for (const c of credits) {
-        creditRows.push({ listen_id: listenId, ...c })
-      }
-    }
-
-    if (creditRows.length > 0) {
-      await db
-        .from('listen_artist_credits')
-        .upsert(creditRows, { onConflict: 'listen_id,position', ignoreDuplicates: true })
-    }
-  }
-
-  // ── Step 7: Enqueue enrichment jobs ───────────────────────────────────────
+  // ── Step 6: Enqueue enrichment jobs ───────────────────────────────────────
   const jobRows: Array<{
     entity_type: string
     entity_id: string

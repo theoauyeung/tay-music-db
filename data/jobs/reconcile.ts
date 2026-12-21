@@ -24,6 +24,7 @@ import { createWorkerClient, ingestBatch } from '@/data/listenbrainz/ingest'
 import { groupByCanonical, normalizeEntry, eventKey } from '@/data/listenbrainz/canonicalize'
 import { fetchListensPage, LISTENS_PAGE_SIZE } from '@/data/listenbrainz/client'
 import type { LBListen } from '@/data/listenbrainz/types'
+import { TRACKING_START_TS } from '@/analytics/site/periods'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -32,7 +33,6 @@ const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!
 const LB_USERNAME = process.env.LISTENBRAINZ_USERNAME!
 const LB_TOKEN = process.env.LISTENBRAINZ_TOKEN!
 
-const TRACKING_START_TS = 1797235200  // Dec 14 2026 00:00 UTC
 const ROLLING_DAYS = 7
 const MB_DELAY_MS = 1150
 
@@ -140,6 +140,13 @@ async function runReconciliation(
   }
 
   // ── Write reconciliation report ───────────────────────────────────────────
+  const { count: dbRawCount, error: rawCountError } = await db
+    .from('lb_raw_entries')
+    .select('*', { count: 'exact', head: true })
+    .gte('listened_at', windowStart.toISOString())
+    .lt('listened_at', windowEnd.toISOString())
+  if (rawCountError) console.warn(`  Raw entry count failed: ${rawCountError.message}`)
+
   await db.from('reconciliation_reports').upsert({
     report_date: new Date().toISOString().slice(0, 10),
     window_start: windowStart.toISOString(),
@@ -147,12 +154,14 @@ async function runReconciliation(
     report_type: reportType,
     lb_raw_count: lbEntries.length,
     lb_canonical_count: lbEvents.size,
-    db_raw_count: 0,  // would need lb_raw_entries count query
+    db_raw_count: dbRawCount ?? 0,
     db_canonical_count: dbListens.length,
     missing_count: missingEntries.length,
     duplicate_count: duplicateCount,
     recovered_count: recoveredCount,
-    source_delay_count: 0,  // scrobbles not yet in LB — can't measure directly
+    // Not measured: ListenBrainz's inserted_at is sometimes earlier than the
+    // play itself, so it cannot date a late submission. The column is NOT NULL.
+    source_delay_count: 0,
     status: 'completed',
     details: {
       missing_events: missingEntries.slice(0, 20).map(e => ({

@@ -10,9 +10,10 @@ from __future__ import annotations
 
 import datetime
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from lib.attribution import load_archive
-from lib.config import get_int
+from lib.config import DEFAULT_TIMEZONE, archive_timezone, get_int
 from lib.db import get_client
 from lib.identity import identify
 
@@ -32,7 +33,16 @@ def _return_day(days: list[datetime.date], since: datetime.date, min_gap: int) -
     return None
 
 
-def classify(entity_type: EntityType, plays: list[dict], today: datetime.date, t: dict) -> tuple[list[dict], list[dict]]:
+def local_day(listened_at, tz: ZoneInfo) -> datetime.date:
+    """The calendar day a play ended on, in the archive timezone (the site counts days the same way)."""
+    when = listened_at if isinstance(listened_at, datetime.datetime) else datetime.datetime.fromisoformat(str(listened_at))
+    if when.tzinfo is None:
+        when = when.replace(tzinfo=datetime.timezone.utc)
+    return when.astimezone(tz).date()
+
+
+def classify(entity_type: EntityType, plays: list[dict], today: datetime.date, t: dict,
+             timezone: str = DEFAULT_TIMEZONE) -> tuple[list[dict], list[dict]]:
     """New / back in rotation. `plays`: key, listened_at, credit, primary, names.
 
     New: first ever play inside the window. Back: returned inside the window after
@@ -41,10 +51,11 @@ def classify(entity_type: EntityType, plays: list[dict], today: datetime.date, t
     artists any credited appearance, guest spots included, counts as having heard
     them, so it also ends a break.
     """
+    tz = ZoneInfo(timezone)
     since = today - datetime.timedelta(days=t["lookback_days"])
     by_key: dict[str, list[dict]] = {}
     for p in plays:
-        by_key.setdefault(p["key"], []).append({**p, "day": datetime.date.fromisoformat(str(p["listened_at"])[:10])})
+        by_key.setdefault(p["key"], []).append({**p, "day": local_day(p["listened_at"], tz)})
 
     new, back = [], []
     for key, rows in by_key.items():
@@ -109,11 +120,12 @@ def thresholds(entity_type: EntityType) -> dict:
 
 def run() -> dict[str, dict[str, int]]:
     """Classify everything and write today's snapshots, replacing an earlier run of the same day."""
-    today = datetime.date.today()
+    timezone = archive_timezone()
+    today = datetime.datetime.now(ZoneInfo(timezone)).date()
     plays = plays_by_type(*load_archive())
     result, snapshots = {}, []
     for et in ("track", "artist", "album"):
-        new, back = classify(et, plays[et], today, thresholds(et))
+        new, back = classify(et, plays[et], today, thresholds(et), timezone)
         snapshots += new + back
         result[et] = {"new": len(new), "back": len(back)}
     db = get_client()

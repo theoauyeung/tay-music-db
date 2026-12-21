@@ -18,7 +18,7 @@ def make_synthetic_listens(weeks: int, artist_probs: list[dict]) -> pd.DataFrame
     Each phase covers an equal number of weeks.
     """
     rows = []
-    base = pd.Timestamp("2026-12-14", tz="UTC")
+    base = pd.Timestamp("2026-12-14", tz="America/Los_Angeles").tz_convert("UTC")
     phase_weeks = weeks // len(artist_probs)
 
     for phase_idx, probs in enumerate(artist_probs):
@@ -51,6 +51,17 @@ class TestWeeklyDistributions:
         df = make_synthetic_listens(4, [{"artist_a": 1.0}])
         distributions, _ = build_weekly_distributions(df, top_n_artists=10)
         assert (distributions.values > 0).all(), "Laplace smoothing must eliminate zeros"
+
+
+class TestWeeksInArchiveTimezone:
+    def test_sunday_evening_pacific_stays_in_its_week(self):
+        # 05:00 UTC on Monday 21 Dec is 21:00 on Sunday 20 Dec in Los Angeles.
+        df = pd.DataFrame({"listened_at": pd.to_datetime(["2026-12-15T20:00:00Z", "2026-12-21T05:00:00Z"], utc=True),
+                           "artist_key": ["a", "a"]})
+        distributions, _ = build_weekly_distributions(df, top_n_artists=5)
+        assert [str(d) for d in distributions.index] == ["2026-12-14"]
+        distributions, _ = build_weekly_distributions(df, top_n_artists=5, timezone="UTC")
+        assert [str(d) for d in distributions.index] == ["2026-12-14", "2026-12-21"]
 
 
 class TestPeltDetection:

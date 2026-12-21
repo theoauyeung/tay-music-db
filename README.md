@@ -68,14 +68,6 @@ Runs nightly via Vercel Cron at 08:00 UTC. Each run:
 
 Trigger manually: `POST /api/sync/run`
 
-### ListenBrainz bulk export (first run)
-
-Requests a full export archive from ListenBrainz, polls until ready, downloads and processes:
-
-```bash
-curl -X POST https://<your-domain>/api/sync/export
-```
-
 ### Spotify Extended Streaming History import
 
 1. Request your data at Spotify → Account → Privacy → Download your data (check "Extended streaming history") — Spotify emails a link within ~30 days

@@ -15,11 +15,6 @@ export async function getTimezone(): Promise<string> {
   return (await getAppSetting('timezone')) ?? 'America/Los_Angeles'
 }
 
-export async function getTrackingStartDate(): Promise<Date> {
-  const raw = await getAppSetting('tracking_start_date')
-  return raw ? new Date(`${raw}T00:00:00Z`) : new Date('2026-12-14T00:00:00Z')
-}
-
 export async function getAnalyticsConfig<T = unknown>(key: string): Promise<T | null> {
   const db = createServerClient()
   const { data } = await db.from('analytics_config').select('value').eq('key', key).single()

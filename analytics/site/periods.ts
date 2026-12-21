@@ -12,7 +12,10 @@ export interface Period {
   trackingStartDate: Date | null
 }
 
-export const TRACKING_START = new Date('2026-12-14T00:00:00Z')
+/** Tracking began at midnight on Monday 14 Dec 2026 in the archive timezone (America/Los_Angeles, UTC−8). */
+export const TRACKING_START = new Date('2026-12-14T08:00:00Z')
+/** The same moment as a UNIX timestamp, for the ListenBrainz jobs. */
+export const TRACKING_START_TS = TRACKING_START.getTime() / 1000
 const YEARLY_LAUNCH = new Date('2027-01-01T00:00:00Z')
 
 function toUTC(zonedDate: Date, timezone: string): Date {

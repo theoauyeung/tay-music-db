@@ -20,6 +20,7 @@
 
 import { createWorkerClient, ingestBatch } from '@/data/listenbrainz/ingest'
 import { fetchListensPage, LISTENS_PAGE_SIZE } from '@/data/listenbrainz/client'
+import { TRACKING_START_TS } from '@/analytics/site/periods'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -27,9 +28,6 @@ const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!
 const LB_USERNAME = process.env.LISTENBRAINZ_USERNAME!
 const LB_TOKEN = process.env.LISTENBRAINZ_TOKEN!
-
-// Tracking starts Dec 14 2026 00:00 UTC
-const TRACKING_START_TS = 1797235200
 
 // Rolling overlap: always re-fetch the last N days to recover delayed scrobbles
 const OVERLAP_SECONDS = 7 * 24 * 60 * 60  // 7 days

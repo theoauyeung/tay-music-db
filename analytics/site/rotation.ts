@@ -1,7 +1,7 @@
 import { getAnalyticsConfig } from '@/data/database/settings'
 import type { RotationSnapshot } from '@/data/database/types'
 
-/** Written by analytics/models/rotation.py after each completed run: "YYYY-MM-DD" (UTC). */
+/** Written by analytics/models/rotation.py after each completed run: "YYYY-MM-DD" (archive timezone). */
 export const ROTATION_LAST_RUN_KEY = 'rotation.last_run'
 /** Beyond this the daily job is broken, and old results would be presented as current. */
 const MAX_AGE_DAYS = 7

@@ -6,6 +6,7 @@ import { Artwork } from '@/app/components/Artwork'
 import { isYearlyOpen, Masthead } from '@/app/components/Masthead'
 import { ListeningCalendar } from '@/app/components/ListeningCalendar'
 import type { StatsResponse, TopArtist, TopAlbum, TopTrack } from '@/analytics/site/types'
+import { TRACKING_START } from '@/analytics/site/periods'
 import { isHistoryFile, toBatches } from '@/data/spotify/history'
 import type { ImportBatchResult, SpotifyHistoryRecord } from '@/data/spotify/types'
 import { displayTitle, fullTitleHint } from '@/app/components/titles'
@@ -26,9 +27,9 @@ const PLACEHOLDER = '#E8E5DF'
 const SERIF = 'var(--serif)'
 
 const TRACKING_ORIGIN_MONTH = { y: 2026, m: 11 }            // December 2026 = issue 001
-const TRACKING_ORIGIN_WEEK = Date.parse('2026-12-14T08:00:00Z') // Monday, Pacific midnight
+const TRACKING_ORIGIN_WEEK = TRACKING_START.getTime()           // Monday, Pacific midnight
 const DAY_MS = 86_400_000
-const TRACKING_STARTED = Date.parse('2026-12-14T00:00:00Z')
+const TRACKING_STARTED = TRACKING_START.getTime()
 const NUMBER_WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten']
 
 // ─── Formatting ────────────────────────────────────────────────────────────────

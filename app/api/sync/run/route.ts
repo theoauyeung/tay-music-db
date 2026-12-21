@@ -4,8 +4,8 @@ import { denyUnlessAdmin } from '@/app/auth'
 import { createServerClient } from '@/data/database/server'
 import { ingestBatch } from '@/data/listenbrainz/ingest'
 import { fetchListens, delay } from '@/data/listenbrainz/client'
+import { TRACKING_START_TS } from '@/analytics/site/periods'
 
-const TRACKING_START_TS = 1797235200  // Dec 14 2026 00:00 UTC
 const OVERLAP_SECONDS = 7 * 24 * 60 * 60  // 7-day rolling overlap
 
 export async function POST(req: Request) {
