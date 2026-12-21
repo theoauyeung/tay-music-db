@@ -122,8 +122,8 @@ See `docs/pelt-and-jsd-explainer.md` for a detailed walkthrough of the algorithm
 ### 1. Clone and install
 
 ```bash
-git clone https://github.com/theoauyeung/spotify-dashboard.git
-cd spotify-dashboard
+git clone https://github.com/theoauyeung/tay-music-db.git
+cd tay-music-db
 npm install
 ```
 
