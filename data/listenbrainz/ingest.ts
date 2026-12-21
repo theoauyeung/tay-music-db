@@ -10,7 +10,7 @@
  */
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import { normalizeEntry, groupByCanonical, extractEnrichmentTargets, isSameUnmatchedEvent, playKey } from './canonicalize'
+import { normalizeEntry, groupByCanonical, extractEnrichmentTargets, playKey, EventIndex, EVENT_TOLERANCE_S } from './canonicalize'
 import { fetchAll } from '@/data/database/fetch-all'
 import { matchStreams, type StoredPlay } from '@/data/spotify/history'
 import { mergeListenAttribution, type StoredAttribution } from './attribution'
@@ -125,23 +125,34 @@ export async function ingestBatch(
   }
 
   // ── Step 4a: Reconcile with events already stored under another key ───────
-  // The same playback (same second, same title) may already be stored under a
-  // different canonical key: unmatched (norm:) before LB mapped it, or a
-  // different recording MBID. Never insert a second listen for it:
+  // The same playback (same title, end within EVENT_TOLERANCE_S) may already be
+  // stored under a different canonical key: unmatched (norm:) before LB mapped
+  // it, a different recording MBID, or a second off when the other connection
+  // delivered it on an earlier run. Never insert a second listen for it:
   //   • stored unmatched, incoming matched → upgrade the stored row in place
   //   • anything else → keep the stored row; link the incoming raw entries to it
   const upgradedIds = new Set<string>()
   const absorbed = new Map<string, string>() // incoming canonical key → stored listen id
   if (representatives.length > 0) {
-    const ts = [...new Set(representatives.map(r => r.listenedAt.toISOString()))]
-    const { data: stored } = await db
+    const times = representatives.map(r => r.listenedAt.getTime())
+    const pad = EVENT_TOLERANCE_S * 1000
+    const stored = await fetchAll<{ id: string; listened_at: string; track_name: string; canonical_key: string }>(() => db
       .from('listens')
       .select('id, listened_at, track_name, canonical_key')
-      .in('listened_at', ts)
+      .gte('listened_at', new Date(Math.min(...times) - pad).toISOString())
+      .lte('listened_at', new Date(Math.max(...times) + pad).toISOString())
+      .order('listened_at').order('id'))
+
+    // A rep whose own key is stored is updated in step 4b. Rows stored under a
+    // key of this batch belong to that rep, so they are not candidates for others.
+    const batchKeys = new Set(representatives.map(r => r.canonicalKey.key))
+    const storedKeys = new Set(stored.map(r => r.canonical_key))
+    const candidates = new EventIndex(stored.filter(r => !batchKeys.has(r.canonical_key)),
+      r => ({ listenedAt: new Date(r.listened_at), trackName: r.track_name }))
 
     for (const rep of representatives) {
-      const match = (stored ?? []).find(row =>
-        row.canonical_key !== rep.canonicalKey.key && isSameUnmatchedEvent(row, rep))
+      if (storedKeys.has(rep.canonicalKey.key)) continue
+      const match = candidates.take(rep)
       if (!match) continue
       if (match.canonical_key.startsWith('norm:') && rep.canonicalKey.type === 'mb') {
         await db.from('listens').update({
@@ -151,6 +162,7 @@ export async function ingestBatch(
           artist_mbid: rep.artistMbid ?? null,
           canonical_key: rep.canonicalKey.key,
           listenbrainz_id: rep.msid,
+          listened_at: rep.listenedAt.toISOString(), // the key's second, so step 5 finds the row
           raw_data: rep.rawPayload as unknown as Json,
         }).eq('id', match.id)
         upgradedIds.add(rep.canonicalKey.key)

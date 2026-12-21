@@ -62,9 +62,28 @@ export function getCanonicalKey(
 }
 
 /**
- * True when a stored unmatched (norm:) listen row is the same event as a newly
- * MB-matched representative. Timestamps are compared as instants: PostgREST
- * returns "2026-12-15T22:53:27+00:00" while Date#toISOString() gives
+ * Two submissions with the same title that ended at most this many seconds apart
+ * are one playback. The two connections normally agree to the second; this
+ * absorbs a clock or rounding difference between them. A real repeat cannot end
+ * within 2 seconds of the previous play of the same song.
+ */
+export const EVENT_TOLERANCE_S = 2
+
+const foldTitle = (t: string) => t.toLowerCase().trim()
+
+/** Same playback: same (case-folded) title, end times within EVENT_TOLERANCE_S. */
+export function isSameEvent(
+  a: { listenedAt: Date; trackName: string },
+  b: { listenedAt: Date; trackName: string },
+): boolean {
+  return foldTitle(a.trackName) === foldTitle(b.trackName) &&
+    Math.abs(a.listenedAt.getTime() - b.listenedAt.getTime()) <= EVENT_TOLERANCE_S * 1000
+}
+
+/**
+ * True when a stored listen row is the same playback as a new representative.
+ * Timestamps are compared as instants: PostgREST returns
+ * "2026-12-15T22:53:27+00:00" while Date#toISOString() gives
  * "2026-12-15T22:53:27.000Z", so a string compare never matches. That mismatch
  * used to turn every norm→mb upgrade into a duplicate insert.
  */
@@ -72,8 +91,35 @@ export function isSameUnmatchedEvent(
   row: { listened_at: string; track_name: string },
   rep: { listenedAt: Date; trackName: string }
 ): boolean {
-  return new Date(row.listened_at).getTime() === rep.listenedAt.getTime() &&
-    row.track_name.toLowerCase().trim() === rep.trackName.toLowerCase().trim()
+  return isSameEvent({ listenedAt: new Date(row.listened_at), trackName: row.track_name }, rep)
+}
+
+/**
+ * Index of stored plays for matching by playback: same title, end within
+ * EVENT_TOLERANCE_S. `take` claims the nearest unclaimed play, so each stored
+ * play stands for one playback only.
+ */
+export class EventIndex<T> {
+  private byTitle = new Map<string, Array<{ at: number; item: T; used: boolean }>>()
+  constructor(items: T[], of: (item: T) => { listenedAt: Date; trackName: string }) {
+    for (const item of items) {
+      const e = of(item)
+      const list = this.byTitle.get(foldTitle(e.trackName)) ?? []
+      list.push({ at: e.listenedAt.getTime(), item, used: false })
+      this.byTitle.set(foldTitle(e.trackName), list)
+    }
+  }
+  take(e: { listenedAt: Date; trackName: string }): T | null {
+    const t = e.listenedAt.getTime()
+    let best: { at: number; item: T; used: boolean } | null = null
+    for (const c of this.byTitle.get(foldTitle(e.trackName)) ?? []) {
+      const d = Math.abs(c.at - t)
+      if (!c.used && d <= EVENT_TOLERANCE_S * 1000 && (!best || d < Math.abs(best.at - t))) best = c
+    }
+    if (!best) return null
+    best.used = true
+    return best.item
+  }
 }
 
 /**
@@ -82,11 +128,6 @@ export function isSameUnmatchedEvent(
  */
 export function playKey(msid: string, listenedAt: string | Date): string {
   return `${msid}|${Math.floor(new Date(listenedAt).getTime() / 1000)}`
-}
-
-/** Identity of a playback: the second it ended plus its (case-folded) title. */
-export function eventKey(e: { listenedAt: Date; trackName: string }): string {
-  return `${Math.floor(e.listenedAt.getTime() / 1000)}|${e.trackName.toLowerCase().trim()}`
 }
 
 export function extractSpotifyId(uri?: string): string | null {
@@ -155,21 +196,29 @@ export function groupByCanonical(entries: NormalizedEntry[]): {
   representatives: NormalizedEntry[]
   groups: Map<string, NormalizedEntry[]>
 } {
-  // Group by EVENT (second + title), not by canonical key: one playback cannot
-  // end twice in the same second with the same title, yet LB may return it as
-  // several entries that differ in mapping state (one MB-matched, one not) or
-  // even in recording MBID (credit variants). Keying groups on the canonical
-  // key split those into duplicate listens.
-  const byEvent = new Map<string, NormalizedEntry[]>()
-  for (const entry of entries) {
-    const e = eventKey(entry)
-    if (!byEvent.has(e)) byEvent.set(e, [])
-    byEvent.get(e)!.push(entry)
+  // Group by EVENT (title + end time), not by canonical key: one playback cannot
+  // end twice with the same title, yet LB may return it as several entries that
+  // differ in mapping state (one MB-matched, one not), in recording MBID (credit
+  // variants) or, between the two connections, by a second or two. Keying
+  // groups on the canonical key split those into duplicate listens.
+  // A group starts at its earliest entry and takes every entry with the same
+  // title ending within EVENT_TOLERANCE_S of it.
+  const byEvent: NormalizedEntry[][] = []
+  const sorted = [...entries].sort((a, b) =>
+    a.listenedAt.getTime() - b.listenedAt.getTime() || (a.msid < b.msid ? -1 : a.msid > b.msid ? 1 : 0))
+  const open = new Map<string, NormalizedEntry[]>() // title → its latest group
+  for (const entry of sorted) {
+    const title = foldTitle(entry.trackName)
+    const group = open.get(title)
+    if (group && isSameEvent(group[0], entry)) { group.push(entry); continue }
+    const fresh = [entry]
+    byEvent.push(fresh)
+    open.set(title, fresh)
   }
 
   const representatives: NormalizedEntry[] = []
   const groups = new Map<string, NormalizedEntry[]>()
-  for (const [, group] of byEvent) {
+  for (const group of byEvent) {
     // Pick the entry with the best metadata score (MB-matched scores highest).
     // Tie-break on MSID string for determinism.
     const best = group.reduce((a, b) =>

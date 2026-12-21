@@ -386,10 +386,11 @@ describe('isSameUnmatchedEvent (norm→mb upgrade matching)', () => {
     const rep = { listenedAt: new Date('2026-12-15T22:53:27.000Z'), trackName: '"Heroes" - 2017 Remaster ' }
     expect(isSameUnmatchedEvent(row, rep)).toBe(true)
   })
-  it('does not match a different second or a different track', async () => {
+  it('matches within 2 seconds, not beyond, and never a different track', async () => {
     const { isSameUnmatchedEvent } = await import('@/data/listenbrainz/canonicalize')
     const rep = { listenedAt: new Date('2026-12-15T22:53:27Z'), trackName: 'Heroes' }
-    expect(isSameUnmatchedEvent({ listened_at: '2026-12-15T22:53:28+00:00', track_name: 'Heroes' }, rep)).toBe(false)
+    expect(isSameUnmatchedEvent({ listened_at: '2026-12-15T22:53:29+00:00', track_name: 'Heroes' }, rep)).toBe(true)
+    expect(isSameUnmatchedEvent({ listened_at: '2026-12-15T22:53:30+00:00', track_name: 'Heroes' }, rep)).toBe(false)
     expect(isSameUnmatchedEvent({ listened_at: '2026-12-15T22:53:27+00:00', track_name: 'Lazarus' }, rep)).toBe(false)
   })
 })
