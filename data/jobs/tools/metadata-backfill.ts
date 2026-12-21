@@ -103,7 +103,7 @@ async function main() {
   let p2Done = 0, p2Failed = 0
   for (const album of albums ?? []) {
     await delay(DELAY_MS)
-    const rg = await fetchReleaseGroup(album.release_group_mbid)
+    const rg = await fetchReleaseGroup(album.release_group_mbid).catch(() => null) // busy: counted as failed
     if (!rg) { p2Failed++; continue }
 
     const manualLocked = album.display_name_override != null
@@ -181,15 +181,16 @@ async function main() {
     if (!listen.spotify_album_id || !listen.release_group_mbid) continue
     if (!seenAlbumIds.has(listen.spotify_album_id)) {
       await delay(DELAY_MS)
-      const res = await resolveSpotifyAlbumId(listen.spotify_album_id)
+      const res = await resolveSpotifyAlbumId(listen.spotify_album_id).catch(() => null)
       if (res) {
         seenAlbumIds.set(listen.spotify_album_id, res)
         if (res.releaseMbid) {
           await delay(DELAY_MS)
-          const release = await fetchRelease(res.releaseMbid)
+          const release = await fetchRelease(res.releaseMbid).catch(() => null)
           await db.from('releases').upsert({
             release_mbid: res.releaseMbid,
-            release_group_mbid: listen.release_group_mbid,
+            // The release's own group, which need not be the one the play was filed under.
+            release_group_mbid: res.releaseGroupMbid ?? release?.['release-group']?.id ?? listen.release_group_mbid,
             title: release?.title ?? 'Unknown Release',
             spotify_album_id: listen.spotify_album_id,
             release_date: release?.date ? release.date.substring(0, 10) : null,

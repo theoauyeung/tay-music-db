@@ -14,6 +14,7 @@ import { normalizeEntry, groupByCanonical, extractEnrichmentTargets, playKey, Ev
 import { fetchAll } from '@/data/database/fetch-all'
 import { matchStreams, type StoredPlay } from '@/data/spotify/history'
 import { mergeListenAttribution, type StoredAttribution } from './attribution'
+import { loadAlbumRules } from '@/data/musicbrainz/file-albums'
 import type { LBListen } from './types'
 import type { Json } from '@/data/database/types'
 
@@ -32,7 +33,8 @@ export interface IngestBatchResult {
  *   1. Normalize each LB entry (extract fields, compute canonical key, score)
  *   2. Upsert ALL entries to lb_raw_entries (preserves every source payload)
  *   3. Group by canonical key; pick best representative per group
- *   4. Upsert canonical events to listens (create or improve existing)
+ *   4. Upsert canonical events to listens (create or improve existing), each
+ *      filed under the album the rules choose (data/musicbrainz/album-choice.ts)
  *   5. Link lb_raw_entries.listen_id → canonical event
  *   6. Enqueue enrichment jobs for new entities
  *
@@ -85,14 +87,24 @@ export async function ingestBatch(
   const mbReps = representatives.filter(r => r.canonicalKey.type === 'mb')
   const normReps = representatives.filter(r => r.canonicalKey.type === 'normalized')
 
-  const toListenRow = (r: typeof representatives[0]) => {
-    const info = r.rawPayload.track_metadata.additional_info ?? {}
+  type Rep = typeof representatives[0]
+  // Extract spotify_album_id — URL format: https://open.spotify.com/album/ID
+  const spotifyAlbumOf = (r: Rep): string | null => {
+    const raw = r.rawPayload.track_metadata.additional_info?.spotify_album_id as string | undefined
+    return raw ? (raw.match(/open\.spotify\.com\/album\/([A-Za-z0-9]+)/)?.[1] ?? raw) : null
+  }
+  const rules = await loadAlbumRules(db, representatives.map(spotifyAlbumOf).filter((x): x is string => !!x))
+  const albumOf = (r: Rep) => rules.choose({
+    artist_name: r.artistName,
+    album_name: (r.rawPayload.track_metadata.release_name ?? null) as string | null,
+    spotify_album_id: spotifyAlbumOf(r),
+    release_group_mbid: r.releaseGroupMbid ?? null,
+  })
 
-    // Extract spotify_album_id — URL format: https://open.spotify.com/album/ID
-    const spotifyAlbumIdRaw = info.spotify_album_id as string | undefined
-    const spotifyAlbumId = spotifyAlbumIdRaw
-      ? (spotifyAlbumIdRaw.match(/open\.spotify\.com\/album\/([A-Za-z0-9]+)/)?.[1] ?? spotifyAlbumIdRaw)
-      : null
+  const toListenRow = (r: Rep) => {
+    const info = r.rawPayload.track_metadata.additional_info ?? {}
+    const spotifyAlbumId = spotifyAlbumOf(r)
+    const album = albumOf(r)
 
     // Last.fm sends a real MB release MBID via lastfm_release_mbid
     const lastfmReleaseMbid = (info.lastfm_release_mbid as string | undefined) ?? null
@@ -100,7 +112,8 @@ export async function ingestBatch(
 
     // Attribution confidence at ingest time
     const attributionConfidence: 'exact' | 'inferred' | 'unresolved' =
-      spotifyAlbumId ? 'inferred'
+      album.chosen_by === 'spotify' && album.release_mbid_specific ? 'exact'
+      : spotifyAlbumId ? 'inferred'
       : lastfmReleaseMbid ? 'inferred'
       : 'unresolved'
 
@@ -112,7 +125,8 @@ export async function ingestBatch(
       album_name: (r.rawPayload.track_metadata.release_name ?? null) as string | null,
       recording_mbid: r.recordingMbid ?? null,
       release_mbid: r.releaseMbid ?? lastfmReleaseMbid ?? null,
-      release_group_mbid: r.releaseGroupMbid ?? null,
+      release_group_mbid: album.release_group_mbid,
+      ...(album.chosen_by === 'spotify' ? { release_mbid_specific: album.release_mbid_specific } : {}),
       artist_mbid: r.artistMbid ?? null,
       spotify_track_id: r.spotifyTrackId,
       spotify_album_id: spotifyAlbumId,
@@ -158,7 +172,7 @@ export async function ingestBatch(
         await db.from('listens').update({
           recording_mbid: rep.recordingMbid,
           release_mbid: rep.releaseMbid ?? null,
-          release_group_mbid: rep.releaseGroupMbid ?? null,
+          release_group_mbid: albumOf(rep).release_group_mbid,
           artist_mbid: rep.artistMbid ?? null,
           canonical_key: rep.canonicalKey.key,
           listenbrainz_id: rep.msid,

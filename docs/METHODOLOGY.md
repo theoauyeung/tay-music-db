@@ -46,6 +46,27 @@ measured, so a skip there still counts. Skips are decided over the whole archive
 `analytics/models/lib/listening_time.py`), so a play is a skip on every page or
 on none.
 
+## Which album a play belongs to
+
+ListenBrainz maps a play to *a* release of its recording, which is often a
+compilation or another edition. When the play came from Spotify we know the
+album it was played from, and MusicBrainz usually links that Spotify album to
+its release. A play is filed under, in order:
+
+1. an album set by hand on `/admin/artwork` ("Albums to check"), by Spotify
+   album or, for plays without one, by artist and album name;
+2. the release group MusicBrainz links the Spotify album to (looked up once per
+   album and kept in `spotify_album_links`; an album with no link is asked
+   again after 30 days);
+3. ListenBrainz's own mapping.
+
+The same rule runs at ingest and in the daily album pass of the enrich job, so
+a re-fetched play keeps its album and a hand-set album reaches plays already
+stored. An album's name is the spelling most of its Spotify plays carry.
+Plays that arrived only through Last.fm have no Spotify album; when one looks
+misfiled (for example a live recording mapped to the studio album) it is listed
+on the admin page to set by hand.
+
 ## Attribution
 
 - **Artists rank by weighted credit.** A solo track counts in full. Main artists on

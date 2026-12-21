@@ -6,7 +6,11 @@ const MB_DELAY_MS = 1150
 
 function delay(ms: number) { return new Promise(r => setTimeout(r, ms)) }
 
-async function mbFetch<T>(url: string): Promise<T | null> {
+/** MusicBrainz did not answer (busy, rate limited or unreachable): try again later, unlike a 404. */
+export class MusicBrainzUnavailable extends Error {}
+
+/** The document, null on 404; throws MusicBrainzUnavailable when MusicBrainz never answered. */
+async function mbFetchStrict<T>(url: string): Promise<T | null> {
   for (let attempt = 0; attempt <= 3; attempt++) {
     try {
       const res = await fetch(url, {
@@ -19,12 +23,17 @@ async function mbFetch<T>(url: string): Promise<T | null> {
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}: ${url}`)
       return await res.json() as T
-    } catch (err) {
-      if (attempt >= 3) return null
+    } catch {
+      if (attempt >= 3) break
       await delay(MB_DELAY_MS * Math.pow(2, attempt))
     }
   }
-  return null
+  throw new MusicBrainzUnavailable(`MusicBrainz did not answer: ${url}`)
+}
+
+/** As mbFetchStrict, but null whether the entity is missing or MusicBrainz did not answer. */
+async function mbFetch<T>(url: string): Promise<T | null> {
+  try { return await mbFetchStrict<T>(url) } catch (e) { if (e instanceof MusicBrainzUnavailable) return null; throw e }
 }
 
 export type MBArtistCredit = {
@@ -79,16 +88,18 @@ export type SpotifyAlbumResolution = {
   confidence: 'exact' | 'inferred' | 'unresolved'
 }
 
+/** Null when MusicBrainz has no such release group; throws MusicBrainzUnavailable when it did not answer. */
 export async function fetchReleaseGroup(mbid: string): Promise<MBReleaseGroup | null> {
   await delay(MB_DELAY_MS)
-  return mbFetch<MBReleaseGroup>(
+  return mbFetchStrict<MBReleaseGroup>(
     `${MB_BASE}/release-group/${mbid}?inc=artist-credits&fmt=json`
   )
 }
 
+/** Null when MusicBrainz has no such release; throws MusicBrainzUnavailable when it did not answer. */
 export async function fetchRelease(mbid: string): Promise<MBRelease | null> {
   await delay(MB_DELAY_MS)
-  return mbFetch<MBRelease>(
+  return mbFetchStrict<MBRelease>(
     `${MB_BASE}/release/${mbid}?inc=release-groups&fmt=json`
   )
 }
@@ -114,12 +125,13 @@ export async function searchRecordings(query: string): Promise<SearchRecording[]
   return data ? data.recordings ?? [] : null
 }
 
+/** Null when MusicBrainz links nothing to the album; throws MusicBrainzUnavailable when it did not answer. */
 export async function resolveSpotifyAlbumId(
   spotifyAlbumId: string
 ): Promise<SpotifyAlbumResolution | null> {
   await delay(MB_DELAY_MS)
   const url = `https://open.spotify.com/album/${spotifyAlbumId}`
-  const data = await mbFetch<{
+  const data = await mbFetchStrict<{
     relations?: Array<{
       'target-type': string
       release?: { id: string; 'release-group'?: { id: string } }

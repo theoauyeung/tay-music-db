@@ -102,6 +102,92 @@ function OverrideForm({ entityType, entityId, name, onSave }: { entityType: stri
   )
 }
 
+interface AlbumToCheck {
+  spotifyAlbumId: string | null
+  artistName: string
+  playedFrom: string
+  plays: number
+  releaseGroupMbid: string | null
+  filedUnder: string | null
+  compilation: boolean
+  chosenBy: 'override' | 'spotify' | 'listenbrainz'
+  overrideId: number | null
+}
+
+const CHOSEN_BY = { override: 'set by hand', spotify: 'Spotify album link', listenbrainz: 'ListenBrainz mapping' }
+
+/** Plays filed under an album that does not look like the one they were played from. */
+function AlbumsToCheck({ secret }: { secret: string }) {
+  const [albums, setAlbums] = useState<AlbumToCheck[] | null>(null)
+  const [refs, setRefs] = useState<Record<string, string>>({})
+  const [message, setMessage] = useState('')
+
+  async function load() {
+    const res = await fetch('/api/admin/albums', { headers: { 'x-admin-secret': secret } })
+    setAlbums(res.ok ? (await res.json()).albums : [])
+  }
+  useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function send(method: 'POST' | 'DELETE', body: object) {
+    setMessage('Saving…')
+    const res = await fetch('/api/admin/albums', {
+      method, headers: { 'Content-Type': 'application/json', 'x-admin-secret': secret }, body: JSON.stringify(body),
+    })
+    const out = await res.json().catch(() => ({}))
+    setMessage(res.ok ? `Saved. ${out.moved ?? 0} plays refiled; artwork and names update on the next enrichment run.` : `Not saved: ${out.error ?? res.status}`)
+    if (res.ok) load()
+  }
+
+  if (!albums) return <p style={{ color: '#777', fontSize: 13, marginBottom: 40 }}>Loading albums to check…</p>
+  return (
+    <section style={{ marginBottom: 40 }}>
+      <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 6, color: '#aaa' }}>Albums to check ({albums.length})</h2>
+      <p style={{ fontSize: 12, color: '#777', marginBottom: 12, maxWidth: 720 }}>
+        Plays filed under an album whose title does not match the one they were played from, or under a compilation.
+        Some are fine (a single filed under its album). To correct one, paste the right album&apos;s MusicBrainz
+        release-group or release link.
+      </p>
+      {message && <p style={{ fontSize: 12, color: '#1db954', marginBottom: 12 }}>{message}</p>}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+        {albums.map(a => {
+          const key = a.spotifyAlbumId ?? `${a.artistName}|${a.playedFrom}`
+          return (
+            <div key={key} style={{ background: '#111', borderRadius: 6, padding: 12 }}>
+              <div style={{ fontSize: 14, fontWeight: 600 }}>{a.playedFrom} <span style={{ color: '#777', fontWeight: 400 }}>· {a.artistName} · {a.plays} {a.plays === 1 ? 'play' : 'plays'}</span></div>
+              <div style={{ fontSize: 12, color: '#aaa', marginTop: 2 }}>
+                Filed under <strong style={{ color: a.overrideId ? '#1db954' : '#ff9b6b' }}>{a.filedUnder ?? 'no album'}</strong>
+                {a.compilation && ' (compilation)'} · {CHOSEN_BY[a.chosenBy]}
+                {!a.spotifyAlbumId && ' · no Spotify album: matched by artist and album name'}
+              </div>
+              <div style={{ marginTop: 8, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <input
+                  id={`album-ref-${key}`}
+                  value={refs[key] ?? ''}
+                  onChange={e => setRefs({ ...refs, [key]: e.target.value })}
+                  placeholder="musicbrainz.org/release-group/…"
+                  style={{ flex: 1, minWidth: 220, background: '#0a0a0a', border: '1px solid #333', color: '#fff', padding: '4px 8px', borderRadius: 4, fontSize: 12 }}
+                />
+                <button
+                  disabled={!refs[key]?.trim()}
+                  onClick={() => send('POST', a.spotifyAlbumId
+                    ? { spotifyAlbumId: a.spotifyAlbumId, releaseGroup: refs[key] }
+                    : { artistName: a.artistName, albumName: a.playedFrom, releaseGroup: refs[key] })}
+                  style={{ background: '#1db954', color: '#000', border: 'none', padding: '4px 12px', borderRadius: 4, cursor: 'pointer', fontSize: 12, fontWeight: 600 }}
+                >Set album</button>
+                {a.overrideId != null && (
+                  <button onClick={() => send('DELETE', { id: a.overrideId })} style={{ background: '#1a1a1a', color: '#aaa', border: '1px solid #333', padding: '4px 12px', borderRadius: 4, cursor: 'pointer', fontSize: 12 }}>
+                    Undo
+                  </button>
+                )}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
 export default function ArtworkReviewPage() {
   const [data, setData] = useState<ArtworkData | null>(null)
   const [secret, setSecret] = useState('')
@@ -181,6 +267,8 @@ export default function ArtworkReviewPage() {
             </div>
           ))}
         </div>
+
+        <AlbumsToCheck secret={secret} />
 
         {/* Artists */}
         <h2 style={{ fontSize: 16, fontWeight: 600, marginBottom: 16, color: '#aaa' }}>Artists ({filteredArtists.length})</h2>

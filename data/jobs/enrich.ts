@@ -18,8 +18,8 @@ import { createWorkerClient } from '@/data/listenbrainz/ingest'
 import { getDeezerArtistPhoto } from '@/data/artwork/deezer'
 import { getItunesAlbumArt } from '@/data/artwork/itunes'
 import { normalizeImageUrl } from '@/data/artwork/hosts'
-import { planAlbumLookups, buildListenUpdates, type AlbumResolution } from '@/data/musicbrainz/link-albums'
-import { fetchReleaseGroup, fetchRecordingWithCredits, resolveSpotifyAlbumId, fetchRelease } from '@/data/musicbrainz/client'
+import { fileAlbums } from '@/data/musicbrainz/file-albums'
+import { fetchReleaseGroup, fetchRecordingWithCredits } from '@/data/musicbrainz/client'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -285,6 +285,15 @@ async function processArtist(db: DB, entityId: string, artistName?: string): Pro
   }, { onConflict: 'artist_mbid' })
 }
 
+/** The most frequent value (the first seen on a tie); null for none. */
+export function mostCommon(values: string[]): string | null {
+  const n = new Map<string, number>()
+  for (const v of values) n.set(v, (n.get(v) ?? 0) + 1)
+  let best: string | null = null
+  for (const [v, c] of n) if (best === null || c > n.get(best)!) best = v
+  return best
+}
+
 async function processAlbum(db: DB, entityId: string): Promise<void> {
   const { data: existing } = await db
     .from('albums')
@@ -359,18 +368,18 @@ async function processAlbum(db: DB, entityId: string): Promise<void> {
     albumPayload.artist_mbid = rg['artist-credit'][0].artist.id
   }
 
-  // Always derive spotify_release_name, even when name is manually overridden
+  // Always derive spotify_release_name, even when name is manually overridden:
+  // the spelling most of its Spotify plays carry ("TIMELESS", not "Timeless").
   if (rg) {
-    const { data: spotifyListen } = await db
+    const { data: spotifyPlays } = await db
       .from('listens')
       .select('album_name')
       .eq('release_group_mbid', entityId)
       .not('spotify_album_id', 'is', null)
-      .limit(1)
-      .maybeSingle()
-    if (spotifyListen?.album_name) {
-      albumPayload.spotify_release_name = spotifyListen.album_name
-    }
+      .not('album_name', 'is', null)
+      .limit(1000)
+    const name = mostCommon((spotifyPlays ?? []).map((l: { album_name: string }) => l.album_name))
+    albumPayload.spotify_release_name = name
   }
 
   if (artworkUrl && !manualArtLocked) {
@@ -416,91 +425,6 @@ async function processAlbum(db: DB, entityId: string): Promise<void> {
       cache_policy: 'permanent',
       verified_at: new Date().toISOString(),
     }, { onConflict: 'entity_type,entity_id,provider' })
-  }
-}
-
-export async function resolveReleases(db: DB, releaseGroupMbid: string): Promise<void> {
-  // Fetch listens for this release group that need resolution
-  const { data: listensToResolve } = await db
-    .from('listens')
-    .select('id, spotify_album_id, release_mbid, attribution_confidence')
-    .eq('release_group_mbid', releaseGroupMbid)
-    .is('release_mbid_specific', null)
-
-  if (!listensToResolve || listensToResolve.length === 0) return
-
-  // Deduplicate: one Spotify resolution per unique spotify_album_id
-  const resolvedSpotify = new Map<string, { releaseMbid: string | null; confidence: 'exact' | 'inferred' | 'unresolved' }>()
-  const noResolution = new Set<string>()
-
-  for (const listen of listensToResolve) {
-    if (listen.spotify_album_id) {
-      if (!resolvedSpotify.has(listen.spotify_album_id)) {
-        const resolution = await resolveSpotifyAlbumId(listen.spotify_album_id)
-        if (resolution) {
-          resolvedSpotify.set(listen.spotify_album_id, {
-            releaseMbid: resolution.releaseMbid,
-            confidence: resolution.confidence,
-          })
-
-          // Upsert releases row
-          if (resolution.releaseMbid) {
-            const release = await fetchRelease(resolution.releaseMbid)
-            await db.from('releases').upsert({
-              release_mbid: resolution.releaseMbid,
-              release_group_mbid: releaseGroupMbid,
-              title: release?.title ?? 'Unknown Release',
-              spotify_album_id: listen.spotify_album_id,
-              release_date: release?.date ? release.date.substring(0, 10) : null,
-              country: release?.country ?? null,
-              total_tracks: release?.['track-count'] ?? null,
-              attribution_confidence: resolution.confidence,
-              enriched_at: new Date().toISOString(),
-            }, { onConflict: 'release_mbid' })
-          }
-        } else {
-          noResolution.add(listen.spotify_album_id)
-        }
-      }
-
-      const resolved = resolvedSpotify.get(listen.spotify_album_id)
-      if (resolved) {
-        await db.from('listens').update({
-          release_mbid_specific: resolved.releaseMbid ?? undefined,
-          attribution_confidence: resolved.confidence,
-        }).eq('id', listen.id)
-      } else if (noResolution.has(listen.spotify_album_id)) {
-        await db.from('listens').update({ attribution_confidence: 'unresolved' }).eq('id', listen.id)
-      }
-
-    } else if (listen.release_mbid) {
-      // Last.fm path: verify the release_mbid belongs to this release_group
-      const release = await fetchRelease(listen.release_mbid)
-      if (release?.['release-group']?.id === releaseGroupMbid) {
-        await db.from('releases').upsert({
-          release_mbid: listen.release_mbid,
-          release_group_mbid: releaseGroupMbid,
-          title: release.title,
-          spotify_album_id: null,
-          release_date: release.date ? release.date.substring(0, 10) : null,
-          country: release.country ?? null,
-          total_tracks: release['track-count'] ?? null,
-          attribution_confidence: 'inferred',
-          enriched_at: new Date().toISOString(),
-        }, { onConflict: 'release_mbid' })
-
-        await db.from('listens').update({
-          release_mbid_specific: listen.release_mbid,
-          attribution_confidence: 'inferred',
-        }).eq('id', listen.id)
-      } else {
-        // Mismatch: release_mbid from Last.fm doesn't belong to this release group
-        console.warn(`[resolveReleases] release_mbid mismatch: listen ${listen.id} has release_mbid ${listen.release_mbid} but expected release_group ${releaseGroupMbid}`)
-        await db.from('listens').update({
-          attribution_confidence: 'unresolved',
-        }).eq('id', listen.id)
-      }
-    }
   }
 }
 
@@ -682,53 +606,6 @@ async function printCoverageReport(db: DB): Promise<void> {
   console.log(`  Pending enrichment jobs: ${pendingJobs}`)
 }
 
-// ─── Retry album links for listens with no release group ─────────────────────
-
-const ALBUM_LINK_CAP = Number(process.env.ALBUM_LINK_CAP ?? 40)
-
-async function linkUnresolvedAlbums(db: DB): Promise<void> {
-  console.log('\n── Album link retry ────────────────────────────────────────────')
-  const { data: unlinked } = await db
-    .from('listens')
-    .select('id, spotify_album_id, release_mbid')
-    .is('release_group_mbid', null)
-    .neq('source', 'spotify_history') // no album IDs to look up; would crowd out the rest
-    .order('listened_at', { ascending: false })
-  if (!unlinked || unlinked.length === 0) { console.log('  Nothing to link'); return }
-
-  const lookups = planAlbumLookups(unlinked, ALBUM_LINK_CAP)
-  const resolutions = new Map<string, AlbumResolution | null>()
-  for (const lk of lookups) {
-    try {
-      if (lk.kind === 'spotify') {
-        const r = await resolveSpotifyAlbumId(lk.id)
-        if (r && !r.releaseGroupMbid && r.releaseMbid) {
-          r.releaseGroupMbid = (await fetchRelease(r.releaseMbid))?.['release-group']?.id ?? null
-        }
-        resolutions.set(`spotify:${lk.id}`, r)
-      } else {
-        const rel = await fetchRelease(lk.id)
-        const rg = rel?.['release-group']?.id ?? null
-        resolutions.set(`release:${lk.id}`, rg ? { releaseGroupMbid: rg, releaseMbid: lk.id, confidence: 'inferred' } : null)
-      }
-    } catch { resolutions.set(`${lk.kind}:${lk.id}`, null) }
-  }
-
-  const updates = buildListenUpdates(unlinked, resolutions)
-  const newGroups = new Set<string>()
-  for (const [id, u] of updates) {
-    await db.from('listens').update(u).eq('id', id)
-    newGroups.add(u.release_group_mbid)
-  }
-  if (newGroups.size > 0) {
-    await db.from('enrichment_jobs').upsert(
-      [...newGroups].map(rg => ({ entity_type: 'album', entity_id: rg, status: 'pending', priority: 20 })),
-      { onConflict: 'entity_type,entity_id', ignoreDuplicates: true },
-    )
-  }
-  console.log(`  ${unlinked.length} unlinked listens, ${lookups.length} lookups, ${updates.size} linked, ${newGroups.size} albums queued`)
-}
-
 // ─── Main ─────────────────────────────────────────────────────────────────────
 
 async function main() {
@@ -743,7 +620,7 @@ async function main() {
 
   const db = createWorkerClient(SUPABASE_URL, SERVICE_KEY)
 
-  await linkUnresolvedAlbums(db)
+  await fileAlbums(db)
 
   let processed = 0, succeeded = 0, failed = 0
 
