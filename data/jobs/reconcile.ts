@@ -22,6 +22,7 @@
 
 import { createWorkerClient, ingestBatch } from '@/data/listenbrainz/ingest'
 import { groupByCanonical, normalizeEntry, eventKey } from '@/data/listenbrainz/canonicalize'
+import { fetchListensPage, LISTENS_PAGE_SIZE } from '@/data/listenbrainz/client'
 import type { LBListen } from '@/data/listenbrainz/types'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
@@ -34,7 +35,6 @@ const LB_TOKEN = process.env.LISTENBRAINZ_TOKEN!
 const TRACKING_START_TS = 1797235200  // Dec 14 2026 00:00 UTC
 const ROLLING_DAYS = 7
 const MB_DELAY_MS = 1150
-const LB_UA = 'TayMusicDB/0.1 (https://tay-music-db.vercel.app)'
 
 const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace('--', '').split('=')))
 // auto: rolling on most days, full every Sunday
@@ -50,19 +50,11 @@ async function fetchAllInWindow(minTs: number, maxTs: number): Promise<LBListen[
 
   while (cursor < maxTs) {
     await delay(MB_DELAY_MS)
-    const params = new URLSearchParams({
-      count: '1000', min_ts: String(cursor), max_ts: String(maxTs),
-    })
-    const res = await fetch(
-      `https://api.listenbrainz.org/1/user/${LB_USERNAME}/listens?${params}`,
-      { headers: { 'Authorization': `Token ${LB_TOKEN}`, 'User-Agent': LB_UA } }
-    )
-    if (!res.ok) break
-    const data = await res.json() as { payload: { listens: LBListen[] } }
-    const listens = data.payload.listens
+    // Retries, then throws: stopping early would report the rest as missing.
+    const listens = await fetchListensPage(cursor, maxTs)
     if (listens.length === 0) break
     all.push(...listens)
-    if (listens.length < 1000) break
+    if (listens.length < LISTENS_PAGE_SIZE) break
     cursor = Math.max(...listens.map(l => l.listened_at)) + 1
   }
 

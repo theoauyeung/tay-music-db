@@ -1,4 +1,4 @@
-import type { LBListensResponse, LBExportStatus } from './types'
+import type { LBListen, LBListensResponse, LBExportStatus } from './types'
 
 const BASE_URL = 'https://api.listenbrainz.org'
 const USERNAME = process.env.LISTENBRAINZ_USERNAME!
@@ -69,3 +69,42 @@ export async function pollExportUntilReady(exportId: string): Promise<LBExportSt
   }
   throw new Error(`Export ${exportId} did not complete within 30 minutes`)
 }
+
+const PAGE_SIZE = 1000
+const MAX_RETRIES = 5
+const RETRY_BASE_MS = 2000
+
+/**
+ * One page of listens (up to 1,000) from min_ts, for the daily jobs. Retries a
+ * dropped connection, an error status or an unreadable reply (such as a browser
+ * check page) with growing waits, and throws if every attempt fails, so a
+ * caller never mistakes a failed request for a short page.
+ */
+export async function fetchListensPage(minTs: number, maxTs?: number, retryBaseMs = RETRY_BASE_MS): Promise<LBListen[]> {
+  const params = new URLSearchParams({ count: String(PAGE_SIZE), min_ts: String(minTs) })
+  if (maxTs !== undefined) params.set('max_ts', String(maxTs))
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const res = await fetch(`${BASE_URL}/1/user/${process.env.LISTENBRAINZ_USERNAME}/listens?${params}`, {
+        headers: { 'Authorization': `Token ${process.env.LISTENBRAINZ_TOKEN}`, 'User-Agent': 'TayMusicDB/0.1 (https://tay-music-db.vercel.app)' },
+      })
+      if (res.status === 429) {
+        const wait = parseInt(res.headers.get('Retry-After') ?? '60')
+        console.log(`  Rate limited, waiting ${wait}s`)
+        await delay(wait * 1000)
+        attempt--
+        continue
+      }
+      if (!res.ok) throw new Error(`LB API ${res.status}`)
+      const data = await res.json() as { payload: { listens: LBListen[] } }
+      return data.payload.listens
+    } catch (err) {
+      if (attempt >= MAX_RETRIES) throw err
+      const wait = retryBaseMs * 2 ** attempt
+      console.log(`  Retry ${attempt + 1}/${MAX_RETRIES} after ${wait}ms: ${(err as Error).message}`)
+      await delay(wait)
+    }
+  }
+}
+
+export const LISTENS_PAGE_SIZE = PAGE_SIZE

@@ -19,7 +19,7 @@
  */
 
 import { createWorkerClient, ingestBatch } from '@/data/listenbrainz/ingest'
-import type { LBListen } from '@/data/listenbrainz/types'
+import { fetchListensPage, LISTENS_PAGE_SIZE } from '@/data/listenbrainz/client'
 
 // ─── Config ───────────────────────────────────────────────────────────────────
 
@@ -36,53 +36,9 @@ const OVERLAP_SECONDS = 7 * 24 * 60 * 60  // 7 days
 
 // LB rate limit: max 1 req/sec
 const LB_DELAY_MS = 1150
-const MAX_PAGE_SIZE = 1000
+const MAX_PAGE_SIZE = LISTENS_PAGE_SIZE
 
-// Retry settings
-const MAX_RETRIES = 5
-const RETRY_BASE_MS = 2000
-
-// ─── LB API ───────────────────────────────────────────────────────────────────
-
-const LB_UA = 'TayMusicDB/0.1 (https://tay-music-db.vercel.app)'
-
-function lbHeaders() {
-  return {
-    'Authorization': `Token ${LB_TOKEN}`,
-    'User-Agent': LB_UA,
-  }
-}
-
-async function fetchPage(minTs: number, maxTs?: number): Promise<LBListen[]> {
-  const params = new URLSearchParams({ count: String(MAX_PAGE_SIZE), min_ts: String(minTs) })
-  if (maxTs !== undefined) params.set('max_ts', String(maxTs))
-
-  for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
-    try {
-      const res = await fetch(
-        `https://api.listenbrainz.org/1/user/${LB_USERNAME}/listens?${params}`,
-        { headers: lbHeaders() }
-      )
-
-      if (res.status === 429) {
-        const retryAfter = parseInt(res.headers.get('Retry-After') ?? '60')
-        console.log(`  Rate limited, waiting ${retryAfter}s`)
-        await delay(retryAfter * 1000)
-        continue
-      }
-      if (!res.ok) throw new Error(`LB API ${res.status}`)
-
-      const data = await res.json() as { payload: { listens: LBListen[] } }
-      return data.payload.listens
-    } catch (err) {
-      if (attempt >= MAX_RETRIES) throw err
-      const wait = RETRY_BASE_MS * Math.pow(2, attempt)
-      console.log(`  Retry ${attempt + 1}/${MAX_RETRIES} after ${wait}ms: ${(err as Error).message}`)
-      await delay(wait)
-    }
-  }
-  return []
-}
+// ─── LB API: fetchListensPage in data/listenbrainz/client.ts ─────────────────
 
 function delay(ms: number) {
   return new Promise(r => setTimeout(r, ms))
@@ -149,7 +105,7 @@ async function main() {
       await delay(LB_DELAY_MS)
 
       console.log(`\nPage ${pageCount + 1}: min_ts=${pageMinTs} (${new Date(pageMinTs * 1000).toISOString()})`)
-      const listens = await fetchPage(pageMinTs)
+      const listens = await fetchListensPage(pageMinTs)
 
       if (listens.length === 0) {
         console.log('  No more listens — ingestion complete')
