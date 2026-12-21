@@ -140,7 +140,7 @@ supabase db push --remote --yes
 
 ### 3. Environment variables
 
-Copy `.env.example` to `.env.local`:
+Copy `docs/.env.example` to `.env.local` in the project root:
 
 ```
 LISTENBRAINZ_USERNAME=your_username
