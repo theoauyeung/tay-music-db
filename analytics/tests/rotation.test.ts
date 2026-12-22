@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest'
-import { FakeDb } from '@/data/tests/helpers-fake-db'
+import { FakeDb } from '@/data/database/memory'
 
 let lastRun: unknown = null
 vi.mock('@/data/database/settings', () => ({ getAnalyticsConfig: async () => lastRun }))

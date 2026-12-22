@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect, vi } from 'vitest'
-import { FakeDb } from './helpers-fake-db'
+import { FakeDb } from '@/data/database/memory'
 
 let db = new FakeDb()
 vi.mock('@/data/database/server', () => ({ createServerClient: () => db }))

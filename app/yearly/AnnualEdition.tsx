@@ -80,6 +80,7 @@ export function AnnualEdition({ data, newest }: { data: Data; newest?: number })
       </main>
       <footer className={s.foot}>
         <span>Tay Music DB · synced daily from ListenBrainz</span>
+        {newest && <Link href="/yearly/preview" className={s.link} style={{ padding: 0, fontSize: 12 }}>Design preview with sample data</Link>}
         <span>Metadata: MusicBrainz · Artwork: Cover Art Archive, Deezer, iTunes</span>
       </footer>
     </div>

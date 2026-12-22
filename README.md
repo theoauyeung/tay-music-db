@@ -29,7 +29,7 @@ A personal music analytics system built on ListenBrainz listening history (conne
 ```
 app/                    The UI
   [period]/page.tsx     Dashboard (monthly/weekly)
-  yearly/               The Annual Edition; design preview at /yearly/preview (development only)
+  yearly/               The Annual Edition; preview/ shows its design with invented data
   observatory/          The Observatory; preview/ shows its design with invented data
   admin/                Artwork admin page
   components/           Shared page components

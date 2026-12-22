@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { loadAnnualEdition } from '@/analytics/site/annual/load'
 import { AnnualEdition } from '@/app/yearly/AnnualEdition'
+import { PreviewPage } from '@/app/yearly/preview/PreviewPage'
 import { MOCK_TIMEZONE, mockDb, STAGES } from '@/app/yearly/preview/mock'
 import { raceColors } from '@/app/yearly/RaceChart'
 import { Teaser } from '@/app/yearly/Teaser'
@@ -34,10 +35,17 @@ describe('the annual page', () => {
     for (const text of ['A Year in Listening', 'ARTIST OF THE YEAR<', 'Twelve months, complete', 'href="/yearly/2028"']) expect(html).toContain(text)
     for (const text of ['SO FAR', 'IN PROGRESS', 'still to come']) expect(html).not.toContain(text)
   }, 60_000)
-  it('has no preview in production', async () => {
-    vi.stubEnv('NODE_ENV', 'production')
-    const { default: Preview } = await import('@/app/yearly/preview/page')
-    await expect(Preview({ searchParams: Promise.resolve({}) })).rejects.toThrow('NOT_FOUND')
-    vi.unstubAllEnvs()
-  })
+  it('links the real page to the sample, and the sample back, never to itself', async () => {
+    const sample = 'href="/yearly/preview"'
+    expect(renderToStaticMarkup(<Teaser year={2027} newest={2027} />)).toContain(sample)
+    const data = await load('february')
+    expect(renderToStaticMarkup(<AnnualEdition data={data} newest={2027} />)).toContain(sample)
+    const preview = renderToStaticMarkup(await PreviewPage({ stage: 'february' }))
+    for (const text of ['Design preview.', 'is invented', 'href="/yearly"', 'href="/yearly/preview/december"']) expect(preview).toContain(text)
+    expect(preview).not.toContain(sample)
+  }, 30_000)
+  it('shows every section and an artist new to the archive in the sample', async () => {
+    const html = renderToStaticMarkup(await PreviewPage({ stage: 'july' }))
+    for (const text of ['The Artists', 'On Repeat', 'The Records', 'Twelve Months in Music', 'The Race to Number One', 'A Few Memorable Moments', 'NEW TO THE ARCHIVE', 'BIGGEST COMEBACK', 'Listening Habits']) expect(html).toContain(text)
+  }, 30_000)
 })

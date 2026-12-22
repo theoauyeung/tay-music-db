@@ -111,7 +111,7 @@ The yearly page (`/yearly`, `/yearly/2027`) is one publication that fills up ove
 - **The Race to Number One** (from two finished months). Six lines at most: the top artists, with up to three places for past leaders. Colours are the Observatory's four, then ink and stone; more hues could not be told apart where lines cross. Months to come are muted and empty. No projection: that belongs in the Observatory.
 - **A Few Memorable Moments.** Four to six, or the section is left out. An artist is "new to the archive", never a discovery.
 - A section that is not ready is hidden, without a placeholder.
-- **Preview** at `/yearly/preview` in development only (404 in production): January, February, July and year-end of an invented 2027, computed by the real engine from an in-memory database.
+- **Preview** at `/yearly/preview`, linked from the teaser and the foot of the page: January, February, July and year-end of an invented 2027, computed by the real engine from an in-memory database. As in the Observatory, sample data appears only there, under a banner that stays on screen.
 
 ---
 

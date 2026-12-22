@@ -1,9 +1,9 @@
 /**
- * An invented year, for the design preview and the tests. Every artist, song and
+ * An invented year, for the public design preview and the tests. Every artist, song and
  * play here is made up. It fills an in-memory database, which the real engine then
  * reads, so the preview exercises the production code without touching its data.
  */
-import { FakeDb } from '@/data/tests/helpers-fake-db'
+import { FakeDb } from '@/data/database/memory'
 import { fromZonedTime } from 'date-fns-tz'
 import { addDays } from '@/analytics/site/calendar'
 
@@ -99,7 +99,9 @@ export function mockDb(now: Date, { from = '2027-01-01', skipMonths = [] as numb
       if (rnd() < 0.12) t += rnd() * 3 * 3_600_000 // a pause between sittings
       t += skipped ? 12_000 : length
       if (t > now.getTime()) break
-      const guest = song === 3 ? (i + 5) % ARTISTS.length : null
+      // An artist who is away is not a guest either, so a break or a first appearance is a clean one
+      const other = (i + 5) % ARTISTS.length
+      const guest = song === 3 && appetite(other, month) > 0 ? other : null
       const names = [ARTISTS[i], ...(guest == null ? [] : [ARTISTS[guest]])]
       const title = `${LAST[(i + song * 5) % 12]} ${['at Night', 'Again', 'for Two', 'in Reverse', 'No. 9'][(i + song) % 5]}${guest == null ? '' : ` (feat. ${ARTISTS[guest]})`}`
       const k = song % 2

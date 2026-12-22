@@ -1,6 +1,7 @@
 /**
- * In-memory stand-in for the Supabase client: only the calls the import uses,
- * with the NOT NULL columns and unique keys of data/database/migrations.
+ * In-memory stand-in for the Supabase client, for the tests and the yearly design
+ * preview: only the calls they use, with the NOT NULL columns, unique keys and
+ * row cap of the real one. It never touches the network.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>

@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect } from 'vitest'
-import { FakeDb } from './helpers-fake-db'
+import { FakeDb } from '@/data/database/memory'
 import { AlbumRules, looksMisfiled, parseReleaseGroupRef } from '@/data/musicbrainz/album-choice'
 import { applyAlbumRules, type StoredPlay } from '@/data/musicbrainz/file-albums'
 import { ingestBatch } from '@/data/listenbrainz/ingest'

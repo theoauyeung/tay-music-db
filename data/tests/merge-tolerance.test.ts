@@ -1,5 +1,5 @@
 import { beforeEach, describe, it, expect } from 'vitest'
-import { FakeDb } from './helpers-fake-db'
+import { FakeDb } from '@/data/database/memory'
 import { groupByCanonical, normalizeEntry } from '@/data/listenbrainz/canonicalize'
 import { ingestBatch } from '@/data/listenbrainz/ingest'
 import type { LBListen } from '@/data/listenbrainz/types'

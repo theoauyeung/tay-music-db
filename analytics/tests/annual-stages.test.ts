@@ -3,7 +3,7 @@ import { ANNUAL_TOP_N, loadAnnualEdition, type AnnualEdition } from '@/analytics
 import { RACE_LINES } from '@/analytics/site/annual/race'
 import { localDate } from '@/analytics/site/calendar'
 import { MOCK_TIMEZONE as TZ, mockDb, STAGES } from '@/app/yearly/preview/mock'
-import type { FakeDb } from '@/data/tests/helpers-fake-db'
+import type { FakeDb } from '@/data/database/memory'
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
 
