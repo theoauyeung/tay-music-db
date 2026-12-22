@@ -24,10 +24,19 @@ estimate in `analytics/site/listening-time.ts`.
    counts at most its track length). The first play after a break is never cut,
    because there is no recent play to measure it against: a track skipped as the
    first of a session counts in full. Idle time between plays is never counted.
+4. **The uncertain amount.** A play that started more than an hour after the
+   previous one ended (the first after a break, or the first of all) is
+   *unmeasured*: nothing shows whether it played through. Its minutes are shown
+   as "up to N min after breaks may not have played", the most the estimate
+   could be too high if every such play had been skipped at once; most first
+   plays of a session are played through. Shorter pauses are not in the figure
+   and are not detected. (21 Dec: 16 plays, 78 of 723 minutes; counting every
+   pause over 2 minutes it would be 50 plays, 212 minutes.)
 
 The methodology panel on the dashboard shows, for the period: the share of plays
 with a known track length, the share of minutes that came from imputed lengths,
-and how many plays were cut short.
+how many plays were cut short, how many skips were left out, and the uncertain
+minutes.
 
 ## What counts as a play
 

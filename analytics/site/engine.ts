@@ -229,6 +229,7 @@ function computeOverview(listens: Listen[], credits: CreditRow[], durations: Dur
     estimatedHours,
     durationCoverage: Math.round(durations.coverage * 100) / 100,
     imputedMinutesShare: durations.totalMs ? Math.round(durations.imputedMs / durations.totalMs * 100) / 100 : 0,
+    uncertainMinutes: Math.round(durations.unmeasuredMs / 60_000),
     cappedListens: durations.cappedListens,
     skippedListens,
     uniqueTracks,
@@ -523,7 +524,7 @@ function buildEmptyResponse(period: Period, timezone: string): StatsResponse {
     timezone,
     overview: {
       totalListens: 0, estimatedMinutes: null, estimatedHours: null,
-      durationCoverage: 0, imputedMinutesShare: 0, cappedListens: 0, skippedListens: 0,
+      durationCoverage: 0, imputedMinutesShare: 0, cappedListens: 0, skippedListens: 0, uncertainMinutes: 0,
       uniqueTracks: 0, uniqueArtists: 0, collaboratorArtists: 0, creditedOnlyArtists: 0, uniqueAlbums: 0,
       avgDailyListens: 0, avgDailyMinutes: null,
       mostActiveDay: { date: '', listens: 0 },

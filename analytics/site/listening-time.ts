@@ -14,9 +14,17 @@
  *
  * `coverage` is the share of listens with a known duration; `imputedMs` is
  * the part of the total that came from imputation.
+ *
+ * A play is *unmeasured* when it is the first of all, or started more than
+ * UNMEASURED_IDLE_MS after the previous play ended (the first after a break).
+ * It counts its full length, but it may have been skipped at once, so
+ * `unmeasuredMs` is how far the total could be too high from break plays.
+ * Shorter pauses are left out of the figure, which keeps it to the clear case.
  */
 
 export const DEFAULT_TRACK_MS = 210_000
+/** Idle time before a play that makes it the first after a break. */
+export const UNMEASURED_IDLE_MS = 60 * 60_000
 
 export interface DurationListen {
   id: string
@@ -25,7 +33,7 @@ export interface DurationListen {
   recording_mbid: string | null
 }
 
-export interface ListenDuration { ms: number; known: boolean; capped: boolean }
+export interface ListenDuration { ms: number; known: boolean; capped: boolean; unmeasured: boolean }
 
 export interface DurationEstimate {
   byId: Map<string, ListenDuration>
@@ -33,6 +41,7 @@ export interface DurationEstimate {
   imputedMs: number
   coverage: number       // 0–1, share of listens with a known duration
   cappedListens: number
+  unmeasuredMs: number   // minutes that may not have been played (see above)
 }
 
 export function estimateListenDurations(
@@ -52,21 +61,23 @@ export function estimateListenDurations(
   const fallback = knownCount > 0 ? Math.round(knownSum / knownCount) : DEFAULT_TRACK_MS
 
   const byId = new Map<string, ListenDuration>()
-  let totalMs = 0, imputedMs = 0, cappedListens = 0
+  let totalMs = 0, imputedMs = 0, cappedListens = 0, unmeasuredMs = 0
   let prev = previousListenedAt ? new Date(previousListenedAt).getTime() : null
   for (const l of sorted) {
     const known = knownOf(l)
     let ms = known ?? fallback
     const end = new Date(l.listened_at).getTime()
-    let capped = false
+    let capped = false, unmeasured = prev == null
     if (prev != null) {
       const gap = end - prev
       if (gap >= 0 && gap < ms) { ms = gap; capped = true; cappedListens++ }
+      else if (gap - ms > UNMEASURED_IDLE_MS) unmeasured = true
     }
     prev = end
-    byId.set(l.id, { ms, known: known != null, capped })
+    byId.set(l.id, { ms, known: known != null, capped, unmeasured })
     totalMs += ms
     if (known == null) imputedMs += ms
+    if (unmeasured) unmeasuredMs += ms
   }
 
   return {
@@ -75,6 +86,7 @@ export function estimateListenDurations(
     imputedMs,
     coverage: sorted.length ? knownCount / sorted.length : 0,
     cappedListens,
+    unmeasuredMs,
   }
 }
 
@@ -109,11 +121,12 @@ export function findSkips(
 /** The estimate restricted to the plays not in `drop`, with totals, coverage and caps recomputed. */
 export function withoutPlays(estimate: DurationEstimate, drop: Set<string>): DurationEstimate {
   const byId = new Map([...estimate.byId].filter(([id]) => !drop.has(id)))
-  let totalMs = 0, imputedMs = 0, known = 0, cappedListens = 0
+  let totalMs = 0, imputedMs = 0, known = 0, cappedListens = 0, unmeasuredMs = 0
   for (const d of byId.values()) {
     totalMs += d.ms
     if (d.known) known++; else imputedMs += d.ms
     if (d.capped) cappedListens++
+    if (d.unmeasured) unmeasuredMs += d.ms
   }
-  return { byId, totalMs, imputedMs, coverage: byId.size ? known / byId.size : 0, cappedListens }
+  return { byId, totalMs, imputedMs, coverage: byId.size ? known / byId.size : 0, cappedListens, unmeasuredMs }
 }

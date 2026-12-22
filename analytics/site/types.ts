@@ -6,6 +6,7 @@ export interface StatsOverview {
   imputedMinutesShare: number         // 0–1, share of estimated minutes from imputed durations
   cappedListens: number               // listens shortened to the gap since the previous listen
   skippedListens: number              // plays under the minimum (30 s): left out of every figure
+  uncertainMinutes: number            // minutes of plays after a break or pause: estimated minutes could be this much too high
   uniqueTracks: number
   /** Artists heard as a primary artist. */
   uniqueArtists: number

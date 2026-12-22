@@ -70,3 +70,21 @@ describe('skips (shared with Python: fixtures/skip-cases.json)', async () => {
     expect(kept.cappedListens).toBe(2) // g and h; d ran exactly its length
   })
 })
+
+describe('unmeasured minutes', () => {
+  it('counts plays after a break of over an hour, not pauses or plays bounded by the one before', () => {
+    const r = estimateListenDurations([
+      L('first', '2026-12-01T10:00:00Z', 200_000),       // nothing before it: unmeasured
+      L('next', '2026-12-01T10:03:25Z', 200_000),        // 5 s of idle: a normal gap between tracks
+      L('cut', '2026-12-01T10:04:00Z', 200_000),         // cut by the gap: measured
+      L('pause', '2026-12-01T10:20:00Z', 180_000),       // a 13-minute pause: left out of the figure
+      L('after', '2026-12-01T11:30:00Z', 180_000),       // over an hour later: unmeasured
+    ], {}, null)
+    expect(['first', 'next', 'cut', 'pause', 'after'].map(id => r.byId.get(id)!.unmeasured)).toEqual([true, false, false, false, true])
+    expect(r.unmeasuredMs).toBe(380_000)
+  })
+
+  it('a play before the period bounds the first one', () => {
+    expect(estimateListenDurations([L('a', '2026-12-01T00:04:00Z', 200_000)], {}, '2026-12-01T00:00:30Z').unmeasuredMs).toBe(0)
+  })
+})
