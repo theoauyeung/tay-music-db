@@ -9,9 +9,9 @@ const MUTED = '#686860'
 // The default archive timezone is close enough for a label; the page itself uses the stored one.
 const firstEditionOpen = () => isEditionOpen(FIRST_EDITION, new Date(), 'America/Los_Angeles')
 
-const SECTIONS = [['weekly', 'Weekly'], ['monthly', 'Monthly'], ['yearly', 'Yearly'], ['observatory', 'Observatory']] as const
+const SECTIONS = [['home', 'Home'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['yearly', 'Yearly'], ['observatory', 'Observatory']] as const
 
-function BrandMark({ size = 34 }: { size?: number }) {
+export function BrandMark({ size = 34 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden>
       <circle cx="63" cy="50" r="27" fill={INK} />
@@ -27,17 +27,17 @@ function BrandMark({ size = 34 }: { size?: number }) {
 export function Masthead({ current, issue, children }: { current: string; issue: string; children?: ReactNode }) {
   return (
     <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '22px 0 18px', borderBottom: `1px solid ${INK}` }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <Link href="/" aria-label="Tay Music DB, home" style={{ display: 'flex', alignItems: 'center', gap: 12, color: INK }}>
         <BrandMark />
         <div>
           <div style={{ fontFamily: 'var(--serif)', fontSize: 22, fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1 }}>Tay Music DB</div>
           <div style={{ fontSize: 10, letterSpacing: '0.16em', color: MUTED, marginTop: 4, minHeight: 15 }}>{issue}</div>
         </div>
-      </div>
+      </Link>
       <nav aria-label="Main" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 24px', fontSize: 13 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 18px' }}>
           {SECTIONS.map(([id, name]) => (
-            <Link key={id} href={`/${id}`} aria-current={id === current ? 'page' : undefined} style={id === current
+            <Link key={id} href={id === 'home' ? '/' : `/${id}`} aria-current={id === current ? 'page' : undefined} style={id === current
               ? { fontWeight: 600, borderBottom: `1px solid ${INK}`, paddingBottom: 2 }
               : { color: MUTED }}>{name}{id === 'yearly' && !firstEditionOpen() && <span style={{ fontSize: 10, letterSpacing: '0.08em', fontWeight: 400 }}> · FROM FEB {FIRST_EDITION}</span>}</Link>
           ))}

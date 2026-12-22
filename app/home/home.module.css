@@ -1,0 +1,137 @@
+/* ── Logo and introduction ───────────────────────────────────────────────── */
+.intro { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 84px 0 92px; }
+.intro h1 { font-family: var(--serif); font-size: clamp(46px, 7vw, 84px); font-weight: 700; letter-spacing: -0.02em; line-height: 1; margin-top: 30px; }
+.tagline { font-family: var(--serif); font-style: italic; font-size: clamp(20px, 2.4vw, 27px); line-height: 1.3; margin-top: 18px; }
+.about { max-width: 54ch; font-size: 15px; line-height: 1.7; color: #3E3E38; margin-top: 26px; text-wrap: pretty; }
+.enter { font-size: 14px; margin-top: 26px; padding: 11px 2px 5px; border-bottom: 1px solid var(--ink); }
+.enter:hover { border-color: var(--rule); }
+
+/* ── The records ─────────────────────────────────────────────────────────── */
+.reveal { --size: min(400px, 56vw); overflow-x: clip; padding: 44px 0 26px; border-block: 1px solid var(--rule); transition: background-color 1.8s ease; }
+.caption { text-align: center; font-family: var(--serif); font-style: italic; font-size: 16px; color: #57574F; }
+.stage { position: relative; height: calc(var(--size) + 132px); margin-top: 34px; touch-action: pan-y; user-select: none; }
+
+.record { --away: calc(var(--size) * 0.95); position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; visibility: hidden; opacity: 0; transform: translateX(var(--away)); }
+.stage[data-back='true'] .record { transform: translateX(calc(var(--away) * -1)); }
+.stage .record[data-phase='enter'], .stage .record[data-phase='open'], .stage .record[data-phase='close'] { visibility: visible; opacity: 1; transform: none; transition: transform 1s cubic-bezier(.22, .7, .2, 1), opacity .7s ease; }
+.stage .record[data-phase='leave'] { visibility: visible; transform: translateX(calc(var(--away) * -1)); transition: transform 1s cubic-bezier(.5, 0, .3, 1), opacity .6s ease; }
+.stage[data-back='true'] .record[data-phase='leave'] { transform: translateX(var(--away)); }
+
+/* Sleeve and record move apart by half a sleeve; the pair shifts to stay centred */
+.pair { position: relative; width: var(--size); height: var(--size); flex: none; transition: transform 1s cubic-bezier(.45, .05, .25, 1); }
+.record[data-phase='open'] .pair { transform: translateX(-24%); transition-duration: 1.4s; }
+.sleeve { position: absolute; inset: 0; background: #E8E5DF center / cover; box-shadow: 0 0 1px rgba(41, 41, 35, .5), 5px 1px 12px -3px rgba(41, 41, 35, .38), 0 20px 34px -20px rgba(41, 41, 35, .45); }
+.art { position: absolute; inset: 0; transform-origin: right center; opacity: 0; }
+.art[data-shown='true'] { opacity: 1; transition: opacity .35s ease; }
+.sleeve { overflow: hidden; }
+.sleeve img { pointer-events: none; }
+.vinyl { position: absolute; inset: 1.5%; border-radius: 50%; visibility: hidden; transition: transform .9s cubic-bezier(.45, .05, .25, 1), visibility 0s .9s; }
+.record[data-phase='open'] .vinyl { visibility: visible; transform: translateX(50%); transition: transform 1.4s cubic-bezier(.3, .1, .2, 1); box-shadow: 0 16px 28px -18px rgba(41, 41, 35, .55); }
+.record[data-phase='close'] .vinyl { visibility: visible; }
+.disc { display: block; width: 100%; height: 100%; animation: turn 9s linear infinite paused; }
+.record[data-phase='open'] .disc, .record[data-phase='close'] .disc { will-change: transform; }
+.stage[data-turning='true'] .record[data-phase='open'] .disc, .stage[data-turning='true'] .record[data-phase='close'] .disc { animation-play-state: running; }
+@keyframes turn { to { transform: rotate(1turn); } }
+/* Two soft reflections across the grooves; the label is paper and gets none */
+.light { position: absolute; inset: 1%; border-radius: 50%; background: conic-gradient(from 32deg, transparent 0 4%, rgba(255, 255, 250, .15) 10%, transparent 17% 53%, rgba(255, 255, 250, .1) 60%, transparent 67%); mask: radial-gradient(circle, transparent 35%, #000 35.5%); -webkit-mask: radial-gradient(circle, transparent 35%, #000 35.5%); mask-size: 100% 100%; }
+
+.words { text-align: center; padding: 34px 20px 0; opacity: 0; transition: opacity .45s ease; }
+.record[data-phase='open'] .words { opacity: 1; transition: opacity .9s ease .85s; }
+.words h2 { font-family: var(--serif); font-size: clamp(25px, 3vw, 34px); font-weight: 700; letter-spacing: -0.01em; line-height: 1.15; }
+.words p { font-size: 14px; color: #57574F; margin-top: 8px; }
+
+.controls { display: flex; justify-content: center; gap: 6px; }
+.controls button { width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; cursor: pointer; color: #686860; }
+.controls button:hover { color: var(--ink); }
+.controls svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.3; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── The data behind the music ───────────────────────────────────────────── */
+.method { padding: 72px 0 64px; }
+.method > h2 { font-family: var(--serif); font-size: clamp(30px, 4vw, 42px); font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; text-align: center; }
+.hint { text-align: center; font-size: 14px; color: var(--muted); margin-top: 12px; }
+
+.flow {
+  display: grid; margin-top: 44px;
+  grid-template-columns: 1fr 40px 1.1fr 40px 1fr 36px 1.15fr 36px 1.15fr 36px 1fr;
+  grid-template-rows: 78px 78px 34px auto;
+  grid-template-areas:
+    'spotify fork direct join raw a1 plays a2 storage a3 pages'
+    'spotify fork lastfm join raw a1 plays a2 storage a3 pages'
+    '. . . . . . . . a4 . .'
+    '. . . . . . . . metadata . .';
+}
+.step { align-self: center; min-height: 66px; padding: 11px 12px; display: flex; flex-direction: column; justify-content: center; gap: 3px; text-align: left; color: var(--ink); background: #F0EDE4; border: 1px solid var(--rule); border-radius: 0; cursor: pointer; transition: border-color .2s ease, background-color .2s ease; }
+.step b { font-family: var(--serif); font-size: 16px; font-weight: 700; line-height: 1.2; }
+.step span { font-size: 12px; line-height: 1.35; color: #5F5F57; }
+.step[data-id='direct'] { background: #E9EDEE; }
+.step[data-id='lastfm'] { background: #F3E9E3; border-style: dashed; border-color: #CFC3BA; }
+.step[data-id='metadata'] { background: none; }
+.step[aria-pressed='true'] { border-color: var(--ink); }
+
+.arrow { position: relative; align-self: center; height: 1px; background: #8C8A80; margin: 0 5px; }
+.arrow::after, .paths[data-area='join']::after { content: ''; position: absolute; right: 0; top: 50%; width: 6px; height: 6px; border: solid #8C8A80; border-width: 1px 1px 0 0; transform: translateY(-50%) rotate(45deg); }
+.arrowIn { justify-self: center; align-self: stretch; width: 1px; height: auto; margin: -34px 0 5px; }
+.arrowIn::after { top: 0; left: 50%; right: auto; transform: translateX(-50%) rotate(-45deg); }
+.paths { position: relative; margin: 0 5px; }
+.paths svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.paths svg + svg { display: none; }
+.paths path { fill: none; stroke: #8C8A80; stroke-width: 1; vector-effect: non-scaling-stroke; }
+
+.notes { display: grid; margin-top: 40px; border-top: 1px solid var(--ink); }
+.notes > div { grid-area: 1 / 1; display: grid; grid-template-columns: 1.1fr repeat(3, minmax(0, 1fr)); gap: 20px 32px; align-content: start; padding: 20px 0 4px; opacity: 0; visibility: hidden; }
+.notes > div[data-open='true'] { opacity: 1; visibility: visible; transition: opacity .3s ease; }
+.notes h3 { font-family: var(--serif); font-size: 22px; font-weight: 700; line-height: 1.2; }
+.notes h4 { font-size: 13px; font-weight: 600; }
+.notes p { font-size: 14px; line-height: 1.6; color: #3E3E38; margin-top: 4px; }
+.notes .mark { font-size: 12px; font-weight: 600; margin-top: 8px; }
+.mark span { font-weight: 400; color: var(--muted); }
+.mark[data-basis='matched'] { color: #195C8D; }
+.mark[data-basis='estimated'] { color: #99482F; }
+.motto { font-family: var(--serif); font-style: italic; font-size: 17px; text-align: center; margin-top: 44px; text-wrap: balance; }
+
+.foot { border-top: 1px solid var(--rule); padding-top: 18px; text-align: center; font-size: 12px; color: var(--muted); }
+
+@media (max-width: 1000px) {
+  .flow {
+    grid-template-columns: 1fr 1fr; grid-template-rows: auto 36px auto 36px auto 30px auto 30px auto 30px auto; max-width: 520px; margin-inline: auto;
+    grid-template-areas: 'spotify spotify' 'fork fork' 'direct lastfm' 'join join' 'raw raw' 'a1 a1' 'plays plays' 'a2 a2' 'storage metadata' 'a3 a3' 'pages pages';
+  }
+  .step { align-self: stretch; }
+  .step[data-id='direct'], .step[data-id='storage'] { margin-right: 12px; }
+  .step[data-id='lastfm'], .step[data-id='metadata'] { margin-left: 12px; }
+  .step:not([data-id='direct'], [data-id='lastfm'], [data-id='storage'], [data-id='metadata']) { justify-self: center; width: 62%; text-align: center; }
+  .arrow { justify-self: center; align-self: stretch; width: 1px; height: auto; margin: 5px 0; }
+  .arrow::after { top: auto; bottom: 0; left: 50%; right: auto; transform: translateX(-50%) rotate(135deg); }
+  /* The details come in from the side */
+  .arrowIn { grid-area: storage / storage / metadata / metadata !important; justify-self: center; align-self: center; width: 16px; height: 1px; margin: 0; }
+  .arrowIn::after { top: 50%; bottom: auto; left: 0; transform: translateY(-50%) rotate(-135deg); }
+  .paths { margin: 5px 0; }
+  .paths svg { display: none; }
+  .paths svg + svg { display: block; }
+  .paths[data-area='join']::after { right: auto; left: 50%; top: auto; bottom: 0; transform: translateX(-50%) rotate(135deg); }
+  .notes > div { grid-template-columns: 1fr; gap: 14px; }
+}
+@media (max-width: 720px) {
+  .intro { padding: 56px 0 60px; }
+  .intro > svg { width: 104px; height: 104px; }
+  .reveal { padding: 34px 0 18px; }
+  .stage { height: calc(var(--size) + 116px); margin-top: 28px; }
+  .words { padding-top: 26px; }
+  .method { padding: 52px 0 48px; }
+  .step { padding: 10px; }
+  .step:not([data-id='direct'], [data-id='lastfm'], [data-id='storage'], [data-id='metadata']) { width: 76%; }
+}
+
+/* Records change with a short fade and lie still, half out of the sleeve */
+@media (prefers-reduced-motion: reduce) {
+  .reveal, .step { transition: none; }
+  .stage .record, .stage[data-back='true'] .record, .stage .record[data-phase='leave'], .stage[data-back='true'] .record[data-phase='leave'] { transform: none; transition: none; }
+  .stage .record[data-phase='leave'] { visibility: hidden; }
+  .stage .record[data-phase='enter'], .stage .record[data-phase='open'], .stage .record[data-phase='close'] { transition: opacity .3s ease; }
+  .record .pair, .record[data-phase='open'] .pair { transform: translateX(-24%); transition: none; }
+  .record .vinyl, .record[data-phase='open'] .vinyl { visibility: inherit; transform: translateX(50%); transition: none; }
+  .record .words, .record[data-phase='open'] .words { opacity: 1; transition: none; }
+  .stage .record .disc { animation: none; }
+  .notes > div[data-open='true'] { transition: none; }
+}

@@ -1,5 +1,31 @@
-import { redirect } from 'next/navigation'
+import Link from 'next/link'
+import { BrandMark, Masthead } from '@/app/components/Masthead'
+import { Flowchart } from './home/Flowchart'
+import { VinylReveal } from './home/VinylReveal'
+import s from './home/home.module.css'
 
+// Nothing here comes from the database. The hourly refresh is for the masthead, which says when Yearly opens.
+export const revalidate = 3600
+
+/** The cover of the project: no figures, no rankings. */
 export default function Home() {
-  redirect('/monthly')
+  return (
+    <>
+      <div className="ed-wrap" style={{ paddingBottom: 0 }}>
+        <Masthead current="home" issue="A PERSONAL ARCHIVE" />
+        <section className={s.intro}>
+          <BrandMark size={128} />
+          <h1>Tay Music DB.</h1>
+          <p className={s.tagline}>A personal archive of a life in music.</p>
+          <p className={s.about}>An ongoing record of my listening habits, musical discoveries and evolving taste, automatically collected and transformed into a personal music database.</p>
+          <Link href="/monthly" className={s.enter}>Explore the Archive</Link>
+        </section>
+      </div>
+      <VinylReveal />
+      <div className="ed-wrap">
+        <Flowchart />
+        <footer className={s.foot}>A personal project by Theo Au-Yeung · Est. December 2026</footer>
+      </div>
+    </>
+  )
 }

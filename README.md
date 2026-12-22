@@ -28,6 +28,7 @@ A personal music analytics system built on ListenBrainz listening history (conne
 
 ```
 app/                    The UI
+  page.tsx, home/       The homepage; choose its records in home/collection.ts
   [period]/page.tsx     Dashboard (monthly/weekly)
   yearly/               The Annual Edition; preview/ shows its design with invented data
   observatory/          The Observatory; preview/ shows its design with invented data

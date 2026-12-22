@@ -1,0 +1,45 @@
+/**
+ * The order of events for the records on the homepage.
+ *
+ *   enter  the sleeve arrives, the record inside it
+ *   open   the record slides out and turns; the title appears
+ *   close  the record goes back in, then the next sleeve enters as this one leaves
+ */
+export type Phase = 'enter' | 'open' | 'close'
+
+export interface Playback {
+  /** The album on show. */
+  at: number
+  /** The album on its way out, while the next one enters. */
+  leaving: number | null
+  phase: Phase
+  /** Which album follows once this one has closed. */
+  next: number
+  /** -1 when going back, so the sleeves travel the other way. */
+  direction: 1 | -1
+}
+
+/** Milliseconds in each phase: about six seconds an album. */
+export const DURATION: Record<Phase, number> = { enter: 1000, open: 4200, close: 950 }
+
+export const wrap = (i: number, count: number) => ((i % count) + count) % count
+
+export const start = (count: number): Playback =>
+  ({ at: 0, leaving: null, phase: 'enter', next: wrap(1, count), direction: 1 })
+
+const swap = (p: Playback, to: number, count: number): Playback =>
+  ({ at: to, leaving: p.at, phase: 'enter', next: wrap(to + 1, count), direction: p.direction })
+
+/** The phase after this one. */
+export function advance(p: Playback, count: number): Playback {
+  if (p.phase === 'enter') return { ...p, leaving: null, phase: 'open', direction: 1 }
+  if (p.phase === 'open') return { ...p, phase: 'close' }
+  return swap(p, p.next, count)
+}
+
+/** Previous (-1) or next (1). An open record goes back into its sleeve first; more presses move further. */
+export function skip(p: Playback, by: 1 | -1, count: number): Playback {
+  if (p.phase === 'open') return { ...p, phase: 'close', next: wrap(p.at + by, count), direction: by }
+  if (p.phase === 'close') return { ...p, next: wrap(p.next + by, count), direction: by }
+  return swap({ ...p, direction: by }, wrap(p.at + by, count), count)
+}

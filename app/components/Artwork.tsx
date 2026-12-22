@@ -25,16 +25,18 @@ interface Props {
   sizes?: string
   objectPosition?: CSSProperties['objectPosition']
   priority?: boolean
+  /** Skip the image optimizer: the source already serves a small enough file. */
+  direct?: boolean
 }
 
-export function Artwork({ src, alt, kind, size, sizes, objectPosition = 'center', priority }: Props) {
+export function Artwork({ src, alt, kind, size, sizes, objectPosition = 'center', priority, direct }: Props) {
   // Drawings made on the spot (the yearly design preview) need no host
   const url = src?.startsWith('data:image/') ? src : normalizeImageUrl(src)
   const [stage, setStage] = useState<0 | 1 | 2>(0)
 
   useEffect(() => { setStage(0) }, [url])
 
-  const optimizable = url ? isOptimizableImageUrl(url) : false
+  const optimizable = url && !direct ? isOptimizableImageUrl(url) : false
   // Skip stage 0 when the optimizer would reject the host anyway.
   const effective = !url ? 2 : stage === 0 && !optimizable ? 1 : stage
 
