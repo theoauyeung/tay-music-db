@@ -137,6 +137,21 @@ hour, the time a page is cached).
   earlier play is stored, they have 5 plays, and they first appeared at least 45
   days after tracking began; it does not mean they had never been heard before.
 
+## When a week or month ends
+
+A week ends on Sunday and a month on its last day, at 11:59:59 pm in the archive
+timezone (Pacific time). The next one opens at midnight. What counts is when a
+play ended, not when it reached the archive: a play from Sunday evening that
+arrives with Monday's sync still belongs to the week that has just closed.
+
+## When figures are worked out again
+
+The current week and month are worked out from the plays, at most once an hour.
+A finished week, month or year is saved and reused until something it is made of
+changes: a late or removed play, an album or credit, a track length, a picture, a
+setting, or earlier history. It is then worked out again on the next visit, and in
+any case after 30 days or when the site is updated (`analytics/site/saved.ts`).
+
 ## Why December's estimate changed from 588 to 398 minutes
 
 The earlier figure (≈ 588 minutes, shown as 9.8 estimated hours) added up the

@@ -7,7 +7,7 @@ import { heardInHistory } from '@/data/spotify/first-heard'
 import { identifyListens, type IdentityListen } from './identity'
 import { loadAttribution, SPOTIFY_CREDIT_COLUMNS, type Attribution } from './attribution-data'
 import { fetchAll, fetchIn } from '@/data/database/fetch-all'
-import { bucketSpecs, buildCalendar, daysBetween, localDate, mondayOf, type BucketAggregate } from './calendar'
+import { bucketSpecs, buildCalendar, daysBetween, localDate, mondayOf, type BucketState, type CalendarUnit } from './calendar'
 import { displayAlbumName } from './display'
 import { createServerClient } from '@/data/database/server'
 import { getTimezone, getAnalyticsConfigNumber } from '@/data/database/settings'
@@ -15,6 +15,8 @@ import type { StatsResponse, StatsOptions, ListeningCalendar, TopArtist, TopTrac
 import { TRACKING_START, type Period } from './periods'
 
 const LISTEN_COLUMNS = 'id, listened_at, track_name, artist_name, album_name, recording_mbid, artist_mbid, release_group_mbid, source, duration_ms, ' + SPOTIFY_CREDIT_COLUMNS
+
+export const TOP_N_KEY = 'monthly_issue.top_n'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type DB = any
@@ -36,8 +38,9 @@ async function loadDurations(db: DB, listens: Listen[], start: string): Promise<
   const trackDurations: Record<string, number | null> = {}
   for (const t of trackRows) trackDurations[t.recording_mbid] = t.duration_ms
 
-  const { data: before } = await db.from('listens').select('listened_at')
+  const { data: before, error } = await db.from('listens').select('listened_at')
     .lt('listened_at', start).order('listened_at', { ascending: false }).limit(1)
+  if (error) throw new Error(error.message)
   return estimateListenDurations(listens, trackDurations, before?.[0]?.listened_at ?? null)
 }
 
@@ -71,7 +74,7 @@ export async function loadPeriodPlays(db: DB, period: Period): Promise<{ plays: 
 export async function getStats(period: Period, options: StatsOptions = {}): Promise<StatsResponse> {
   const db = createServerClient()
   const timezone = options.timezone ?? await getTimezone()
-  const topN = options.topN ?? await getAnalyticsConfigNumber('monthly_issue.top_n', 10)
+  const topN = options.topN ?? await getAnalyticsConfigNumber(TOP_N_KEY, 10)
   return statsFor(db, period, await loadPeriodPlays(db, period), { ...options, timezone, topN })
 }
 
@@ -137,6 +140,17 @@ export async function statsFor(
   }
 }
 
+/** Where a bucket leads: its own weekly or monthly page, counted back from today. */
+export function calendarLink(unit: CalendarUnit, b: { state: BucketState; start: string }, today: string) {
+  if (b.state !== 'active') return null
+  if (unit === 'week') return { period: 'weekly' as const, offset: -Math.round(daysBetween(mondayOf(b.start), mondayOf(today)) / 7) }
+  if (unit === 'month') {
+    const months = (Number(today.slice(0, 4)) - Number(b.start.slice(0, 4))) * 12 + (Number(today.slice(5, 7)) - Number(b.start.slice(5, 7)))
+    return { period: 'monthly' as const, offset: -months }
+  }
+  return null
+}
+
 // The Listening Calendar: weeks of a month, days of a week, months of a year.
 // Uses the same per-listen minute estimates as the overview, so the buckets add
 // up to the headline minutes and plays.
@@ -158,16 +172,6 @@ async function computeCalendar(db: DB, period: Period, listens: Listen[], credit
     albumMeta(db, [...new Set(rgMbids)]),
   ])
   const photo = new Map(artistRows.map(a => [a.artist_mbid, normalizeImageUrl(a.photo_url)]))
-
-  const link = (b: BucketAggregate) => {
-    if (b.state !== 'active') return null
-    if (unit === 'week') return { period: 'weekly' as const, offset: -Math.round(daysBetween(b.anchor, mondayOf(today)) / 7) }
-    if (unit === 'month') {
-      const months = (Number(today.slice(0, 4)) - Number(b.anchor.slice(0, 4))) * 12 + (Number(today.slice(5, 7)) - Number(b.anchor.slice(5, 7)))
-      return { period: 'monthly' as const, offset: -months }
-    }
-    return null
-  }
 
   return {
     unit,
@@ -205,7 +209,7 @@ async function computeCalendar(db: DB, period: Period, listens: Listen[], credit
           minutes: Math.round(b.topAlbum!.ms / 60_000),
         }
       })(),
-      link: link(b),
+      link: calendarLink(unit, b, today),
     })),
   }
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { getStats } from '@/analytics/site/engine'
-import { getCurrentYear, getCurrentMonth, getCurrentWeek, isYearlyComingSoon, navigatePeriod } from '@/analytics/site/periods'
+import { getPeriodStats } from '@/analytics/site/saved'
+import { cacheUntilMidnight, getCurrentYear, getCurrentMonth, getCurrentWeek, isYearlyComingSoon, navigatePeriod } from '@/analytics/site/periods'
 import { getTimezone } from '@/data/database/settings'
 
 export async function GET(
@@ -19,7 +19,7 @@ export async function GET(
   // Check yearly coming-soon state
   if (periodType === 'yearly' && offset === 0 && isYearlyComingSoon(timezone)) {
     return NextResponse.json({ comingSoon: true, available: false }, {
-      headers: { 'Cache-Control': 's-maxage=3600, stale-while-revalidate=86400' }
+      headers: { 'Cache-Control': cacheUntilMidnight(timezone) }
     })
   }
 
@@ -34,9 +34,9 @@ export async function GET(
     period = navigatePeriod(period, offset < 0 ? 'prev' : 'next', timezone)
   }
 
-  const stats = await getStats(period, { timezone, includeComparison: true })
+  const stats = await getPeriodStats(period, timezone)
 
   return NextResponse.json(stats, {
-    headers: { 'Cache-Control': 's-maxage=3600, stale-while-revalidate=86400' }
+    headers: { 'Cache-Control': cacheUntilMidnight(timezone) }
   })
 }

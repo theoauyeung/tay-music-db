@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest'
+import { loadPeriodPlays } from '@/analytics/site/engine'
+import { cacheUntilMidnight, getCurrentMonth, getCurrentWeek, type Period } from '@/analytics/site/periods'
+import { FakeDb } from '@/data/database/memory'
+
+const TZ = 'America/Los_Angeles'
+
+/** How many of these plays fall in the period. */
+async function count(period: Period, ...endedAt: string[]) {
+  const db = new FakeDb()
+  endedAt.forEach((listened_at, i) => db.rows('listens').push({ id: `p${i}`, canonical_key: `p${i}`, listened_at, track_name: `T${i}`, artist_name: 'A', source: 'listenbrainz', duration_ms: 200_000 }))
+  const { plays, skipped } = await loadPeriodPlays(db, period)
+  return (plays?.listens.length ?? 0) + skipped
+}
+
+describe('the cutoff, in Pacific time', () => {
+  // [last second of the period, first second of the next], in UTC
+  it.each([
+    ['a week in winter', getCurrentWeek, '2027-01-13T20:00:00Z', '2027-01-18T07:59:59Z', '2027-01-18T08:00:00Z'],
+    ['a week in summer', getCurrentWeek, '2027-07-14T20:00:00Z', '2027-07-19T06:59:59Z', '2027-07-19T07:00:00Z'],
+    ['the week the clocks go forward', getCurrentWeek, '2027-03-10T20:00:00Z', '2027-03-15T06:59:59Z', '2027-03-15T07:00:00Z'],
+    ['the week the clocks go back', getCurrentWeek, '2027-11-03T20:00:00Z', '2027-11-08T07:59:59Z', '2027-11-08T08:00:00Z'],
+    ['December', getCurrentMonth, '2026-12-20T20:00:00Z', '2027-01-01T07:59:59Z', '2027-01-01T08:00:00Z'],
+    ['February', getCurrentMonth, '2027-02-10T20:00:00Z', '2027-03-01T07:59:59Z', '2027-03-01T08:00:00Z'],
+  ])('ends %s at 11:59:59 pm', async (_, periodAt, during, last, next) => {
+    const period = periodAt(TZ, new Date(during))
+    expect(await count(period, last)).toBe(1)
+    expect(await count(period, next)).toBe(0)
+    expect(periodAt(TZ, new Date(last)).start).toEqual(period.start) // still the current one
+    expect(periodAt(TZ, new Date(next)).start).toEqual(new Date(next)) // the new one has opened
+    expect(await count(periodAt(TZ, new Date(next)), last, next)).toBe(1)
+  })
+})
+
+describe('a stored copy of a page', () => {
+  const parts = (now: string) => cacheUntilMidnight(TZ, new Date(now)).match(/\d+/g)!.map(Number)
+  it('lasts an hour, and never past midnight', () => {
+    expect(parts('2027-01-17T20:00:00Z')).toEqual([3600, 11 * 3600]) // noon
+    expect(parts('2027-01-18T07:30:00Z')).toEqual([1800, 0]) // 11:30 pm on Sunday
+    expect(parts('2027-01-18T07:59:59.500Z')).toEqual([1, 0])
+    expect(parts('2027-01-18T08:00:00Z')).toEqual([3600, 23 * 3600]) // midnight: a whole day ahead
+  })
+})

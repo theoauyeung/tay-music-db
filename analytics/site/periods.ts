@@ -1,4 +1,4 @@
-import { startOfYear, endOfYear, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addYears, addMonths, addWeeks, subYears, subMonths, subWeeks } from 'date-fns'
+import { addDays, startOfDay, startOfYear, endOfYear, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addYears, addMonths, addWeeks, subYears, subMonths, subWeeks } from 'date-fns'
 import { toZonedTime, fromZonedTime } from 'date-fns-tz'
 import { FIRST_EDITION, isEditionOpen } from './annual/edition'
 
@@ -105,4 +105,16 @@ export function navigatePeriod(period: Period, direction: 'prev' | 'next', timez
 /** True until the first annual edition opens (see annual/edition.ts). */
 export function isYearlyComingSoon(timezone: string, referenceDate = new Date()): boolean {
   return !isEditionOpen(FIRST_EDITION, referenceDate, timezone)
+}
+
+/**
+ * How long a period page may be reused: an hour, then up to a day while a fresh
+ * one is made, but never past midnight in the archive timezone. Weeks and months
+ * end at midnight, so a copy from Sunday must not be shown as the current week on Monday.
+ */
+export function cacheUntilMidnight(timezone: string, now = new Date()): string {
+  const midnight = toUTC(startOfDay(addDays(inZone(now, timezone), 1)), timezone)
+  const left = Math.max(1, Math.floor((midnight.getTime() - now.getTime()) / 1000))
+  const fresh = Math.min(3600, left)
+  return `s-maxage=${fresh}, stale-while-revalidate=${Math.min(86400, left - fresh)}`
 }

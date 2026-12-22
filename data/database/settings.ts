@@ -2,6 +2,8 @@ import { createServerClient } from './server'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type DB = any
+/** PostgREST's code for .single() finding nothing. */
+const NO_ROW = 'PGRST116'
 
 export async function getAppSetting(key: string): Promise<string | null> {
   const db = createServerClient()
@@ -19,7 +21,9 @@ export async function getTimezone(): Promise<string> {
 }
 
 export async function getAnalyticsConfig<T = unknown>(key: string, db: DB = createServerClient()): Promise<T | null> {
-  const { data } = await db.from('analytics_config').select('value').eq('key', key).single()
+  const { data, error } = await db.from('analytics_config').select('value').eq('key', key).single()
+  // No row means the default applies; any other failure must not pass for one, as results are saved
+  if (error && error.code !== NO_ROW) throw new Error(error.message)
   return (data?.value as T) ?? null
 }
 

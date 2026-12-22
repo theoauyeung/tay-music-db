@@ -26,6 +26,7 @@ export class FakeDb {
     const filters: Array<(r: Row) => boolean> = []
     const sorts: Array<[string, 1 | -1]> = []
     let one = false
+    let counting = false
     let window: [number, number] = [0, 999] // PostgREST's row cap
     let write: (() => Row[]) | null = null
     const cmp = (col: string, v: unknown, ok: (n: number) => boolean) => {
@@ -49,7 +50,7 @@ export class FakeDb {
     }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const q: any = {
-      select: () => q,
+      select: (_?: string, o: { count?: 'exact'; head?: boolean } = {}) => { counting = !!o.count; return q },
       eq: (c: string, v: unknown) => { filters.push(r => r[c] === v); return q },
       neq: (c: string, v: unknown) => { filters.push(r => r[c] != null && r[c] !== v); return q },
       is: (c: string, v: null) => { filters.push(r => (r[c] ?? null) === v); return q },
@@ -64,12 +65,13 @@ export class FakeDb {
       insert: (r: Row | Row[]) => { write = () => insert(r); return q },
       upsert: (r: Row | Row[], o: { onConflict?: string; ignoreDuplicates?: boolean } = {}) => { write = () => insert(r, o.onConflict, o.ignoreDuplicates); return q },
       update: (v: Row) => { write = () => all.filter(r => filters.every(f => f(r))).map(r => Object.assign(r, v)); return q },
-      then: (resolve: (x: { data: Row[] | Row | null; error: { message: string } | null }) => unknown) => {
+      then: (resolve: (x: { data: Row[] | Row | null; error: { message: string; code?: string } | null; count?: number }) => unknown) => {
         try {
+          if (counting) return Promise.resolve(resolve({ data: null, error: null, count: all.filter(r => filters.every(f => f(r))).length }))
           const found = write ? write() : all.filter(r => filters.every(f => f(r)))
             .sort((a, b) => { for (const [s, dir] of sorts) { if (a[s] !== b[s]) return a[s] < b[s] ? -dir : dir } return 0 })
             .slice(window[0], window[1] + 1)
-          if (one) return Promise.resolve(resolve({ data: found[0] ? { ...found[0] } : null, error: found.length === 1 ? null : { message: 'expected one row' } }))
+          if (one) return Promise.resolve(resolve({ data: found[0] ? { ...found[0] } : null, error: found.length === 1 ? null : { message: 'expected one row', code: 'PGRST116' } }))
           return Promise.resolve(resolve({ data: found.map(r => ({ ...r })), error: null }))
         } catch (e) {
           return Promise.resolve(resolve({ data: null, error: { message: (e as Error).message } }))
