@@ -3,16 +3,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Artwork } from '@/app/components/Artwork'
 import { CAPTION, COLLECTION, type CollectionRecord } from './collection'
-import { DURATION, advance, skip, start } from './playback'
+import { DURATION, advance, skip, start, wrap } from './playback'
 import { Vinyl } from './Vinyl'
 import s from './home.module.css'
 
 const COUNT = COLLECTION.length
 const SWIPE = 40
+/** How many covers to load before their turn. */
+const AHEAD = 3
 
 /** Records from the collection, one at a time. Runs only while it is on screen. */
 export function VinylReveal() {
   const [show, setShow] = useState(() => start(COUNT))
+  // The page is built ahead of time, so the first record is drawn at random once it opens
+  const [started, setStarted] = useState(false)
   const [playing, setPlaying] = useState(true)
   const [visible, setVisible] = useState(false)
   const [reduced, setReduced] = useState(false)
@@ -20,6 +24,11 @@ export function VinylReveal() {
   const isReady = useRef(ready)
   const stage = useRef<HTMLDivElement>(null)
   const touch = useRef<{ x: number; y: number } | null>(null)
+
+  useEffect(() => {
+    setShow(start(COUNT, Math.floor(Math.random() * COUNT)))
+    setStarted(true)
+  }, [])
 
   // With reduced motion nothing moves by itself; the arrows still change the record.
   useEffect(() => {
@@ -43,7 +52,7 @@ export function VinylReveal() {
   useEffect(() => { isReady.current = ready }, [ready])
 
   useEffect(() => {
-    if (!visible || (show.phase === 'open' && !playing)) return
+    if (!started || !visible || (show.phase === 'open' && !playing)) return
     let timer: number
     const step = () => {
       // On a slow connection: no record before its cover is there, and none put away before the next cover is
@@ -53,17 +62,17 @@ export function VinylReveal() {
     }
     timer = window.setTimeout(step, reduced && show.phase !== 'open' ? 0 : DURATION[show.phase])
     return () => window.clearTimeout(timer)
-  }, [show, playing, visible, reduced])
+  }, [show, started, playing, visible, reduced])
 
-  // The cover on show loads first, then the two after it; the rest wait for their turn
-  const wanted = (i: number) => i === show.at || ready.has(i)
-    || (ready.has(show.at) && (i === show.next || i === (show.next + 1) % COUNT))
+  // The cover on show loads first, then the ones just after it; the rest wait for their turn
+  const wanted = (i: number) => started && (i === show.at || ready.has(i)
+    || (ready.has(show.at) && (i === show.next || wrap(i - show.at, COUNT) <= AHEAD)))
 
   const move = (by: 1 | -1) => setShow(p => skip(p, by, COUNT))
   const current = COLLECTION[show.at]
 
   return (
-    <section className={s.reveal} style={{ backgroundColor: current.wash }} aria-label={CAPTION}>
+    <section className={s.reveal} style={{ backgroundColor: started ? current.wash : undefined }} aria-label={CAPTION}>
       <p className={s.caption}>{CAPTION}</p>
       <div
         ref={stage}
@@ -81,13 +90,13 @@ export function VinylReveal() {
         }}
       >
         {COLLECTION.map((record, i) => {
-          const phase = i === show.at ? show.phase : i === show.leaving ? 'leave' : 'idle'
+          const phase = !started ? 'idle' : i === show.at ? show.phase : i === show.leaving ? 'leave' : 'idle'
           return (
             <div key={record.cover} className={s.record} data-record={i} data-phase={phase} aria-hidden={i !== show.at}>
               <div className={s.pair}>
                 <Vinyl record={record} />
                 <div className={s.sleeve} style={record.blur ? { backgroundImage: `url(${record.blur})` } : undefined}>
-                  {wanted(i) && <Cover record={record} first={i === 0} onReady={() => onReady(i)} />}
+                  {wanted(i) && <Cover record={record} onReady={() => onReady(i)} />}
                 </div>
               </div>
               <div className={s.words}>
@@ -98,8 +107,8 @@ export function VinylReveal() {
           )
         })}
       </div>
-      {/* Read out only when the visitor is choosing, not every six seconds */}
-      <p className={s.hidden} aria-live={playing ? 'off' : 'polite'}>{current.title}, {current.artist}, {current.year}</p>
+      {/* Read out only when the visitor is choosing, not every few seconds */}
+      <p className={s.hidden} aria-live={playing ? 'off' : 'polite'}>{started && `${current.title}, ${current.artist}, ${current.year}`}</p>
       <div className={s.controls}>
         <button type="button" onClick={() => move(-1)} aria-label="Previous record">
           <svg viewBox="0 0 20 20" aria-hidden><path d="M12 4 6 10l6 6" /></svg>
@@ -116,17 +125,17 @@ export function VinylReveal() {
 }
 
 /** Fades in once the whole image is there, over the blurred copy. */
-function Cover({ record, first, onReady }: { record: CollectionRecord; first: boolean; onReady: () => void }) {
+function Cover({ record, onReady }: { record: CollectionRecord; onReady: () => void }) {
   const [shown, setShown] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const done = () => { setShown(true); onReady() }
 
-  // The first cover can arrive before the page's code does
+  // A cover already in the browser's cache can be complete before anyone listens for it
   useEffect(() => { if (box.current?.querySelector('img')?.complete) done() }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div ref={box} className={s.art} data-shown={shown} onLoadCapture={done} onErrorCapture={done} style={record.zoom ? { transform: `scale(${record.zoom})` } : undefined}>
-      <Artwork src={record.cover} alt={`Cover of ${record.title} by ${record.artist}`} kind="album" direct priority={first} />
+      <Artwork src={record.cover} alt={`Cover of ${record.title} by ${record.artist}`} kind="album" objectPosition={record.keep} direct />
     </div>
   )
 }

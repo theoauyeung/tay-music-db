@@ -32,6 +32,8 @@ export function Flowchart() {
         {step('direct')}
         {step('lastfm')}
         <Paths area="join" across={['M0 25 C24 25 16 50 40 50', 'M0 75 C24 75 16 50 40 50']} down={['M25 0 C25 24 50 16 50 40', 'M75 0 C75 24 50 16 50 40']} />
+        {step('listenbrainz')}
+        <i className={s.arrow} style={{ gridArea: 'a0' }} aria-hidden />
         {step('raw')}
         <i className={s.arrow} style={{ gridArea: 'a1' }} aria-hidden />
         {step('plays')}

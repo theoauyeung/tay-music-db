@@ -13,8 +13,11 @@ const run = (p: Playback, steps: number) => Array.from({ length: steps }).reduce
 describe('the records', () => {
   it('are complete, unique and served from known hosts', () => {
     expect(COLLECTION.map(r => `${r.title} ${r.year}`)).toEqual([
-      'Definitely Maybe 1994', 'The Stone Roses 1989', 'Modal Soul 2005', 'Abbey Road 1969',
-      'Racing Mount Pleasant 2025', 'Ants From Up There 2022', 'Let’s Start Here. 2023', 'In Rainbows 2007',
+      'Definitely Maybe 1994', 'Discovery 2001', 'Modal Soul 2005', 'The Stone Roses 1989', 'Blonde 2016',
+      'Abbey Road 1969', 'Not Waving, But Drowning 2019', 'Racing Mount Pleasant 2025', 'Metaphorical Music 2003',
+      'The Queen Is Dead 1986', 'We Will Always Love You 2020', 'Ants From Up There 2022',
+      '(What’s the Story) Morning Glory? 1995', 'Let’s Start Here. 2023', 'Luv(sic) Hexalogy 2015',
+      'The New Abnormal 2020', 'hopefully ! 2025', 'In Rainbows 2007',
     ])
     expect(new Set(COLLECTION.map(r => r.cover)).size).toBe(N)
     for (const r of COLLECTION) {
@@ -23,10 +26,14 @@ describe('the records', () => {
     }
   })
 
-  it('take five to seven seconds each', () => {
+  it('never show the same artist twice running', () => {
+    COLLECTION.forEach((r, i) => expect(r.artist).not.toBe(COLLECTION[(i + 1) % N].artist))
+  })
+
+  it('take about three seconds each', () => {
     const total = DURATION.enter + DURATION.open + DURATION.close
-    expect(total).toBeGreaterThanOrEqual(5000)
-    expect(total).toBeLessThanOrEqual(7000)
+    expect(total).toBeGreaterThanOrEqual(2800)
+    expect(total).toBeLessThanOrEqual(3300)
   })
 })
 
@@ -36,6 +43,10 @@ describe('the sequence', () => {
     let p = start(N)
     for (let i = 0; i <= N; i++) { seen.push(p.at); p = run(p, 3) }
     expect(seen).toEqual([...COLLECTION.keys(), 0])
+  })
+
+  it('can start anywhere', () => {
+    expect(start(N, N - 1)).toMatchObject({ at: N - 1, next: 0, phase: 'enter' })
   })
 
   it('has one record leave as the next enters', () => {

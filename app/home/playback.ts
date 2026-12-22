@@ -19,13 +19,13 @@ export interface Playback {
   direction: 1 | -1
 }
 
-/** Milliseconds in each phase: about six seconds an album. */
-export const DURATION: Record<Phase, number> = { enter: 1000, open: 4200, close: 950 }
+/** Milliseconds in each phase: about three seconds an album. The transitions in home.module.css are timed to fit. */
+export const DURATION: Record<Phase, number> = { enter: 600, open: 1950, close: 500 }
 
 export const wrap = (i: number, count: number) => ((i % count) + count) % count
 
-export const start = (count: number): Playback =>
-  ({ at: 0, leaving: null, phase: 'enter', next: wrap(1, count), direction: 1 })
+export const start = (count: number, at = 0): Playback =>
+  ({ at, leaving: null, phase: 'enter', next: wrap(at + 1, count), direction: 1 })
 
 const swap = (p: Playback, to: number, count: number): Playback =>
   ({ at: to, leaving: p.at, phase: 'enter', next: wrap(to + 1, count), direction: p.direction })

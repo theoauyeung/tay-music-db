@@ -105,9 +105,9 @@ December 2026 is an introductory partial issue, not Issue 01. January 2027 is Vo
 The cover of the project, at `/`. No statistics, rankings or dashboard parts. Code: `app/home/`.
 
 - **Order.** Logo and introduction, the records, The Data Behind the Music, one line of footer. The logo in the masthead of every page leads here.
-- **The records.** Eight albums chosen by hand in `collection.ts`, never taken from the rankings. One at a time, about six seconds each: the sleeve arrives, the record slides half out and turns, the title appears, the record goes back in as the next sleeve follows. The order of events is in `playback.ts`; the movement is CSS.
+- **The records.** Albums chosen by hand in `collection.ts`, never taken from the rankings. Each visit starts on a random one and keeps the order from there. One at a time, about three seconds each: the sleeve arrives, the record slides half out and turns, the title appears, the record goes back in as the next sleeve follows. The order of events is in `playback.ts`; the movement is CSS.
 - The label and the page tint are picked from each cover. The tint stays close to the ivory. The soft light on the grooves is the one gradient on the site: it stays still while the record turns.
-- Covers load a record or two ahead, straight from the source at 800 pixels, over a blurred 14-pixel copy. It stops off screen, waits for the next cover on a slow connection, and has previous, pause and next, and swiping. With reduced motion nothing moves by itself.
+- Covers load up to three records ahead, straight from the source at 800 pixels, over a blurred 14-pixel copy. It stops off screen, waits for the next cover on a slow connection, and has previous, pause and next, and swiping. With reduced motion nothing moves by itself.
 - **The flowchart.** The two routes into the archive differ in tint and line (Last.fm dashed). The notes in `stages.ts` summarise `docs/METHODOLOGY.md` and say what is observed, matched or estimated; change them when the method changes.
 
 ---
