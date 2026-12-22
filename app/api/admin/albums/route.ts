@@ -57,7 +57,9 @@ export async function GET(req: NextRequest) {
     })
   }
   const toCheck = [...groups.values()]
-    .filter(g => g.overrideId != null || looksMisfiled(g.playedFrom, g.filedUnder, g.compilation ? ['Compilation'] : []))
+    // A play filed by its Spotify album's MusicBrainz link is on the album it was played
+    // from, even when that album is a compilation (Substance 1987): nothing to check.
+    .filter(g => g.overrideId != null || (g.chosenBy !== 'spotify' && looksMisfiled(g.playedFrom, g.filedUnder, g.compilation ? ['Compilation'] : [])))
     .sort((a, b) => Number(b.overrideId == null) - Number(a.overrideId == null) || b.plays - a.plays)
   return NextResponse.json({ albums: toCheck })
 }
