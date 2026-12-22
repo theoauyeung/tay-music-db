@@ -1,12 +1,13 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
+import { FIRST_EDITION, isEditionOpen } from '@/analytics/site/annual/edition'
 
 const INK = '#292923'
 const IVORY = '#F7F5EF'
 const MUTED = '#686860'
 
-const YEARLY_OPENS = new Date('2027-01-01T00:00:00')
-export const isYearlyOpen = () => Date.now() >= YEARLY_OPENS.getTime()
+// The default archive timezone is close enough for a label; the page itself uses the stored one.
+const firstEditionOpen = () => isEditionOpen(FIRST_EDITION, new Date(), 'America/Los_Angeles')
 
 const SECTIONS = [['weekly', 'Weekly'], ['monthly', 'Monthly'], ['yearly', 'Yearly'], ['observatory', 'Observatory']] as const
 
@@ -35,12 +36,10 @@ export function Masthead({ current, issue, children }: { current: string; issue:
       </div>
       <nav aria-label="Main" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 24px', fontSize: 13 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 18px' }}>
-          {SECTIONS.map(([id, name]) => id === 'yearly' && !isYearlyOpen() ? (
-            <span key={id} style={{ color: '#8A8A80' }}>Yearly <span style={{ fontSize: 10, letterSpacing: '0.08em' }}>· FROM JAN 2027</span></span>
-          ) : (
+          {SECTIONS.map(([id, name]) => (
             <Link key={id} href={`/${id}`} aria-current={id === current ? 'page' : undefined} style={id === current
               ? { fontWeight: 600, borderBottom: `1px solid ${INK}`, paddingBottom: 2 }
-              : { color: MUTED }}>{name}</Link>
+              : { color: MUTED }}>{name}{id === 'yearly' && !firstEditionOpen() && <span style={{ fontSize: 10, letterSpacing: '0.08em', fontWeight: 400 }}> · FROM FEB {FIRST_EDITION}</span>}</Link>
           ))}
         </div>
         {children}

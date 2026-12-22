@@ -52,8 +52,7 @@ describe('getCurrentYear', () => {
     expect(p.label).toBe('2027')
   })
 
-  it('marks 2027 as partial before YEARLY_LAUNCH', () => {
-    // Before Jan 1 2027 UTC
+  it('uses the year of the archive timezone', () => {
     const ref = new Date('2026-12-20T12:00:00Z')
     const p = getCurrentYear(TZ, ref)
     // In LA, this is still 2026, so year should be 2026
@@ -82,8 +81,10 @@ describe('isYearlyComingSoon', () => {
     expect(isYearlyComingSoon(TZ, new Date('2026-12-31T23:59:00Z'))).toBe(true)
   })
 
-  it('returns false in 2027', () => {
-    expect(isYearlyComingSoon(TZ, new Date('2027-01-01T12:00:00Z'))).toBe(false)
+  it('returns true through January 2027, and false from midnight Pacific on 1 February', () => {
+    expect(isYearlyComingSoon(TZ, new Date('2027-01-15T12:00:00Z'))).toBe(true)
+    expect(isYearlyComingSoon(TZ, new Date('2027-02-01T07:59:59Z'))).toBe(true)
+    expect(isYearlyComingSoon(TZ, new Date('2027-02-01T08:00:00Z'))).toBe(false)
   })
 })
 

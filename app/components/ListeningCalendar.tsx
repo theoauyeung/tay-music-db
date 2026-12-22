@@ -37,6 +37,19 @@ function stateNote(b: CalendarBucket) {
   return null
 }
 
+/** True with a mouse; false on touch screens, where a tap has to select first. */
+export function useCanHover() {
+  const [canHover, setCanHover] = useState(false)
+  useEffect(() => {
+    const mq = window.matchMedia('(hover: hover) and (pointer: fine)')
+    setCanHover(mq.matches)
+    const on = () => setCanHover(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return canHover
+}
+
 export function ListeningCalendar({ calendar }: { calendar: Calendar }) {
   const router = useRouter()
   const { unit, buckets } = calendar
@@ -47,15 +60,8 @@ export function ListeningCalendar({ calendar }: { calendar: Calendar }) {
     return best
   }
   const [active, setActive] = useState(initial)
-  const [canHover, setCanHover] = useState(false)
+  const canHover = useCanHover()
   useEffect(() => setActive(initial()), [calendar]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    const mq = window.matchMedia('(hover: hover) and (pointer: fine)')
-    setCanHover(mq.matches)
-    const on = () => setCanHover(mq.matches)
-    mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
-  }, [])
 
   const max = Math.max(...buckets.map(b => b.minutes), 1)
   const sel = buckets[active] ?? buckets[0]
@@ -162,7 +168,7 @@ export function ListeningCalendar({ calendar }: { calendar: Calendar }) {
   )
 }
 
-function Top({ label, kind, src, name, sub, title }: { label: string; kind: 'artist' | 'album'; src: string | null; name: string; sub: string; title?: string }) {
+export function Top({ label, kind, src, name, sub, title }: { label: string; kind: 'artist' | 'album'; src: string | null; name: string; sub: string; title?: string }) {
   return (
     <div style={{ display: 'flex', gap: 12, alignItems: 'center', minWidth: 0 }}>
       <Artwork src={src} alt={kind === 'artist' ? name : `${name} artwork`} kind={kind} size={56} />

@@ -114,6 +114,29 @@ on the admin page to set by hand.
   logged on (in the archive timezone, America/Los_Angeles by default), and rounds
   each week's or day's minutes so the buckets add up exactly to the headline.
 
+## The annual edition
+
+The yearly page uses the same estimate, skips, attribution and rankings as the
+other pages, computed from one load of every play since 1 January. Nothing is
+stored, so late plays and corrected albums change past editions too (within an
+hour, the time a page is cached).
+
+- **Artists, tracks and albums** are counted once over the year. They are not the
+  sum of the monthly counts.
+- **Months add up** exactly to the year's plays and minutes. A month's minutes can
+  differ slightly from its own monthly page when some track lengths are unknown:
+  those are filled with the average of the period shown.
+- **Averages** use the days elapsed, not 365. Months are compared by the day.
+- **The race** plots actual plays, or weighted minutes, at the end of each day. The
+  rank beside them uses weighted credit, as in the rankings. An artist who led for
+  at least three days can keep a line after dropping out of the top.
+- **Tracking.** A month counts as silent only if a sync has covered it. Before that
+  it has no data; if tracking or the last sync covers part of it, it is partial.
+- **Moments.** A comeback needs a break of 30 days or more between two plays of the
+  same year, then 5 plays within 30 days. An artist is new to the archive if no
+  earlier play is stored, they have 5 plays, and they first appeared at least 45
+  days after tracking began; it does not mean they had never been heard before.
+
 ## Why December's estimate changed from 588 to 398 minutes
 
 The earlier figure (≈ 588 minutes, shown as 9.8 estimated hours) added up the

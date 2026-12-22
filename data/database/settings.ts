@@ -1,5 +1,8 @@
 import { createServerClient } from './server'
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type DB = any
+
 export async function getAppSetting(key: string): Promise<string | null> {
   const db = createServerClient()
   const { data } = await db.from('app_settings').select('value').eq('key', key).single()
@@ -15,14 +18,13 @@ export async function getTimezone(): Promise<string> {
   return (await getAppSetting('timezone')) ?? 'America/Los_Angeles'
 }
 
-export async function getAnalyticsConfig<T = unknown>(key: string): Promise<T | null> {
-  const db = createServerClient()
+export async function getAnalyticsConfig<T = unknown>(key: string, db: DB = createServerClient()): Promise<T | null> {
   const { data } = await db.from('analytics_config').select('value').eq('key', key).single()
   return (data?.value as T) ?? null
 }
 
-export async function getAnalyticsConfigNumber(key: string, fallback: number): Promise<number> {
-  const val = await getAnalyticsConfig<number>(key)
+export async function getAnalyticsConfigNumber(key: string, fallback: number, db: DB = createServerClient()): Promise<number> {
+  const val = await getAnalyticsConfig<number>(key, db)
   return typeof val === 'number' ? val : fallback
 }
 

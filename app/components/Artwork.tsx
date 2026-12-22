@@ -28,7 +28,8 @@ interface Props {
 }
 
 export function Artwork({ src, alt, kind, size, sizes, objectPosition = 'center', priority }: Props) {
-  const url = normalizeImageUrl(src)
+  // Drawings made on the spot (the yearly design preview) need no host
+  const url = src?.startsWith('data:image/') ? src : normalizeImageUrl(src)
   const [stage, setStage] = useState<0 | 1 | 2>(0)
 
   useEffect(() => { setStage(0) }, [url])

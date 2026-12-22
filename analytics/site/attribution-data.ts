@@ -29,7 +29,7 @@ export interface Attribution {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function loadAttribution(db: any): Promise<Attribution> {
   const [raw, listens, credits, skipped] = await Promise.all([
-    getAnalyticsConfig(ATTRIBUTION_CONFIG_KEY),
+    getAnalyticsConfig(ATTRIBUTION_CONFIG_KEY, db),
     fetchAll<IdentityListen>(() => db.from('listens')
       .select(`id, listened_at, track_name, artist_name, artist_mbid, recording_mbid, album_name, release_group_mbid, ${SPOTIFY_CREDIT_COLUMNS}`)
       .neq('source', 'spotify_history')
@@ -55,7 +55,7 @@ export async function loadAttribution(db: any): Promise<Attribution> {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function loadSkips(db: any): Promise<Set<string>> {
   const [minMs, plays, tracks] = await Promise.all([
-    getAnalyticsConfigNumber(MIN_LISTEN_KEY, MIN_LISTEN_MS),
+    getAnalyticsConfigNumber(MIN_LISTEN_KEY, MIN_LISTEN_MS, db),
     fetchAll<DurationListen>(() => db.from('listens').select('id, listened_at, duration_ms, recording_mbid')
       .order('listened_at', { ascending: true }).order('id', { ascending: true })),
     fetchAll<{ recording_mbid: string; duration_ms: number | null }>(() => db.from('tracks')

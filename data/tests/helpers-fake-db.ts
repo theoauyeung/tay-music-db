@@ -23,7 +23,8 @@ export class FakeDb {
   from(table: string) {
     const all = this.rows(table)
     const filters: Array<(r: Row) => boolean> = []
-    const sorts: string[] = []
+    const sorts: Array<[string, 1 | -1]> = []
+    let one = false
     let window: [number, number] = [0, 999] // PostgREST's row cap
     let write: (() => Row[]) | null = null
     const cmp = (col: string, v: unknown, ok: (n: number) => boolean) => {
@@ -55,16 +56,19 @@ export class FakeDb {
       gte: (c: string, v: unknown) => { cmp(c, v, n => n >= 0); return q },
       lte: (c: string, v: unknown) => { cmp(c, v, n => n <= 0); return q },
       lt: (c: string, v: unknown) => { cmp(c, v, n => n < 0); return q },
-      order: (c: string) => { sorts.push(c); return q },
+      order: (c: string, o: { ascending?: boolean } = {}) => { sorts.push([c, o.ascending === false ? -1 : 1]); return q },
+      limit: (n: number) => { window = [0, Math.min(n, 1000) - 1]; return q },
+      single: () => { one = true; return q },
       range: (a: number, b: number) => { window = [a, Math.min(b, a + 999)]; return q },
       insert: (r: Row | Row[]) => { write = () => insert(r); return q },
       upsert: (r: Row | Row[], o: { onConflict?: string; ignoreDuplicates?: boolean } = {}) => { write = () => insert(r, o.onConflict, o.ignoreDuplicates); return q },
       update: (v: Row) => { write = () => all.filter(r => filters.every(f => f(r))).map(r => Object.assign(r, v)); return q },
-      then: (resolve: (x: { data: Row[] | null; error: { message: string } | null }) => unknown) => {
+      then: (resolve: (x: { data: Row[] | Row | null; error: { message: string } | null }) => unknown) => {
         try {
           const found = write ? write() : all.filter(r => filters.every(f => f(r)))
-            .sort((a, b) => { for (const s of sorts) { if (a[s] !== b[s]) return a[s] < b[s] ? -1 : 1 } return 0 })
+            .sort((a, b) => { for (const [s, dir] of sorts) { if (a[s] !== b[s]) return a[s] < b[s] ? -dir : dir } return 0 })
             .slice(window[0], window[1] + 1)
+          if (one) return Promise.resolve(resolve({ data: found[0] ? { ...found[0] } : null, error: found.length === 1 ? null : { message: 'expected one row' } }))
           return Promise.resolve(resolve({ data: found.map(r => ({ ...r })), error: null }))
         } catch (e) {
           return Promise.resolve(resolve({ data: null, error: { message: (e as Error).message } }))

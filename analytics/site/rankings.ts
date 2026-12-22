@@ -52,13 +52,20 @@ export function aggregateArtists(credits: CreditRow[], msByListen: Map<string, n
   return [...out.values()]
 }
 
-/** Weighted ranking. Scores are compared to 1e-6 so float noise cannot break ties. */
-export function rankArtists(rows: ArtistAggregate[], metric: RankMetric, topN: number): ArtistAggregate[] {
+type Scored = Pick<ArtistAggregate, 'name' | 'score' | 'ms'>
+
+/** Sort order of artists, best first. Scores are compared to 1e-6 so float noise cannot break ties. */
+export function compareArtists(metric: RankMetric): (a: Scored, b: Scored) => number {
   const q = (x: number) => Math.round(x * 1e6)
-  const byScore = (a: ArtistAggregate, b: ArtistAggregate) => q(b.score) - q(a.score)
-  const byMs = (a: ArtistAggregate, b: ArtistAggregate) => Math.round(b.ms) - Math.round(a.ms)
+  const byScore = (a: Scored, b: Scored) => q(b.score) - q(a.score)
+  const byMs = (a: Scored, b: Scored) => Math.round(b.ms) - Math.round(a.ms)
   const [first, second] = metric === 'minutes' ? [byMs, byScore] : [byScore, byMs]
-  return [...rows].sort((a, b) => first(a, b) || second(a, b) || a.name.localeCompare(b.name)).slice(0, topN)
+  return (a, b) => first(a, b) || second(a, b) || a.name.localeCompare(b.name)
+}
+
+/** Weighted ranking. */
+export function rankArtists(rows: ArtistAggregate[], metric: RankMetric, topN: number): ArtistAggregate[] {
+  return [...rows].sort(compareArtists(metric)).slice(0, topN)
 }
 
 /** Who was listened to, who was only met as a guest, and who is only named in the credits. */

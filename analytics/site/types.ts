@@ -104,6 +104,7 @@ export interface CalendarBucket {
   plays: number
   uniqueArtists: number
   uniqueTracks: number
+  uniqueAlbums: number
   topArtist: { name: string; photoUrl: string | null; listens: number; minutes: number } | null
   topTrack: { trackName: string; artistName: string; artworkUrl: string | null; listens: number; minutes: number } | null
   topAlbum: { albumName: string; artistName: string; artworkUrl: string | null; listens: number; minutes: number } | null
@@ -157,4 +158,6 @@ export interface StatsOptions {
   topN?: number
   timezone?: string
   includeComparison?: boolean
+  /** The moment to report from; defaults to the present. */
+  now?: Date
 }

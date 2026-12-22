@@ -64,7 +64,7 @@ All three views share this layout structure:
 8. **"Listening habits."** — activity by day of week, activity by hour (restrained bar charts), most active day and peak hour
 9. Discovery, rediscovery, diversity, and period-comparison features below
 
-Before January 1, 2027, the yearly view shows a spacious, understated `Coming Soon.` editorial composition.
+The yearly view adds to this structure: see The Annual Edition below.
 
 ---
 
@@ -97,6 +97,21 @@ Magazine-cover-inspired composition:
 Each issue should feel like a collectible edition of the same publication.
 
 December 2026 is an introductory partial issue, not Issue 01. January 2027 is Vol. 01, Issue 01.
+
+---
+
+### The Annual Edition
+
+The yearly page (`/yearly`, `/yearly/2027`) is one publication that fills up over its year. Code: `app/yearly/`, `analytics/site/annual/`.
+
+- **Life.** Each edition opens on 1 February and is complete on 1 January of the next year, by the clock in the archive timezone; no deployment is needed. Until it opens, its page is a teaser; during January `/yearly` shows the previous edition. The first edition is 2027. December 2026 has only its weekly and monthly pages.
+- **Opening.** The year in the largest type on the site, "A Year in Progress" (later "A Year in Listening"), and twelve segments for the months. Minutes stay the largest statistic.
+- **Artist of the year.** A wide portrait between strong rules, with listening share, days heard, tracks explored and plays or minutes by month. Rankings run to 25, folded to 10 artists, 6 songs and 6 records.
+- **Twelve Months in Music.** A grid of covers that fills up. A month to come is an ivory plate with its number, never a zero. A silent month, a partly tracked one and one no sync has reached each say so.
+- **The Race to Number One** (from two finished months). Six lines at most: the top artists, with up to three places for past leaders. Colours are the Observatory's four, then ink and stone; more hues could not be told apart where lines cross. Months to come are muted and empty. No projection: that belongs in the Observatory.
+- **A Few Memorable Moments.** Four to six, or the section is left out. An artist is "new to the archive", never a discovery.
+- A section that is not ready is hidden, without a placeholder.
+- **Preview** at `/yearly/preview` in development only (404 in production): January, February, July and year-end of an invented 2027, computed by the real engine from an in-memory database.
 
 ---
 

@@ -39,6 +39,7 @@ export interface BucketAggregate extends BucketSpec {
   minutes: number
   uniqueArtists: number
   uniqueTracks: number
+  uniqueAlbums: number
   topArtist: { name: string; mbid: string | null; listens: number; ms: number } | null
   topTrack: { name: string; artistName: string; rgMbid: string | null; listens: number; ms: number } | null
   topAlbum: { name: string; artistName: string; rgMbid: string | null; listens: number; ms: number } | null
@@ -56,8 +57,12 @@ export const daysBetween = (a: string, b: string) => Math.round((toDate(b).getTi
 
 /** The calendar date of an instant in the archive's timezone. */
 export function localDate(instant: string | Date, timezone: string): string {
-  return new Date(instant).toLocaleDateString('en-CA', { timeZone: timezone })
+  let format = dateFormats.get(timezone)
+  if (!format) dateFormats.set(timezone, format = new Intl.DateTimeFormat('en-CA', { timeZone: timezone }))
+  return format.format(new Date(instant))
 }
+/** Making a formatter is slow, and a year asks for tens of thousands of dates. */
+const dateFormats = new Map<string, Intl.DateTimeFormat>()
 
 export function bucketSpecs(type: 'month' | 'week' | 'year', firstDay: string, lastDay: string): { unit: CalendarUnit; specs: BucketSpec[] } {
   if (type === 'week') {
@@ -168,6 +173,7 @@ export function buildCalendar(
       minutes: 0,
       uniqueArtists: countArtistRoles(bucketCredits).primary,
       uniqueTracks: tracks.size,
+      uniqueAlbums: albums.size,
       topArtist: artist ? { name: artist.name, mbid: artist.mbid, listens: artist.listens, ms: artist.ms } : null,
       topTrack: rankEntities([...tracks.values()], 'plays', 1)[0] ?? null,
       topAlbum: rankEntities([...albums.values()], 'plays', 1)[0] ?? null,

@@ -1,5 +1,6 @@
 import { startOfYear, endOfYear, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addYears, addMonths, addWeeks, subYears, subMonths, subWeeks } from 'date-fns'
 import { toZonedTime, fromZonedTime } from 'date-fns-tz'
+import { FIRST_EDITION, isEditionOpen } from './annual/edition'
 
 export type PeriodType = 'year' | 'month' | 'week' | 'range'
 
@@ -16,7 +17,6 @@ export interface Period {
 export const TRACKING_START = new Date('2026-12-14T08:00:00Z')
 /** The same moment as a UNIX timestamp, for the ListenBrainz jobs. */
 export const TRACKING_START_TS = TRACKING_START.getTime() / 1000
-const YEARLY_LAUNCH = new Date('2027-01-01T00:00:00Z')
 
 function toUTC(zonedDate: Date, timezone: string): Date {
   return fromZonedTime(zonedDate, timezone)
@@ -33,15 +33,12 @@ export function getCurrentYear(timezone: string, referenceDate = new Date()): Pe
   const start = toUTC(zonedStart, timezone)
   const end = toUTC(zonedEnd, timezone)
 
-  const year = zonedStart.getFullYear()
-  const isBeforeLaunch = referenceDate < YEARLY_LAUNCH && year === 2027
-
   return {
     type: 'year',
     start,
     end,
-    label: String(year),
-    isPartial: start < TRACKING_START || isBeforeLaunch,
+    label: String(zonedStart.getFullYear()),
+    isPartial: start < TRACKING_START || end > new Date(),
     trackingStartDate: start < TRACKING_START ? TRACKING_START : null,
   }
 }
@@ -105,7 +102,7 @@ export function navigatePeriod(period: Period, direction: 'prev' | 'next', timez
   }
 }
 
+/** True until the first annual edition opens (see annual/edition.ts). */
 export function isYearlyComingSoon(timezone: string, referenceDate = new Date()): boolean {
-  const zoned = inZone(referenceDate, timezone)
-  return zoned.getFullYear() < 2027
+  return !isEditionOpen(FIRST_EDITION, referenceDate, timezone)
 }
