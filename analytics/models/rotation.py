@@ -112,7 +112,7 @@ def thresholds(entity_type: EntityType) -> dict:
         "lookback_days": get_int(f"new_in_rotation.{entity_type}.lookback_days", 30),
         "new_min_listens": get_int(f"new_in_rotation.{entity_type}.min_listens", 5),
         "new_min_days": get_int(f"new_in_rotation.{entity_type}.min_days", 3),
-        "back_min_inactivity": get_int("back_in_rotation.min_inactivity_days", 30),
+        "back_min_inactivity": get_int("back_in_rotation.min_inactivity_days", 90),
         "back_min_listens": get_int("back_in_rotation.min_resurgence_listens", 3),
         "back_min_days": get_int("back_in_rotation.min_resurgence_days", 2),
     }

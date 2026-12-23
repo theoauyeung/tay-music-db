@@ -1,5 +1,6 @@
 import { fetchAll } from '@/data/database/fetch-all'
 import { attributeListens, buildCatalogue, parseAttributionConfig, type AttributionConfig, type Catalogue, type CreditRow, type RecordingCredit } from './attribution'
+import { TRACKING_START } from './periods'
 import { buildIdentity, identifyListens, type Identity, type IdentityListen } from './identity'
 import { getAnalyticsConfig, getAnalyticsConfigNumber } from '@/data/database/settings'
 import { DURATION_COLUMNS, estimateListenDurations, MIN_LISTEN_KEY, MIN_LISTEN_MS, skipsIn, type DurationEstimate, type DurationListen } from './listening-time'
@@ -17,7 +18,7 @@ export interface Attribution {
   /** The whole archive (without Spotify history rows and skips), attributed and identified. */
   listens: Array<IdentityListen & { song_key: string }>
   credits: CreditRow[]
-  /** Every play in the archive, measured once, so each page shows the same time for it. Any source. */
+  /** Every play since tracking began, measured once, so each page shows the same time for it. Any source. */
   durations: DurationEstimate
   /** Plays that ran under the minimum, and doubles: not listens. Any source. */
   skipped: Set<string>
@@ -53,12 +54,17 @@ export async function loadAttribution(db: any): Promise<Attribution> {
   }
 }
 
-/** Every play in the archive measured (see listening-time.ts), and the ids of those that do not count. */
+/**
+ * Every play since tracking began, measured (see listening-time.ts), and the ids
+ * of those that do not count. Older plays come from Spotify's history: already
+ * measured, all over the minimum, and too many to read on every visit.
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function loadDurations(db: any): Promise<Pick<Attribution, 'durations' | 'skipped'>> {
   const [minMs, plays, tracks] = await Promise.all([
     getAnalyticsConfigNumber(MIN_LISTEN_KEY, MIN_LISTEN_MS, db),
     fetchAll<DurationListen>(() => db.from('listens').select(DURATION_COLUMNS)
+      .gte('listened_at', TRACKING_START.toISOString())
       .order('listened_at', { ascending: true }).order('id', { ascending: true })),
     fetchAll<{ recording_mbid: string; duration_ms: number | null }>(() => db.from('tracks')
       .select('recording_mbid, duration_ms').order('recording_mbid')),

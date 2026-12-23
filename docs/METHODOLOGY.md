@@ -112,8 +112,14 @@ on the admin page to set by hand.
   stream's end or start, or up to 2 minutes before the start. Streams under 30 seconds, podcasts and private sessions are
   left out. If most known plays are missing from the file for the same dates, the
   import stops. Guests are looked up in MusicBrainz afterwards, over several days.
+- **Imported history is background.** Plays from before 14 December 2026 are never
+  counted in a week, month or year. They tell New in Rotation, Back in Rotation,
+  first listens and the Observatory what was heard before.
 - **Back in Rotation** measures the break between two plays: the last one before the
-  return and the return itself. Only plays since the return count.
+  return and the return itself. Only plays since the return count. The break must be
+  at least 90 days (30 until 22 December 2026: replayed over three years, that
+  listed 26 songs on a typical day). `analytics/models/validate_rotation.py` holds the
+  checks and their pass marks.
 - **Days and weeks** are counted in the archive timezone (America/Los_Angeles by
   default) everywhere: on the site, in New and Back in Rotation, and in era
   detection. A play belongs to the day it ended on. Tracking began at midnight

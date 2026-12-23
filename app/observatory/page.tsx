@@ -19,11 +19,11 @@ export const metadata: Metadata = {
 }
 export const dynamic = 'force-dynamic'
 
-// Counting reads the whole archive, so once an hour is enough. A failure is not cached.
+// Counting reads the whole archive, years of imported history included, so once a day is enough. A failure is not cached.
 const archive = unstable_cache(async () => {
   const timezone = await getTimezone()
   return { timezone, measures: await loadMeasures(createServerClient(), timezone) }
-}, ['observatory-readiness'], { revalidate: 3600 })
+}, ['observatory-readiness'], { revalidate: 86400 })
 
 export default async function ObservatoryPage() {
   const [data, results] = await Promise.all([

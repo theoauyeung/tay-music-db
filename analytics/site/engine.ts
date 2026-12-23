@@ -23,10 +23,14 @@ type DB = any
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Listen = any
 
-/** Every listen in [start, end), paginated past PostgREST's 1,000-row cap. */
+/**
+ * Every listen in [start, end), paginated past PostgREST's 1,000-row cap.
+ * Nothing before tracking began: imported Spotify history goes back years, but
+ * serves only to tell what is new, back or heard before.
+ */
 async function loadListens(db: DB, start: string, end: string): Promise<Listen[]> {
   return fetchAll<Listen>(() => db.from('listens').select(LISTEN_COLUMNS)
-    .gte('listened_at', start).lt('listened_at', end)
+    .gte('listened_at', new Date(Math.max(Date.parse(start), TRACKING_START.getTime())).toISOString()).lt('listened_at', end)
     .order('listened_at', { ascending: true }).order('id', { ascending: true }))
 }
 
