@@ -73,7 +73,7 @@ Trigger manually: `POST /api/sync/run`
 ### Spotify Extended Streaming History import
 
 1. Request your data at Spotify → Account → Privacy → Download your data (check "Extended streaming history") — Spotify emails a link within ~30 days
-2. Unzip and locate files named `Streaming_History_Audio_*.json`
+2. Unzip into `data/my_spotify_data/raw/` (ignored by git; never commit it) and locate files named `Streaming_History_Audio_*.json`
 3. Upload via dashboard or API:
 
 ```bash

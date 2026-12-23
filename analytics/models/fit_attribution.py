@@ -7,8 +7,8 @@ Design, data requirements and limits: docs/attribution-weights-research.md.
 
     python fit_attribution.py simulate
         Make up a listener with known weights, then try to recover them.
-    python fit_attribution.py fit --history ~/spotify-data/*.json --wrapped ~/spotify-data/wrapped.json
-        Fit real data. Keep both inputs OUTSIDE the repository: it is public.
+    python fit_attribution.py fit --history ../../data/my_spotify_data/raw/audio/*.json --wrapped ../../data/my_spotify_data/wrapped.json
+        Fit real data. Keep both inputs in data/my_spotify_data/, which git ignores: the repository is public.
 
 wrapped.json, copied by hand from Wrapped / Listening Receipts:
     {"start": "2026-01-01", "end": "2026-11-15", "timezone": "UTC",

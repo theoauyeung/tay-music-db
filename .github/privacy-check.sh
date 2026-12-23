@@ -8,7 +8,7 @@ if hits=$(git grep -n -I -E "$PATTERNS" -- . ':!package-lock.json' ':!.github/pr
   echo "$hits" | cut -c1-160 >&2
   exit 1
 fi
-blocked=$(git ls-files | grep -E -i '(^docs/audit/|^exports?/|^backups?/)|\.(bundle|csv|tsv|sqlite3?|db|dump)$|StreamingHistory|Streaming_History|endsong|my_spotify_data/' || true)
+blocked=$(git ls-files | grep -E -i '(^docs/audit/|^exports?/|^backups?/)|\.(bundle|csv|tsv|sqlite3?|db|dump|zip|parquet)$|StreamingHistory|Streaming_History|endsong|my_spotify_data/' || true)
 if [ -n "$blocked" ]; then
   echo "Privacy check failed: data files are tracked:" >&2
   echo "$blocked" >&2

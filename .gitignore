@@ -47,6 +47,7 @@ backups/
 *.bundle
 *.csv
 *.tsv
+*.parquet
 *.sqlite
 *.sqlite3
 *.db
@@ -57,6 +58,8 @@ StreamingHistory*.json
 Streaming_History*.json
 endsong*.json
 my_spotify_data/
+my_spotify_data*
+*.zip
 listens*.json
 *listenbrainz*export*.json
 # Any env file except the placeholder template
