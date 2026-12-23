@@ -29,13 +29,27 @@ jobs:
           cache: 'pip'
           cache-dependency-path: analytics/models/requirements.txt
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
       - name: Install dependencies
-        run: pip install -r requirements.txt
-        working-directory: analytics/models
+        run: |
+          pip install -r analytics/models/requirements.txt
+          npm ci
 
       - name: Run rotation classification
-        run: python rotation.py
+        run: python rotation.py "$RUNNER_TEMP/entries.json"
         working-directory: analytics/models
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+
+      # The lists on the weekly and monthly pages
+      - name: Publish the entries, with covers
+        run: npx tsx --tsconfig tsconfig.workers.json data/jobs/rotation-entries.ts --file="$RUNNER_TEMP/entries.json"
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

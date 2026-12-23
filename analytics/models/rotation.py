@@ -5,10 +5,15 @@ Songs, artists and albums are classified by one rule, straight from the plays in
 `listens`, imported Spotify history included. Artists use role-weighted credits
 (lib/attribution.py), so a guest spot is not a play of the artist's own music.
 Writes to rotation_snapshots. Runs after each daily pipeline (analytics.yml).
+With a file name it also saves entries(): when each song and artist entered, for the
+lists on the weekly and monthly pages (published by data/jobs/rotation-entries.ts).
 """
 from __future__ import annotations
 
 import datetime
+import json
+import sys
+from pathlib import Path
 from typing import Literal
 from zoneinfo import ZoneInfo
 
@@ -19,6 +24,7 @@ from lib.identity import identify
 
 
 EntityType = Literal["track", "artist", "album"]
+TRACKING_START = datetime.date(2026, 12, 14)  # imported plays before this are background, never in a week or month
 LAST_RUN_KEY = "rotation.last_run"  # read by analytics/site/rotation.ts
 
 
@@ -92,6 +98,42 @@ def classify(entity_type: EntityType, plays: list[dict], today: datetime.date, t
     return new, back
 
 
+def entries(entity_type: EntityType, plays: list[dict], today: datetime.date, t: dict,
+            timezone: str = DEFAULT_TIMEZONE, since: datetime.date = TRACKING_START) -> list[dict]:
+    """The day each song or artist first met the rule classify() applies, for days from `since` on.
+
+    A snapshot says what is in rotation on one day. This says when it entered, so a
+    finished week keeps its list. `days`: actual plays per day since the start.
+    """
+    tz = ZoneInfo(timezone)
+    by_key: dict[str, dict[datetime.date, list[dict]]] = {}
+    for p in plays:
+        by_key.setdefault(p["key"], {}).setdefault(local_day(p["listened_at"], tz), []).append(p)
+
+    found = []
+    for key, by_day in by_key.items():
+        days = sorted(d for d in by_day if d <= today)
+        for i, start in enumerate(days):
+            gap = (start - days[i - 1]).days if i else None
+            if gap is not None and gap < t["back_min_inactivity"]:
+                continue
+            kind, score = "back" if i else "new", 0.0
+            window = [d for d in days[i:] if (d - start).days <= t["lookback_days"]]
+            for n, day in enumerate(window, 1):
+                score += sum(p["credit"] for p in by_day[day])
+                if round(score, 6) >= t[f"{kind}_min_listens"] and n >= t[f"{kind}_min_days"]:
+                    if day >= since:
+                        names = max(by_day[days[-1]], key=lambda p: str(p["listened_at"]))["names"]
+                        found.append({
+                            "kind": kind, "entity_type": entity_type, "entity_id": key,
+                            "name": names.get("track_name") or names["artist_name"], "artist_name": names["artist_name"],
+                            "entered": day.isoformat(), "started": start.isoformat(), "away_days": gap,
+                            "days": {d.isoformat(): len(by_day[d]) for d in window},
+                        })
+                    break
+    return sorted(found, key=lambda e: (e["entered"], e["entity_type"], e["entity_id"]))
+
+
 def plays_by_type(listens: list[dict], credits: list[dict]) -> dict[str, list[dict]]:
     """The archive as plays of songs, artists and albums, ready for classify()."""
     def whole(l: dict, key: str, names: dict) -> dict:
@@ -113,12 +155,12 @@ def thresholds(entity_type: EntityType) -> dict:
         "new_min_listens": get_int(f"new_in_rotation.{entity_type}.min_listens", 5),
         "new_min_days": get_int(f"new_in_rotation.{entity_type}.min_days", 3),
         "back_min_inactivity": get_int("back_in_rotation.min_inactivity_days", 90),
-        "back_min_listens": get_int("back_in_rotation.min_resurgence_listens", 3),
+        "back_min_listens": get_int("back_in_rotation.min_resurgence_listens", 4),
         "back_min_days": get_int("back_in_rotation.min_resurgence_days", 2),
     }
 
 
-def run() -> dict[str, dict[str, int]]:
+def run(save_entries: str | None = None) -> dict[str, dict[str, int]]:
     """Classify everything and write today's snapshots, replacing an earlier run of the same day."""
     timezone = archive_timezone()
     today = datetime.datetime.now(ZoneInfo(timezone)).date()
@@ -128,6 +170,8 @@ def run() -> dict[str, dict[str, int]]:
         new, back = classify(et, plays[et], today, thresholds(et), timezone)
         snapshots += new + back
         result[et] = {"new": len(new), "back": len(back)}
+    if save_entries:
+        write_entries(plays, today, timezone, save_entries)
     db = get_client()
     db.table("rotation_snapshots").delete().eq("snapshot_date", today.isoformat()).execute()
     for i in range(0, len(snapshots), 500):
@@ -140,6 +184,11 @@ def run() -> dict[str, dict[str, int]]:
     return result
 
 
+def write_entries(plays: dict[str, list[dict]], today: datetime.date, timezone: str, path: str) -> None:
+    found = [e for et in ("track", "artist") for e in entries(et, plays[et], today, thresholds(et), timezone)]
+    Path(path).write_text(json.dumps({"version": 1, "through": today.isoformat(), "entries": found}))
+
+
 if __name__ == "__main__":
-    for et, r in run().items():
+    for et, r in run(sys.argv[1] if len(sys.argv) > 1 else None).items():
         print(f"{et}: new={r['new']}, back={r['back']}")

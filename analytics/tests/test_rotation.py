@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "models"))
 
 from lib.identity import song_title
-from rotation import classify, plays_by_type
+from rotation import classify, entries, plays_by_type
 
 T = {"lookback_days": 30, "new_min_listens": 5, "new_min_days": 3,
      "back_min_inactivity": 30, "back_min_listens": 3, "back_min_days": 2}
@@ -138,3 +138,39 @@ class TestRun:
         assert calls[-1][2]["key"] == "rotation.last_run"
         from zoneinfo import ZoneInfo
         assert calls[-1][2]["value"] == datetime.datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
+
+
+class TestEntries:
+    RULE = {**T, "back_min_inactivity": 90, "back_min_listens": 4}
+
+    def found(self, ages, since=300, **over):
+        return entries("track", plays("x", ages), TODAY, {**self.RULE, **over}, "UTC", TODAY - datetime.timedelta(days=since))
+
+    def test_enters_on_the_day_the_rule_is_first_met(self):
+        [e] = self.found([10, 9, 9, 8, 7, 2])
+        assert (e["kind"], e["started"], e["entered"], e["away_days"]) == ("new", "2027-02-19", "2027-02-22", None)
+        assert sum(e["days"].values()) == 6
+
+    def test_a_return_needs_four_plays_after_ninety_days(self):
+        assert self.found([200, 50, 49, 48], since=100) == []
+        [e] = self.found([200, 50, 49, 48, 47], since=100)
+        assert (e["kind"], e["away_days"], e["entered"]) == ("back", 150, "2027-01-13")
+        assert self.found([130, 50, 49, 48, 47], since=100) == []
+
+    def test_entries_before_the_first_day_are_left_out(self):
+        assert self.found([40, 39, 38, 37, 36], since=30) == []
+
+    def test_agrees_with_classify_replayed_every_day(self):
+        import random
+        rng = random.Random(4)
+        for _ in range(60):
+            ages = sorted({rng.randrange(0, 260) for _ in range(rng.randrange(3, 40))} | set(rng.sample(range(60), 5)), reverse=True)
+            rows, seen = plays("x", ages), {}
+            for back in range(260, -1, -1):
+                day = TODAY - datetime.timedelta(days=back)
+                past = [r for r in rows if r["listened_at"][:10] <= day.isoformat()]
+                if past:
+                    for s in sum(classify("track", past, day, self.RULE, "UTC"), []):
+                        start = s["resurgence_date"] or past[0]["listened_at"][:10]
+                        seen.setdefault((s["rotation_type"], start), day.isoformat())
+            assert {(e["kind"], e["started"]): e["entered"] for e in self.found(ages)} == seen

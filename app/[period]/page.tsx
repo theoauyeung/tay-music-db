@@ -5,6 +5,7 @@ import { useParams, useRouter } from 'next/navigation'
 import { Artwork } from '@/app/components/Artwork'
 import { Masthead } from '@/app/components/Masthead'
 import { ListeningCalendar } from '@/app/components/ListeningCalendar'
+import { Rotation } from '@/app/components/Rotation'
 import type { StatsResponse } from '@/analytics/site/types'
 import {
   AlbumGrid, ArtistRows, artistFigure, artistSecond, BODY, fmt, INK, IVORY, label, leadNote, ListeningHabits, Methodology, MetricToggle,
@@ -58,44 +59,17 @@ function kicker(stats: StatsResponse, period: PeriodType) {
   return parts.join(' · ').toUpperCase()
 }
 
-// ─── Rotation and sync status (independent of the period) ─────────────────────
+// ─── Sync status (independent of the period) ─────────────────────────────────
 
-interface RotationState {
-  available: boolean
-  daysRemaining?: number
-  data?: unknown[]
-}
-
-function useSideData() {
-  const [rotation, setRotation] = useState<{ new: RotationState | null; back: RotationState | null }>({ new: null, back: null })
+function useLastSync() {
   const [lastSync, setLastSync] = useState<string | null>(null)
   useEffect(() => {
-    const get = (u: string) => fetch(u).then(r => (r.ok ? r.json() : null)).catch(() => null)
-    Promise.all([get('/api/rotation/new'), get('/api/rotation/back')]).then(([n, b]) => setRotation({ new: n, back: b }))
-    get('/api/sync/status').then(s => {
+    fetch('/api/sync/status').then(r => (r.ok ? r.json() : null)).catch(() => null).then(s => {
       const done = (s?.logs ?? []).find((l: { status: string; completed_at: string | null }) => l.status === 'completed' && l.completed_at)
       setLastSync(done?.completed_at ?? null)
     })
   }, [])
-  return { rotation, lastSync }
-}
-
-function RotationBlock({ title, state, days, blurb }: { title: string; state: RotationState | null; days: number; blurb: string }) {
-  let body: string
-  if (!state) body = ''
-  else if (!state.available) {
-    const opens = new Date(Date.now() + (state.daysRemaining ?? days) * DAY_MS)
-    body = `${blurb} Unlocks around ${opens.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}${title.startsWith('New') ? ', or sooner with a Spotify history upload' : ''}.`
-  } else {
-    const n = state.data?.length ?? 0
-    body = n ? `${plural(n, 'entry', 'entries')} in rotation this week.` : 'Nothing has entered rotation this week.'
-  }
-  return (
-    <div style={{ flex: '1 1 380px' }}>
-      <h2 style={{ fontFamily: SERIF, fontSize: 26, fontWeight: 400 }}>{title}</h2>
-      <p style={{ marginTop: 8, fontSize: 13, lineHeight: 1.5, color: MUTED }}>{body}</p>
-    </div>
-  )
+  return lastSync
 }
 
 // ─── Page ──────────────────────────────────────────────────────────────────────
@@ -122,7 +96,7 @@ export default function DashboardPage() {
   // The action waiting for the admin password, if one was refused without it
   const [locked, setLocked] = useState<'sync' | 'import' | null>(null)
   const [password, setPassword] = useState('')
-  const { rotation, lastSync } = useSideData()
+  const lastSync = useLastSync()
 
   const fetchStats = useCallback(async (p: PeriodType, off: number) => {
     setStatsLoading(true)
@@ -365,6 +339,8 @@ export default function DashboardPage() {
                 </div>
               </section>
 
+              <Rotation stats={stats} unit={period === 'weekly' ? 'week' : 'month'} />
+
               {/* ── The Listening Calendar ──────────────────────────────── */}
               {stats.calendar && <ListeningCalendar calendar={stats.calendar} />}
 
@@ -373,14 +349,6 @@ export default function DashboardPage() {
             </>
           )
         })()}
-
-        {/* ── Rotation ───────────────────────────────────────────────────── */}
-        {ready && (
-          <section style={{ display: 'flex', flexWrap: 'wrap', gap: '24px 48px', padding: '28px 0 30px', borderBottom: `1px solid ${RULE}` }}>
-            <RotationBlock title="New in Rotation" state={rotation.new} days={45} blurb="Needs 45 days of history to tell a new favourite from a passing play." />
-            <RotationBlock title="Back in Rotation" state={rotation.back} days={60} blurb="Needs 60 days of history to spot a return." />
-          </section>
-        )}
 
         {/* ── Methodology ────────────────────────────────────────────────── */}
         {ready && stats.overview.totalListens > 0 && (
