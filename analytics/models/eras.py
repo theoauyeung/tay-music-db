@@ -1,24 +1,28 @@
 """
-Musical Era detection using PELT change-point detection.
+Musical eras: stretches of weeks in which the mix of artists stays alike.
 
-Reads weekly listening distributions from the listens table, runs PELT
-with Jensen-Shannon divergence as the cost signal, and writes detected
-era boundaries to musical_eras and era_detection_runs.
+Splits the weeks where that lowers the Jensen-Shannon divergence inside the
+stretches by more than chance would: the bar is set by splitting the same weeks
+in random order. How it works: docs/musical-eras-explained.md. Whether it works:
+validate_eras.py. Writes to era_detection_runs; apply_detection_run() promotes a
+run to musical_eras.
 """
 from __future__ import annotations
 
 import datetime
-import json
 import uuid
 
 import numpy as np
 import pandas as pd
-import ruptures as rpt
-from scipy.spatial.distance import jensenshannon
 
 from lib.db import get_client
-from lib.config import DEFAULT_TIMEZONE, archive_timezone, get_int, get_float
+from lib.config import DEFAULT_TIMEZONE, archive_timezone
 from lib.attribution import load_credits
+
+MIN_WEEKS = 4        # no era is shorter
+TOP_ARTISTS = 300    # the rest count together
+SHUFFLES = 60
+CHANCE = 0.95        # a boundary must beat this share of shuffled histories
 
 
 def load_artist_credits(timezone: str = DEFAULT_TIMEZONE) -> pd.DataFrame:
@@ -33,61 +37,82 @@ def load_artist_credits(timezone: str = DEFAULT_TIMEZONE) -> pd.DataFrame:
     return df
 
 
-def build_weekly_distributions(listens_df: pd.DataFrame, top_n_artists: int = 50,
-                               timezone: str = DEFAULT_TIMEZONE) -> tuple[pd.DataFrame, list[str]]:
-    """
-    Convert raw listens to a weekly artist probability distribution matrix.
-
-    Returns:
-        distributions: DataFrame indexed by week start date, columns = artist IDs
-        artist_ids: ordered list of artist column names
-    """
-    listens_df = listens_df.copy()
-    if "weight" not in listens_df.columns:
-        listens_df["weight"] = 1.0
-    # Monday-start weeks in the archive timezone, the same weeks as the weekly pages
-    local = pd.to_datetime(listens_df["listened_at"], utc=True).dt.tz_convert(timezone).dt.tz_localize(None)
-    listens_df["week"] = local.dt.to_period("W-SUN").apply(lambda r: r.start_time.date())
-
-    # Identify top N artists by weighted listens (limits dimensionality)
-    top_artists = (
-        listens_df.groupby("artist_key")["weight"]
-        .sum()
-        .sort_values(ascending=False)
-        .head(top_n_artists)
-        .index.tolist()
-    )
-
-    pivot = (
-        listens_df[listens_df["artist_key"].isin(top_artists)]
-        .groupby(["week", "artist_key"])["weight"]
-        .sum()
-        .unstack(fill_value=0)
-        .reindex(columns=top_artists, fill_value=0)
-    )
-
-    # Laplace smoothing: add small constant to prevent zero-probability issues with JSD
-    alpha = 0.1
-    distributions = pivot.add(alpha)
-    distributions = distributions.div(distributions.sum(axis=1), axis=0)  # row-normalize to probabilities
-
-    return distributions, top_artists
+def weekly_counts(df: pd.DataFrame, timezone: str = DEFAULT_TIMEZONE) -> pd.DataFrame:
+    """Weighted plays per week and artist. Monday-start weeks in the archive timezone, the same as the weekly pages."""
+    local = pd.to_datetime(df["listened_at"], utc=True).dt.tz_convert(timezone).dt.tz_localize(None)
+    week = local.dt.to_period("W-SUN").apply(lambda r: r.start_time.date())
+    counts = df.groupby([week.rename("week"), "artist_key"])["weight"].sum().unstack(fill_value=0)
+    return counts.loc[_first_steady_week(list(counts.index)):]
 
 
-def run_pelt(distributions: pd.DataFrame, penalty: float, min_segment: int) -> list[int]:
-    """
-    Run PELT change-point detection on the distribution matrix.
-    Returns list of breakpoint indices (positions in distributions.index).
-    """
-    signal = distributions.values.astype(np.float64)
+def _first_steady_week(weeks: list[datetime.date]) -> datetime.date:
+    """Where listening becomes regular: 3 of 4 weeks in a row. A stray play years earlier starts no era."""
+    for w in weeks:
+        if sum(0 <= (x - w).days < 28 for x in weeks) >= 3:
+            return w
+    return weeks[0]
 
-    # Use RBF cost (radial basis function) as a good general-purpose approximation;
-    # exact JSD cost requires a custom model — see notebooks for experimentation
-    algo = rpt.Pelt(model="rbf", min_size=min_segment, jump=1).fit(signal)
-    breakpoints = algo.predict(pen=penalty)
 
-    # ruptures returns [bp1, bp2, ..., n] — drop the last element (always n)
-    return breakpoints[:-1]
+def _xlogx(x: np.ndarray) -> np.ndarray:
+    return np.where(x > 0, x * np.log2(np.maximum(x, 1e-300)), 0.0)
+
+
+def _pooled(rows: np.ndarray) -> np.ndarray:
+    return _xlogx(rows).sum(axis=1) - _xlogx(rows.sum(axis=1))
+
+
+def segment_costs(counts: np.ndarray) -> np.ndarray:
+    """cost[i, j]: how far the weeks i..j-1 are from their common mix (Jensen-Shannon, each week weighted by its plays), in bits."""
+    n = len(counts)
+    own = np.concatenate([[0], np.cumsum(_pooled(counts))])
+    cum = np.vstack([np.zeros(counts.shape[1]), np.cumsum(counts, axis=0)])
+    cost = np.full((n + 1, n + 1), np.inf)
+    for i in range(n):
+        cost[i, i + 1:] = (own[i + 1:] - own[i]) - _pooled(cum[i + 1:] - cum[i])
+    return cost
+
+
+def best_split(cost: np.ndarray, penalty: float, min_weeks: int = MIN_WEEKS) -> list[int]:
+    """The exact cheapest segmentation ; a few hundred weeks are few enough to try them all."""
+    n = len(cost) - 1
+    best, back = np.full(n + 1, np.inf), np.zeros(n + 1, dtype=int)
+    best[0] = -penalty
+    for j in range(min_weeks, n + 1):
+        options = best[:j - min_weeks + 1] + cost[:j - min_weeks + 1, j] + penalty
+        back[j] = int(np.argmin(options))
+        best[j] = options[back[j]]
+    out, j = [], n
+    while back[j] > 0:
+        out.append(int(back[j]))
+        j = back[j]
+    return out[::-1]
+
+
+def soften(counts: pd.DataFrame, top: int = TOP_ARTISTS) -> np.ndarray:
+    """Square roots, so one album on repeat does not outweigh a changed week. Rare artists count together."""
+    order = counts.sum().sort_values(ascending=False).index
+    rest = counts[order[top:]].sum(axis=1).to_numpy(dtype=float)[:, None]
+    return np.sqrt(np.hstack([counts[order[:top]].to_numpy(dtype=float), rest]))
+
+
+def calibrated_penalty(x: np.ndarray, seed: int = 0, shuffles: int = SHUFFLES) -> float:
+    """What the best single split gains on shuffled weeks: chance alone should rarely pay for a boundary."""
+    rng = np.random.default_rng(seed)
+    gains = []
+    for _ in range(shuffles):
+        cum = np.cumsum(x[rng.permutation(len(x))], axis=0)
+        k = slice(MIN_WEEKS - 1, len(x) - MIN_WEEKS)
+        # Weeks' own terms cancel out: only the pooled mixes before and after the split matter
+        gains.append(float((_pooled(cum[k]) + _pooled(cum[-1] - cum[k]) - _pooled(cum[-1:])).max()))
+    return float(np.quantile(gains, CHANCE))
+
+
+def find_boundaries(counts: pd.DataFrame) -> list[int]:
+    """Positions of the first week of each new era."""
+    if len(counts) < 2 * MIN_WEEKS:
+        return []
+    x = soften(counts)
+    return best_split(segment_costs(x), calibrated_penalty(x))
 
 
 def compute_era_stats(listens_df: pd.DataFrame, start_date: datetime.date, end_date: datetime.date | None, db) -> dict:
@@ -129,51 +154,21 @@ def compute_era_stats(listens_df: pd.DataFrame, start_date: datetime.date, end_d
 
 
 def run() -> dict:
-    """Main entry point. Runs PELT and writes results to the database."""
-    db = get_client()
-
-    # Config
-    penalty = get_float("era_detection.js_divergence_threshold", 0.1)
-    window_days = get_int("era_detection.window_days", 30)
-    min_segment_days = get_int("era_detection.min_segment_days", 14)
-    min_weeks = max(1, min_segment_days // 7)
-
-    # Weighted artist credits for every listen
+    """Detect eras over the whole archive and log the run. Shows nothing on the site until it is applied."""
     timezone = archive_timezone()
     df = load_artist_credits(timezone)
-    if df.empty or df["listen_id"].nunique() < min_segment_days:
-        print("Insufficient data for era detection.")
-        return {"status": "insufficient_data", "eras": 0}
-
-    input_start = df["date"].min()
-    input_end = df["date"].max()
-
-    distributions, artist_ids = build_weekly_distributions(df, timezone=timezone)
-
-    if len(distributions) < (2 * min_weeks):
-        print(f"Too few weeks ({len(distributions)}) for era detection.")
+    counts = weekly_counts(df, timezone) if not df.empty else pd.DataFrame()
+    if len(counts) < 2 * MIN_WEEKS:
+        print(f"Too few weeks ({len(counts)}) for era detection.")
         return {"status": "insufficient_weeks", "eras": 0}
 
-    # Run PELT
-    breakpoint_indices = run_pelt(distributions, penalty=penalty, min_segment=min_weeks)
-    week_dates = distributions.index.tolist()
-    boundary_dates = [week_dates[i] for i in breakpoint_indices]
-
-    # Log the detection run
+    boundary_dates = [counts.index[i] for i in find_boundaries(counts)]
     run_id = str(uuid.uuid4())
-    run_params = {
-        "penalty": penalty,
-        "window_days": window_days,
-        "min_segment_days": min_segment_days,
-        "min_weeks": min_weeks,
-        "top_n_artists": 50,
-    }
-
-    db.table("era_detection_runs").insert({
+    get_client().table("era_detection_runs").insert({
         "id": run_id,
-        "algorithm": "PELT",
-        "parameters": run_params,
-        "input_data_range": f"[{input_start},{input_end}]",
+        "algorithm": "JSD segmentation",
+        "parameters": {"min_weeks": MIN_WEEKS, "top_n_artists": TOP_ARTISTS, "shuffles": SHUFFLES, "chance": CHANCE},
+        "input_data_range": f"[{counts.index[0]},{df['date'].max()}]",
         "boundaries_detected": [str(d) for d in boundary_dates],
         "era_count": len(boundary_dates) + 1,
         "was_applied": False,
@@ -208,10 +203,12 @@ def apply_detection_run(run_id: str) -> int:
     boundaries = [datetime.date.fromisoformat(d) for d in (run["boundaries_detected"] or [])]
 
     # Fetch all listens for stats
-    df = load_artist_credits(archive_timezone())
+    timezone = archive_timezone()
+    df = load_artist_credits(timezone)
+    first = weekly_counts(df, timezone).index[0]
 
     # Build era date ranges
-    all_dates = sorted([df["date"].min()] + boundaries + [None])  # None = ongoing
+    all_dates = [first, *sorted(boundaries), None]  # None = ongoing
     eras_to_create = []
 
     for i in range(len(all_dates) - 1):

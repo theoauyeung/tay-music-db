@@ -7,7 +7,7 @@ A personal music analytics system built on ListenBrainz listening history (conne
 - **Continuous ingestion** — nightly sync from ListenBrainz API; one-time bulk import of Spotify Extended Streaming History
 - **Metadata enrichment** — artist photos (Wikimedia Commons via Wikidata), album artwork (Cover Art Archive), track durations (MusicBrainz) — all async, non-blocking
 - **Rotation detection** — classifies tracks/artists/albums as *New in Rotation* (recently discovered) or *Back in Rotation* (returning after a gap)
-- **Era detection** — PELT change-point detection on weekly artist distributions identifies distinct listening eras over time
+- **Era detection** — finds the weeks where the mix of artists changed more than chance would explain (computed; no page shows eras yet)
 - **Calendar stats** — yearly / monthly / weekly breakdowns with period navigation, timezone-aware boundaries
 - **The Observatory** — four planned statistical studies (obsessions, artist networks, year-end forecast, listening states). The page and schemas exist; the models wait for enough history. See `docs/observatory-roadmap.md`
 - **Monthly Issue** — a versioned snapshot of each month's listening: top artists/tracks/albums, rotation highlights, personal records
@@ -19,7 +19,7 @@ A personal music analytics system built on ListenBrainz listening history (conne
 | Frontend + API | Next.js 15, TypeScript, Vercel |
 | Database | Supabase (PostgreSQL) |
 | Data sources | ListenBrainz API, MusicBrainz, Cover Art Archive, Wikimedia Commons |
-| Analytics models | Python — ruptures (PELT), scipy, pandas |
+| Analytics models | Python — numpy, pandas |
 | Scheduling | Vercel Cron (nightly ingest) + GitHub Actions (daily rotation, weekly eras) |
 
 ---
@@ -96,18 +96,19 @@ Runs daily via GitHub Actions. For each entity type (track / artist / album):
 
 Both read the plays themselves, imported Spotify history included. The features appear after 45 and 60 days of tracking, or at once with 3 months of Spotify history.
 
-All thresholds live in the `analytics_config` table, not hardcoded.
+Rotation thresholds live in the `analytics_config` table, not hardcoded.
 
 ### Era detection (`analytics/models/eras.py`)
 
 Runs weekly via GitHub Actions. Pipeline:
 
-1. Build a weekly listening distribution vector (top-N artists, Laplace-smoothed)
-2. Run PELT (Pruned Exact Linear Time) change-point detection on Jensen-Shannon divergence between consecutive weeks
-3. Store detected eras with dominant artists and diversity score
-4. User-authored era titles are preserved across regenerations
+1. Count weighted plays per artist and week
+2. Split the weeks where that lowers the Jensen-Shannon divergence within each stretch by more than it does for the same weeks in random order; no era is shorter than 4 weeks
+3. Log the run in `era_detection_runs`. Nothing is published until `apply_detection_run(run_id)` is called
 
-See `docs/pelt-and-jsd-explainer.md` for a detailed walkthrough of the algorithm.
+`validate_eras.py` checks the detector against pass marks on a Spotify export.
+
+See `docs/musical-eras-explained.md` for a detailed walkthrough of the algorithm.
 
 ---
 

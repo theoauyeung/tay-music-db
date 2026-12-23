@@ -41,7 +41,7 @@ jobs:
   eras:
     name: Era Detection
     runs-on: ubuntu-latest
-    # Run weekly on Mondays (not every day — PELT is relatively expensive and data changes slowly)
+    # Weekly on Mondays: eras change slowly
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.event.schedule == '23 10 * * 1')
     steps:
       - uses: actions/checkout@v4
