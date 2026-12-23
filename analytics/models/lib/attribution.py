@@ -307,7 +307,7 @@ def load_archive() -> tuple[list[dict], list[dict]]:
     """Every listen (skips left out), and every credited artist (no contributors) on it."""
     from lib.config import get, get_int
     from lib.db import fetch_all, get_client
-    from lib.listening_time import MIN_LISTEN_KEY, MIN_LISTEN_MS, find_skips
+    from lib.listening_time import MIN_LISTEN_KEY, MIN_LISTEN_MS, estimate_ms
 
     db = get_client()
     listens = fetch_all(lambda: db.table("listens").select(LISTEN_COLUMNS).order("listened_at").order("id"))
@@ -317,7 +317,8 @@ def load_archive() -> tuple[list[dict], list[dict]]:
     # Spotify history rows have no track-level credits to learn from (as in attribution-data.ts).
     catalogue = Catalogue([l for l in listens if l["source"] != "spotify_history"], recordings)
     tracks = fetch_all(lambda: db.table("tracks").select("recording_mbid,duration_ms").order("recording_mbid"))
-    skipped = find_skips(listens, {t["recording_mbid"]: t["duration_ms"] for t in tracks}, get_int(MIN_LISTEN_KEY, MIN_LISTEN_MS))
-    listens = [l for l in listens if l["id"] not in skipped]
+    ms = estimate_ms(listens, {t["recording_mbid"]: t["duration_ms"] for t in tracks})
+    minimum = get_int(MIN_LISTEN_KEY, MIN_LISTEN_MS)
+    listens = [{**l, "ms": ms[l["id"]]} for l in listens if ms[l["id"]] >= minimum]
     rows = attribute_listens(listens, catalogue, parse_config(get(CONFIG_KEY)))
     return listens, [r for r in rows if r["role"] != "contributor"]
