@@ -22,8 +22,10 @@ estimate in `analytics/site/listening-time.ts`.
    it is, also for plays ListenBrainz had already logged.
 4. **Doubles count once.** Many plays arrive through both connections. A Last.fm
    start and a Spotify end of the same song that fit one playback are paired one to
-   one, so a replay stays a play of its own. The second copy is left out of every
-   figure; nothing is deleted.
+   one, so a replay stays a play of its own. A song paused halfway and finished
+   later is one play too: its start and its end are paired up to 3 hours apart, if
+   nothing else happened in between. The second copy is left out of every figure;
+   nothing is deleted.
 5. **No other adjustment.** Pauses are not detected (a paused-then-finished play
    counts at most its track length). The first play after a break is never cut,
    because there is no recent play to measure it against: a track skipped as the
@@ -50,6 +52,18 @@ measured. Reading a Last.fm start as an end was the larger error: it cut
 real plays short or dropped them as skips. A few plays reported by Last.fm or
 ListenBrainz are missing from the export; they are kept, as they fall where Spotify
 shows nothing else playing.
+
+On 23 December 2026 three years of history were replayed as the two connections
+would have reported them. Spotify's connection sends the songs that finished and
+hardly any that were skipped partway; Last.fm sends most songs heard for half their
+length or 4 minutes. Songs paused and finished later counted twice, which put the
+total 4.6% too high. With starts and ends paired across a pause it is under 1%, and
+a single month is off by about 1.5% on average. A play stopped between 30 seconds and
+half its length reaches us through neither connection; an export adds it later.
+
+Wrapped's own total was compared too. Plays of 30 seconds or more, private sessions
+included, come within 10 minutes of the 2026 figure if counting stopped on 15
+November, and reach the 2025 figure on 10 November. Spotify does not publish the date.
 
 ## What counts as a play
 

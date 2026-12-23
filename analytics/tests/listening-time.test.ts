@@ -88,3 +88,11 @@ describe('unmeasured minutes', () => {
     expect(estimateListenDurations([L('a', '2026-12-01T00:04:00Z', 200_000)], {}, '2026-12-01T00:00:30Z').unmeasuredMs).toBe(0)
   })
 })
+
+describe('songs paused and finished later (shared with Python: fixtures/paused-cases.json)', async () => {
+  const { findSkips } = await import('@/analytics/site/listening-time')
+  const fx = (await import('./fixtures/paused-cases.json')).default
+  it.each(fx.cases.map(c => [c.name, c] as const))('%s', (_, c) => {
+    expect([...findSkips(c.listens, {}, 30_000)].sort()).toEqual(c.skipped)
+  })
+})

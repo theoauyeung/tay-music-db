@@ -27,6 +27,7 @@ def _instant(value) -> datetime.datetime:
 
 CLOCK_MS = 10_000          # the two connections' clocks may differ by this much
 EARLY_START_MS = 120_000   # Last.fm sometimes logs a start this much too early
+PAUSED_MS = 10_800_000     # a song paused halfway may end this much later than it would have
 
 
 def _via_lastfm(l: dict) -> bool:
@@ -58,6 +59,18 @@ def _find_doubles(spans: list[dict]) -> set[str]:
             continue
         paired |= ids
         doubles.add(b["l"]["id"] if a["kind"] == "measured" else a["l"]["id"])
+
+    # Paused halfway: the start is followed directly by the end of the same song
+    events = sorted((s for s in spans if s["l"]["id"] not in doubles),
+                    key=lambda s: (s["start"] if s["kind"] == "start" else s["end"], s["l"]["id"]))
+    for a, b in zip(events, events[1:]):
+        if a["kind"] != "start" or b["kind"] == "start" or _via_lastfm(b["l"]) or {a["l"]["id"], b["l"]["id"]} & paired:
+            continue
+        titles = [s["l"].get("track_name") for s in (a, b)]
+        if not all(titles) or song_title(titles[0]) != song_title(titles[1]) or b["start"] - a["start"] > PAUSED_MS:
+            continue
+        paired |= {a["l"]["id"], b["l"]["id"]}
+        doubles.add(a["l"]["id"])
     return doubles
 
 

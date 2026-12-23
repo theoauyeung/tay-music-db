@@ -1,0 +1,148 @@
+{
+ "description": "Songs paused halfway: Last.fm logs the start, Spotify the end. Run by listening-time.test.ts and test_listening_time.py. Invented plays.",
+ "cases": [
+  {
+   "name": "paused for 10 minutes: one play",
+   "listens": [
+    {
+     "id": "start",
+     "listened_at": "2026-12-15T10:00:00+00:00",
+     "duration_ms": 240000,
+     "recording_mbid": null,
+     "track_name": "Song A",
+     "client": "ListenBrainz lastfm importer v2"
+    },
+    {
+     "id": "end",
+     "listened_at": "2026-12-15T10:14:00+00:00",
+     "duration_ms": 240000,
+     "recording_mbid": null,
+     "track_name": "Song A",
+     "client": "listenbrainz"
+    }
+   ],
+   "skipped": [
+    "start"
+   ]
+  },
+  {
+   "name": "another song in between: two plays",
+   "listens": [
+    {
+     "id": "start",
+     "listened_at": "2026-12-15T10:00:00+00:00",
+     "duration_ms": 240000,
+     "recording_mbid": null,
+     "track_name": "Song A",
+     "client": "ListenBrainz lastfm importer v2"
+    },
+    {
+     "id": "other",
+     "listened_at": "2026-12-15T10:08:00+00:00",
+     "duration_ms": 240000,
+     "recording_mbid": null,
+     "track_name": "Song B",
+     "client": "listenbrainz"
+    },
+    {
+     "id": "end",
+     "listened_at": "2026-12-15T10:14:00+00:00",
+     "duration_ms": 240000,
+     "recording_mbid": null,
+     "track_name": "Song A",
+     "client": "listenbrainz"
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "name": "finished more than 3 hours later: two plays",
+   "listens": [
+    {
+     "id": "start",
+     "listened_at": "2026-12-15T10:00:00+00:00",
+     "duration_ms": 240000,
+     "recording_mbid": null,
+     "track_name": "Song A",
+     "client": "ListenBrainz lastfm importer v2"
+    },
+    {
+     "id": "end",
+     "listened_at": "2026-12-15T13:10:00+00:00",
+     "duration_ms": 240000,
+     "recording_mbid": null,
+     "track_name": "Song A",
+     "client": "listenbrainz"
+    }
+   ],
+   "skipped": []
+  },
+  {
+   "name": "heard twice in a row, paused the second time: two plays",
+   "listens": [
+    {
+     "id": "s1",
+     "listened_at": "2026-12-15T10:00:00+00:00",
+     "duration_ms": 240000,
+     "recording_mbid": null,
+     "track_name": "Song A",
+     "client": "ListenBrainz lastfm importer v2"
+    },
+    {
+     "id": "e1",
+     "listened_at": "2026-12-15T10:04:00+00:00",
+     "duration_ms": 240000,
+     "recording_mbid": null,
+     "track_name": "Song A",
+     "client": "listenbrainz"
+    },
+    {
+     "id": "s2",
+     "listened_at": "2026-12-15T10:04:00+00:00",
+     "duration_ms": 240000,
+     "recording_mbid": null,
+     "track_name": "Song A",
+     "client": "ListenBrainz lastfm importer v2"
+    },
+    {
+     "id": "e2",
+     "listened_at": "2026-12-15T10:30:00+00:00",
+     "duration_ms": 240000,
+     "recording_mbid": null,
+     "track_name": "Song A",
+     "client": "listenbrainz"
+    }
+   ],
+   "skipped": [
+    "s1",
+    "s2"
+   ]
+  },
+  {
+   "name": "paused, and the end measured by an export",
+   "listens": [
+    {
+     "id": "start",
+     "listened_at": "2026-12-15T10:00:00+00:00",
+     "duration_ms": 240000,
+     "recording_mbid": null,
+     "track_name": "Song A",
+     "client": "ListenBrainz lastfm importer v2"
+    },
+    {
+     "id": "end",
+     "listened_at": "2026-12-15T10:14:00+00:00",
+     "duration_ms": 240000,
+     "recording_mbid": null,
+     "track_name": "Song A",
+     "client": "listenbrainz",
+     "measured_ts": "2026-12-15T10:14:00Z",
+     "measured_ms": 239000
+    }
+   ],
+   "skipped": [
+    "start"
+   ]
+  }
+ ]
+}

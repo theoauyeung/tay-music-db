@@ -30,3 +30,11 @@ CASES = json.load(open(os.path.join(os.path.dirname(__file__), "fixtures", "conn
 def test_time_by_connection(case):
     for rows in (case["listens"], case["listens"][::-1]):
         assert estimate_ms(rows, {}) == case["ms"]
+
+
+PAUSED = json.load(open(os.path.join(os.path.dirname(__file__), "fixtures", "paused-cases.json")))
+
+
+def test_a_song_paused_and_finished_later_counts_once():
+    for case in PAUSED["cases"]:
+        assert sorted(find_skips(case["listens"], {}, 30_000)) == case["skipped"], case["name"]

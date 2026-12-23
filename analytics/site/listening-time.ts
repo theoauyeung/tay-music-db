@@ -69,6 +69,13 @@ export interface DurationEstimate {
 const CLOCK_MS = 10_000
 /** Last.fm sometimes logs a start this much too early (see data/spotify/history.ts). */
 const EARLY_START_MS = 120_000
+/**
+ * A song paused halfway is logged at its start and, much later, at its end. Both
+ * are one play if nothing else happened in between, up to this long. Three years
+ * of history, replayed as the two connections would report it, came out 4.6% above
+ * Spotify without this and under 1% with it (2026-12-23).
+ */
+const PAUSED_MS = 3 * 60 * 60_000
 
 const viaLastfm = (l: DurationListen) => /lastfm/i.test(l.client ?? '')
 const measuredMs = (l: DurationListen) => (l.measured_ts && l.measured_ms != null ? Number(l.measured_ms) : null)
@@ -104,6 +111,18 @@ function findDoubles(spans: Span[]): Set<string> {
     paired.add(a.l.id).add(b.l.id)
     doubles.add(a.kind === 'measured' ? b.l.id : a.l.id)
   }
+
+  // Paused halfway: the start is followed directly by the end of the same song
+  const moment = (s: Span) => (s.kind === 'start' ? s.start : s.end)
+  const events = spans.filter(s => !doubles.has(s.l.id)).sort((x, y) => moment(x) - moment(y) || (x.l.id < y.l.id ? -1 : 1))
+  events.slice(1).forEach((b, i) => {
+    const a = events[i]
+    if (a.kind !== 'start' || b.kind === 'start' || viaLastfm(b.l) || paired.has(a.l.id) || paired.has(b.l.id)) return
+    if (!a.l.track_name || !b.l.track_name || songTitle(a.l.track_name) !== songTitle(b.l.track_name)) return
+    if (b.start - a.start > PAUSED_MS) return
+    paired.add(a.l.id).add(b.l.id)
+    doubles.add(a.l.id)
+  })
   return doubles
 }
 
