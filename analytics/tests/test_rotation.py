@@ -8,7 +8,8 @@ from lib.identity import song_title
 from rotation import classify, entries, plays_by_type
 
 T = {"lookback_days": 30, "new_min_listens": 5, "new_min_days": 3,
-     "back_min_inactivity": 30, "back_min_listens": 3, "back_min_days": 2}
+     "back_min_inactivity": 30, "back_min_listens": 3, "back_min_days": 2,
+     "week_min_listens": 3, "week_min_days": 2}
 TODAY = datetime.date(2027, 3, 1)
 
 
@@ -160,6 +161,15 @@ class TestEntries:
     def test_entries_before_the_first_day_are_left_out(self):
         assert self.found([40, 39, 38, 37, 36], since=30) == []
 
+    def test_the_weekly_bar_counts_only_the_week_it_started_in(self):
+        # TODAY is a Monday: 7 days ago too, 8 days ago the Sunday before
+        [e] = self.found([7, 6, 5])
+        assert (e["entered"], e["entered_week"]) == (None, "2027-02-24")
+        assert self.found([8, 7, 6]) == []
+        [e] = self.found([8, 7, 6, 5, 4])
+        assert (e["entered"], e["entered_week"]) == ("2027-02-25", None)
+        assert self.found([7, 7, 7]) == []
+
     def test_agrees_with_classify_replayed_every_day(self):
         import random
         rng = random.Random(4)
@@ -173,4 +183,4 @@ class TestEntries:
                     for s in sum(classify("track", past, day, self.RULE, "UTC"), []):
                         start = s["resurgence_date"] or past[0]["listened_at"][:10]
                         seen.setdefault((s["rotation_type"], start), day.isoformat())
-            assert {(e["kind"], e["started"]): e["entered"] for e in self.found(ages)} == seen
+            assert {(e["kind"], e["started"]): e["entered"] for e in self.found(ages) if e["entered"]} == seen

@@ -136,10 +136,12 @@ on the admin page to set by hand.
   at least 90 days (30 until 22 December 2026: replayed over three years, that
   listed 26 songs on a typical day). `analytics/models/validate_rotation.py` holds the
   checks and their pass marks. A return needs 4 plays on 2 days (3 until 22 December 2026).
-- **Rotation lists.** The weekly and monthly pages list a song in the period in which it
-  first met the rule, so each entry appears in one week and a finished week keeps its
-  list. Its plays count from the first one, or the first after the break, up to the end
-  of the period; they can include imported plays from before 14 December 2026.
+- **Rotation lists.** The weekly and monthly pages list a song only if all of it happened
+  in that week or month: its first play, or its return, and enough plays to meet the rule.
+  The monthly page asks for 5 plays on 3 days (4 on 2 for a return); a week is too short for
+  that, so the weekly page asks for 3 plays on 2 days.
+  A song found on Saturday and played on into the next week is on the month's list, not on
+  either week's. A finished week keeps its list.
 - **Obsessions** (`analytics/models/observatory/obsession_analysis.py`) are weeks in
   which a song reached at least 8 plays, or an artist 25, and four times its own
   weekly average; one ends after four weeks under 15% of its peak. At most five plays

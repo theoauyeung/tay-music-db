@@ -103,7 +103,9 @@ def entries(entity_type: EntityType, plays: list[dict], today: datetime.date, t:
     """The day each song or artist first met the rule classify() applies, for days from `since` on.
 
     A snapshot says what is in rotation on one day. This says when it entered, so a
-    finished week keeps its list. `days`: actual plays per day since the start.
+    finished week keeps its list. `entered_week`: the day it met the lower bar for the
+    weekly page, with plays from the calendar week it started in; either date can be None.
+    `days`: actual plays per day since the start.
     """
     tz = ZoneInfo(timezone)
     by_key: dict[str, dict[datetime.date, list[dict]]] = {}
@@ -117,21 +119,29 @@ def entries(entity_type: EntityType, plays: list[dict], today: datetime.date, t:
             gap = (start - days[i - 1]).days if i else None
             if gap is not None and gap < t["back_min_inactivity"]:
                 continue
-            kind, score = "back" if i else "new", 0.0
+            kind = "back" if i else "new"
             window = [d for d in days[i:] if (d - start).days <= t["lookback_days"]]
-            for n, day in enumerate(window, 1):
-                score += sum(p["credit"] for p in by_day[day])
-                if round(score, 6) >= t[f"{kind}_min_listens"] and n >= t[f"{kind}_min_days"]:
-                    if day >= since:
-                        names = max(by_day[days[-1]], key=lambda p: str(p["listened_at"]))["names"]
-                        found.append({
-                            "kind": kind, "entity_type": entity_type, "entity_id": key,
-                            "name": names.get("track_name") or names["artist_name"], "artist_name": names["artist_name"],
-                            "entered": day.isoformat(), "started": start.isoformat(), "away_days": gap,
-                            "days": {d.isoformat(): len(by_day[d]) for d in window},
-                        })
-                    break
-    return sorted(found, key=lambda e: (e["entered"], e["entity_type"], e["entity_id"]))
+
+            def met(among: list[datetime.date], min_listens: int, min_days: int) -> str | None:
+                score = 0.0
+                for n, day in enumerate(among, 1):
+                    score += sum(p["credit"] for p in by_day[day])
+                    if round(score, 6) >= min_listens and n >= min_days:
+                        return day.isoformat() if day >= since else None
+                return None
+
+            sunday = start + datetime.timedelta(days=6 - start.weekday())
+            entered = met(window, t[f"{kind}_min_listens"], t[f"{kind}_min_days"])
+            entered_week = met([d for d in window if d <= sunday], t["week_min_listens"], t["week_min_days"])
+            if entered or entered_week:
+                names = max(by_day[days[-1]], key=lambda p: str(p["listened_at"]))["names"]
+                found.append({
+                    "kind": kind, "entity_type": entity_type, "entity_id": key,
+                    "name": names.get("track_name") or names["artist_name"], "artist_name": names["artist_name"],
+                    "entered": entered, "entered_week": entered_week, "started": start.isoformat(), "away_days": gap,
+                    "days": {d.isoformat(): len(by_day[d]) for d in window},
+                })
+    return sorted(found, key=lambda e: (e["entered"] or e["entered_week"], e["entity_type"], e["entity_id"]))
 
 
 def plays_by_type(listens: list[dict], credits: list[dict]) -> dict[str, list[dict]]:
@@ -157,6 +167,9 @@ def thresholds(entity_type: EntityType) -> dict:
         "back_min_inactivity": get_int("back_in_rotation.min_inactivity_days", 90),
         "back_min_listens": get_int("back_in_rotation.min_resurgence_listens", 4),
         "back_min_days": get_int("back_in_rotation.min_resurgence_days", 2),
+        # The weekly page: a week is too short for the bars above (checked over three years, 2026-12-23)
+        "week_min_listens": get_int("rotation.week.min_listens", 3),
+        "week_min_days": get_int("rotation.week.min_days", 2),
     }
 
 

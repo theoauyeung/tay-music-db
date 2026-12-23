@@ -72,9 +72,9 @@ export function Rotation({ stats, unit }: { stats: StatsResponse; unit: 'week' |
   useEffect(() => {
     let current = true
     setData(null)
-    fetch(`/api/rotation?from=${from}&to=${to}`).then(r => (r.ok ? r.json() : 'failed')).catch(() => 'failed').then(d => { if (current) setData(d) })
+    fetch(`/api/rotation?from=${from}&to=${to}&unit=${unit}`).then(r => (r.ok ? r.json() : 'failed')).catch(() => 'failed').then(d => { if (current) setData(d) })
     return () => { current = false }
-  }, [from, to])
+  }, [from, to, unit])
 
   const artists = (kind: keyof RotationLists) => {
     const names = data && data !== 'failed' ? data.artists[kind].map(a => (kind === 'back' ? `${a.name} (${away(a.awayDays!)})` : a.name)) : []
