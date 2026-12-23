@@ -65,7 +65,7 @@ export function titles(chapters: Untitled[]): Array<{ title: string; basis: stri
     }
     const past = chapters.map((_, j) => j).filter(j => j < i && usable[j])
     for (const [sub, share] of mixes[i].subs) {
-      if (SUBS[sub]) consider(SUBS[sub], share, mean(j => mixes[j].subs.get(sub) ?? 0), past.map(j => mixes[j].subs.get(sub) ?? 0), 0.04, 1.5, 2, false)
+      if (SUBS[sub]) consider(SUBS[sub], share, mean(j => mixes[j].subs.get(sub) ?? 0), past.map(j => mixes[j].subs.get(sub) ?? 0), 0.05, 1.5, 2, false)
     }
     for (const [family, share] of mixes[i].families) {
       consider(SHORT[family], share, mean(j => mixes[j].families.get(family) ?? 0), past.map(j => mixes[j].families.get(family) ?? 0), 0.15, 1.3, 1, true)
