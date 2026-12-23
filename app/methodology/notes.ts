@@ -94,7 +94,7 @@ export const NOTES: Note[] = [
         where: [['N', 'effective number of artists']],
       },
     ],
-    validation: 'The first of every month is used as a dividing line, and the days before it are compared with the days after. Windows of 60, 90 and 120 days should find the same shifts, which shows that they do not depend on using quarters. A shift should also be larger than when the same 26 weeks are dealt out to the two sides at random. That is a low bar, because taste naturally carries over from one week to the next.',
+    validation: 'The mix of genres in every quarter is drawn as a map with principal component analysis, which finds the two directions that show the most difference. It works on square roots of the shares, so that small genres count too. A second test asks if the shifts are real. The first of every month is used as a dividing line, and the days before it are compared with the days after. Windows of 60, 90 and 120 days should find the same shifts, which shows that they do not depend on using quarters. A shift should also be larger than when the same 26 weeks are dealt out to the two sides at random. That is a low bar, because taste naturally carries over from one week to the next.',
     limitations: 'Quarters have fixed edges, so a change in the middle of one is blurred across it. The score says how much changed, not why, and quiet quarters give noisier scores. A separate detector looks for change points in the weekly mix, but it does not feed this page.',
   },
   {
