@@ -33,7 +33,8 @@ export function ResearchNote({ note: n, number, results }: { note: Note; number:
         ))}
       </Row>
       <Row title="Validation framework"><p>{n.validation}</p></Row>
-      <Row title="Results"><Results results={results} /></Row>
+      {/* Data & Measurement prepares the record and is not a model, so it has none */}
+      {n.id !== 'data' && <Row title="Results"><Results results={results} /></Row>}
       <Row title="Limitations"><p>{n.limitations}</p></Row>
       <p className={s.back}><Link href={n.feature.href}>See {n.feature.name}</Link></p>
     </section>

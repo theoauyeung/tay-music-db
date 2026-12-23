@@ -1,19 +1,21 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { loadEvaluations } from '@/analytics/site/observatory/evaluations'
 import { Masthead } from '@/app/components/Masthead'
 import { ResearchNote } from './ResearchNote'
 import { NOTES, STATUS } from './notes'
-import { RESULTS } from './results'
+import { buildResults } from './results'
 import s from './methodology.module.css'
 
 export const metadata: Metadata = {
   title: 'Methodology · Tay Music DB',
   description: 'The statistical methods and computational models behind Tay Music DB.',
 }
-// Nothing here comes from the database. The hourly refresh is for the masthead, as on the homepage.
+// The results come from a ready-made file that is made again every week
 export const revalidate = 3600
 
-export default function MethodologyPage() {
+export default async function MethodologyPage() {
+  const results = buildResults(await loadEvaluations())
   return (
     <div className="ed-wrap">
       <Masthead current="methodology" issue="RESEARCH & METHODOLOGY" />
@@ -30,7 +32,7 @@ export default function MethodologyPage() {
             </ol>
           </nav>
         </section>
-        {NOTES.map((n, i) => <ResearchNote key={n.id} note={n} number={i + 1} results={RESULTS[n.id]} />)}
+        {NOTES.map((n, i) => <ResearchNote key={n.id} note={n} number={i + 1} results={results[n.id]} />)}
       </main>
       <footer className={s.foot}><Link href="/">Tay Music DB</Link></footer>
     </div>

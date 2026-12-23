@@ -6,7 +6,7 @@ import s from './research.module.css'
 
 export interface Axis { domain: [number, number]; ticks: number[]; label: string; format?: (v: number) => string }
 export interface Scales { x: (v: number) => number; y: (v: number) => number; width: number; height: number }
-export interface LegendItem { name: string; color: string; mark?: 'line' | 'dashed' | 'band' | 'dot' }
+export interface LegendItem { name: string; color: string; mark?: 'line' | 'dashed' | 'dotted' | 'band' | 'dot' }
 
 const LEFT = 44, RIGHT = 12, TOP = 10, BOTTOM = 26
 
@@ -15,7 +15,9 @@ const LEFT = 44, RIGHT = 12, TOP = 10, BOTTOM = 26
  * site's theme. It redraws at the width it gets, so text stays readable on a phone.
  * The chart itself is `children`, drawn with the scales it is given.
  */
-export function Plot({ title, summary, x, y, legend = [], height = THEME.height, children }: {
+export function Plot({ kicker, title, summary, x, y, legend = [], height = THEME.height, children }: {
+  /** Number and kind of figure, above the title. */
+  kicker?: string
   title: string
   /** What the chart shows, in words, for anyone who cannot see it. */
   summary: string
@@ -35,10 +37,13 @@ export function Plot({ title, summary, x, y, legend = [], height = THEME.height,
   const px = scale(x.domain, LEFT, width - RIGHT), py = scale(y.domain, height - BOTTOM, TOP)
   // On a narrow screen every second label is left out
   const every = x.ticks.length > 1 && (width - LEFT - RIGHT) / x.ticks.length < 48 ? 2 : 1
+  const name = x.format ?? String
+  // About half a label's width, so that the last one is not cut off at the edge
+  const half = (v: number) => name(v).length * THEME.size.tick * 0.28
   const text = { fontSize: THEME.size.tick, fill: MUTED }
   return (
     <figure className={s.figure}>
-      <figcaption>{title}</figcaption>
+      <figcaption>{kicker && <small>{kicker.toUpperCase()}</small>}{title}</figcaption>
       {legend.length > 1 && <ul className={s.legend}>{legend.map(l => <li key={l.name}><Key item={l} />{l.name}</li>)}</ul>}
       <p className={s.axisLabel}>{y.label}</p>
       <div ref={box} className={s.plot}>
@@ -51,7 +56,7 @@ export function Plot({ title, summary, x, y, legend = [], height = THEME.height,
           ))}
           {children({ x: px, y: py, width, height })}
           <line x1={LEFT} x2={width - RIGHT} y1={height - BOTTOM} y2={height - BOTTOM} stroke={THEME.ink} strokeWidth={THEME.line.axis} />
-          {x.ticks.map((v, i) => i % every === 0 && <text key={v} x={px(v)} y={height - 8} textAnchor="middle" {...text}>{(x.format ?? String)(v)}</text>)}
+          {x.ticks.map((v, i) => i % every === 0 && <text key={v} x={Math.min(px(v), width - half(v))} y={height - 8} textAnchor="middle" {...text}>{name(v)}</text>)}
         </svg>
       </div>
       <p className={s.axisLabel} style={{ textAlign: 'right' }}>{x.label}</p>
@@ -64,7 +69,7 @@ function Key({ item: { color, mark = 'line' } }: { item: LegendItem }) {
     <svg width={20} height={10} aria-hidden>
       {mark === 'band' ? <rect width={20} height={10} fill={color} opacity={THEME.bandOpacity} />
         : mark === 'dot' ? <circle cx={10} cy={5} r={THEME.marker / 2} fill={color} />
-          : <line x1={0} x2={20} y1={5} y2={5} stroke={color} strokeWidth={THEME.line.data} strokeDasharray={mark === 'dashed' ? '5 4' : undefined} />}
+          : <line x1={0} x2={20} y1={5} y2={5} stroke={color} strokeWidth={THEME.line.data} strokeDasharray={mark === 'dashed' ? '5 4' : mark === 'dotted' ? '2 4' : undefined} />}
     </svg>
   )
 }

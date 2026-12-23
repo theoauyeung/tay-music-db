@@ -134,6 +134,10 @@ on the admin page to set by hand.
   last mark was also 10% until 22 December 2026, when the daily limit brought the lead
   down to 8.6%; the page says the lead is small. Artists in `HIDE` are tested on but
   never shown.
+- **Musical Universe** (`analytics/models/observatory/musical_universe.py`) links artists
+  heard in the same stretch of 20 plays more often than a bipartite configuration model
+  expects. The cut-off keeps links made by chance under 15%. Groups come from the Leiden
+  algorithm. It is published only when all five of its checks pass.
 - **Days and weeks** are counted in the archive timezone (America/Los_Angeles by
   default) everywhere: on the site, in New and Back in Rotation, and in era
   detection. A play belongs to the day it ended on. Tracking began at midnight

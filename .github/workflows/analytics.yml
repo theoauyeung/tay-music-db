@@ -118,6 +118,26 @@ jobs:
       - name: Publish the result
         run: npx tsx --tsconfig tsconfig.workers.json data/jobs/observatory.ts --file="$RUNNER_TEMP/obsession.json"
 
+      # One model that fails does not hold back the next
+      - name: Build the Musical Universe
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: python -m observatory.musical_universe "$RUNNER_TEMP/universe.json" | grep -E '^(PASS|FAIL)'
+        working-directory: analytics/models
+
+      - name: Publish the Musical Universe
+        if: ${{ !cancelled() }}
+        run: npx tsx --tsconfig tsconfig.workers.json data/jobs/observatory.ts --file="$RUNNER_TEMP/universe.json"
+
+      - name: Measure the results for the methodology page
+        if: ${{ !cancelled() }}
+        run: python evaluate.py "$RUNNER_TEMP/evaluations.json"
+        working-directory: analytics/models
+
+      - name: Publish the results for the methodology page
+        if: ${{ !cancelled() }}
+        run: npx tsx --tsconfig tsconfig.workers.json data/jobs/evaluations.ts --file="$RUNNER_TEMP/evaluations.json"
+
   test:
     name: Python Tests
     runs-on: ubuntu-latest

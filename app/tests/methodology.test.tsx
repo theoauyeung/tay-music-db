@@ -1,9 +1,10 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { readable, type Evaluations } from '@/analytics/site/observatory/evaluations'
 import MethodologyPage from '@/app/methodology/page'
 import { NOTES, STATUS } from '@/app/methodology/notes'
-import { RESULTS } from '@/app/methodology/results'
+import { buildResults } from '@/app/methodology/results'
 import { COMMUNITY_COLORS } from '@/app/observatory/parts'
 import { STUDIES } from '@/app/observatory/studies'
 import Home from '@/app/page'
@@ -11,7 +12,18 @@ import { Plot } from '@/app/research/Plot'
 import { Results } from '@/app/research/Results'
 import { THEME } from '@/app/research/theme'
 
-const html = renderToStaticMarkup(<MethodologyPage />)
+// Invented numbers: the real file is private
+const evaluations: Evaluations = {
+  schema_version: 1, generated_at: '2030-01-08T10:00:00Z',
+  eras: { points: [{ date: '2028-01-01', d60: 0.2, d90: 0.25, d120: 0.3 }, { date: '2028-02-01', d60: 0.4, d90: 0.45, d120: 0.42 }, { date: '2028-03-01', d60: 0.1, d90: 0.12, d120: 0.2 }], agreement: { d60: 0.9, d120: 0.95 }, beyond_chance: { dates: 2, of: 3 }, period: ['2028-01-01', '2028-03-01'] },
+  obsession: { seen_weeks: 2, weeks: [0, 1, 2, 3].map(k => ({ day: 7 * k, observed: 1 / (1 + k), predicted: 0.9 / (1 + k), low: k < 2 ? null : 0.1, high: k < 2 ? null : 0.6, each: [0.1, 0.5] })), errors: { model: 2, average: 5, 'last week': 3, 'half of last week': 2.5 }, inside_range: 0.8, tested: 20, period: ['2028-01-03', '2029-01-01'] },
+  forecast: { months: [2, 3, 4].map(m => ({ month: m, model: 0.2 / m, daily_average: 0.4 / m, seasonal: m === 3 ? 0.01 : 0.3, last_8_weeks: 0.3 / m })), errors: { model: 0.08, daily_average: 0.2, seasonal: 0.15, last_8_weeks: 0.12 }, inside_range: 0.75, tested: 6, years: [2028, 2029], until: '2029-12-31' },
+}
+const file = vi.hoisted(() => ({ now: null as unknown }))
+vi.mock('@/analytics/site/observatory/evaluations', async load => ({ ...await load<object>(), loadEvaluations: async () => file.now }))
+const RESULTS = buildResults(evaluations)
+const render = async (e: Evaluations | null) => { file.now = e; return renderToStaticMarkup(await MethodologyPage()) }
+const html = await render(evaluations)
 
 describe('the methodology page', () => {
   it('has a section and a link in the contents for every note', () => {
@@ -37,7 +49,29 @@ describe('the methodology page', () => {
   })
 
   it('says that results are to come wherever there are none', () => {
-    expect(html.split('Results forthcoming.')).toHaveLength(NOTES.filter(n => !RESULTS[n.id]).length + 1)
+    expect(html.split('Results forthcoming.')).toHaveLength(NOTES.filter(n => n.id !== 'data' && !RESULTS[n.id]).length + 1)
+  })
+
+  it('has no results for the data note, and none at all without a file', async () => {
+    const section = (page: string, id: string) => page.split(`<section id="${id}"`)[1].split('</section>')[0]
+    expect(section(html, 'data')).not.toMatch(/Results/)
+    expect((await render(null)).split('Results forthcoming.')).toHaveLength(NOTES.length)
+    expect(readable({ schema_version: 1, eras: evaluations.eras })).toBeNull()
+  })
+
+  it('draws a figure for each evaluated model, and concludes from the numbers', () => {
+    for (const q of ['Are musical shifts consistent', 'Can we predict the decline', 'How early can we accurately predict']) expect(html).toContain(q)
+    expect(html).not.toMatch(/NaN|undefined|Infinity/)
+    expect(html).toContain('in March, repeating last year')
+    expect(html).toContain('20% below that of the best simple guess')
+    const worse = structuredClone(evaluations)
+    worse.obsession.errors.model = 3
+    worse.forecast.errors.model = 0.3
+    worse.eras.agreement.d60 = 0.3
+    const text = buildResults(worse)
+    expect(text.obsession!.interpretation).toMatch(/^Not better/)
+    expect(text.forecast!.interpretation).toMatch(/^The model does not beat the last eight weeks/)
+    expect(text.eras!.interpretation).toMatch(/^Only partly/)
   })
 
   it('is reached from the homepage, between the flowchart and the footer, but not from the navigation', () => {

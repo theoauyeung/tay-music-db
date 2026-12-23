@@ -8,7 +8,7 @@ export type Status = 'live' | 'unpublished' | 'proposed'
 
 export const STATUS: Record<Status, { name: string; meaning: string }> = {
   live: { name: 'In use', meaning: 'This method produces figures shown on the site.' },
-  unpublished: { name: 'In development', meaning: 'A first version of this model is written, but its results are not on the site yet.' },
+  unpublished: { name: 'In development', meaning: 'A first version of this model is written and tested, but the Observatory does not show it yet.' },
   proposed: { name: 'Proposed', meaning: 'This is a design. The model has not been built, trained or evaluated, and the method may change.' },
 }
 
@@ -94,7 +94,7 @@ export const NOTES: Note[] = [
         where: [['N', 'effective number of artists']],
       },
     ],
-    validation: 'A shift should be larger than chance alone would produce. The planned test deals the weeks of two neighbouring quarters out at random many times, and compares the real score with those. Scores should also stay much the same when part of the listening is left out.',
+    validation: 'The first of every month is used as a dividing line, and the days before it are compared with the days after. Windows of 60, 90 and 120 days should find the same shifts, which shows that they do not depend on using quarters. A shift should also be larger than when the same 26 weeks are dealt out to the two sides at random. That is a low bar, because taste naturally carries over from one week to the next.',
     limitations: 'Quarters have fixed edges, so a change in the middle of one is blurred across it. The score says how much changed, not why, and quiet quarters give noisier scores. A separate detector looks for change points in the weekly mix, but it does not feed this page.',
   },
   {
@@ -129,30 +129,35 @@ export const NOTES: Note[] = [
     limitations: 'The thresholds are choices, and other values would find somewhat different episodes. A smooth fade is also an assumption: a concert or a new release can interrupt it.',
   },
   {
-    id: 'universe', title: 'Musical Universe', status: 'proposed',
+    id: 'universe', title: 'Musical Universe', status: 'live',
     source: ['analytics/models/observatory/musical_universe.py'],
     feature: { href: '/observatory#universe', name: 'Musical Universe' },
     question: 'Which artists belong together in the way they are actually heard?',
-    type: 'Weighted network analysis with community detection',
+    type: 'Weighted network analysis with a statistical null model and community detection',
     method: [
-      'Artists would be linked in three separate networks: who has recorded together, who is played in the same sitting, and who shares genres. A sitting would end after 30 minutes of silence. Two artists would be linked by how much more often they meet than chance predicts, so that the most-played names do not connect to everyone.',
-      'Weak links would be removed, and the Leiden algorithm would look for groups that are more tightly connected inside than outside. Weighted PageRank would then show which artists hold the network together.',
+      'Artists are linked in three separate networks: who is heard close together, who has recorded together, and who shares genres. Close together means in the same sitting, which ends after 30 minutes of silence, and within the same stretch of 20 plays. Favourites turn up everywhere, so a pair is linked only when it meets clearly more often than chance explains.',
+      'How clearly is learned from the data. Random listening is simulated with the same stretches and the same favourites, and the cut-off is set so that at most 15% of the links would appear there too. The Leiden algorithm then looks for groups that are more tightly connected inside than outside. The four most played are coloured. Recording links come from the credits on each song, and genre links join every artist to the three most alike by MusicBrainz tags.',
     ],
-    steps: ['Split into sittings', 'Weigh connections', 'Drop weak links', 'Find communities'],
+    steps: ['Split into stretches', 'Work out chance', 'Keep strong links', 'Find communities'],
     equations: [
       {
-        tex: String.raw`w_{ab} = \max\left(0,\ \log_2 \frac{P(a,b)}{P(a)\,P(b)}\right)`,
-        meaning: 'Positive pointwise mutual information. It is 0 when two artists share a sitting no more often than chance, and grows as they meet more often than that.',
-        where: [['P(a)', 'share of sittings with artist a'], ['P(a,b)', 'share of sittings with both']],
+        tex: String.raw`p_{as} = \frac{x_a y_s}{1 + x_a y_s}, \qquad E_{ab} = \sum_{s} p_{as}\, p_{bs}`,
+        meaning: 'What chance alone would do. Every artist gets a chance of being in every stretch, chosen so that artists keep their popularity and stretches keep their variety. Two artists are then expected to meet as often as these chances coincide.',
+        where: [['p_{as}', 'chance that artist a is in stretch s'], ['x_a,\\ y_s', 'fitted to each artist’s count and each stretch’s size, separately for every half-year'], ['E_{ab}', 'expected number of meetings']],
+      },
+      {
+        tex: String.raw`w_{ab} = \log_2 \frac{O_{ab} + 1}{E_{ab} + 1} \quad \text{if } \Pr\bigl(\text{Poisson}(E_{ab}) \ge O_{ab}\bigr) < \alpha`,
+        meaning: 'The strength of a link: 1 means that two artists meet about twice as often as chance predicts. Without enough evidence there is no link at all, and never with fewer than five meetings.',
+        where: [['O_{ab}', 'stretches in which both were heard'], [String.raw`\alpha`, 'the cut-off learned from random listening']],
       },
       {
         tex: String.raw`Q = \frac{1}{2m} \sum_{a,b} \left( w_{ab} - \frac{k_a k_b}{2m} \right) \delta(c_a, c_b)`,
-        meaning: 'Modularity: how much more weight falls inside the groups than in a random network whose artists are equally well connected.',
+        meaning: 'Modularity: how much more weight falls inside the groups than in a random network whose artists are equally well connected. Leiden searches for the grouping that makes it largest.',
         where: [['k_a', 'total weight of artist a’s links'], ['m', 'total weight in the network'], [String.raw`\delta(c_a, c_b)`, '1 if both artists are in the same group, otherwise 0']],
       },
     ],
-    validation: 'The groups would have to reappear when sittings are resampled, with an adjusted Rand index of at least 0.6. Modularity would have to be clearly above that of random networks with the same number of links per artist. Links found in older weeks should also predict which artists share later sittings.',
-    limitations: 'Artists can meet in a sitting because of a playlist or shuffle rather than taste. Rarely played artists offer too little evidence to be placed.',
+    validation: 'The network of artists heard together is tested in five ways. Its groups must reappear when a fifth of the weeks is left out, with an adjusted Rand index of at least 0.6. At least 85% of its links must be beyond chance. Its groups must be tighter than in random networks with the same number of links per artist. Links found in older listening must predict who meets later. Linked artists must also share more genre tags than random pairs, although tags play no part in it. The other two networks record facts and tags, and are not tested.',
+    limitations: 'Artists can meet because of a playlist or an album of duets rather than taste. Artists heard in fewer than 30 sittings are not placed, and a favourite who is played with everyone may have no link. The stretch and half-year were chosen by comparing several values on this same archive, so the test on later listening is somewhat flattering. Guest credits are still incomplete for older listening, so some recording links are missing.',
   },
   {
     id: 'forecast', title: 'Wrapped Forecast', status: 'unpublished',
@@ -182,7 +187,7 @@ export const NOTES: Note[] = [
         where: [["X,\\ X'", 'two independent simulated outcomes'], ['x', 'what really happened']],
       },
     ],
-    validation: 'The forecast is replayed from the first of every past month using only what was known on that day, settings included. It has to beat two simple guesses: the year’s daily average carried forward, and the pace of the last eight weeks. Its 80% ranges should hold the truth about 80% of the time.',
+    validation: 'The forecast is replayed from the first of every past month using only what was known on that day, settings included. It has to beat two simple guesses: the year’s daily average carried forward, and the pace of the last eight weeks. The figure adds a third, the same weeks of last year, and so covers only years that have a full one before them. Its 80% ranges should hold the truth about 80% of the time.',
     limitations: 'A few years of history are too little to learn seasons, and new releases cannot be foreseen, so ranges are wide early in the year. It forecasts this archive’s year, not Spotify’s own Wrapped, which counts differently.',
   },
   {

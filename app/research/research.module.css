@@ -1,10 +1,12 @@
 /* Research figures and results. Colours for the drawings come from theme.json. */
 .figure { min-width: 0; }
 .figure figcaption { font-family: var(--serif); font-size: 20px; line-height: 1.25; }
+
+.figure figcaption small { display: block; font-family: var(--sans); font-size: 12px; color: var(--muted); margin-bottom: 4px; }
 .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 10px 0 12px; font-size: 12px; }
 .legend li { display: flex; align-items: center; gap: 8px; }
 .plot svg { display: block; width: 100%; font-family: var(--sans); font-variant-numeric: lining-nums tabular-nums; }
-.axisLabel { font-size: 12px; color: var(--muted); }
+.figure .axisLabel { font-size: 12px; color: var(--muted); }
 
 .forthcoming { font-family: var(--serif); font-style: italic; font-size: 18px; color: var(--muted); border-block: 1px solid var(--rule); padding: 14px 0; }
 .results { display: grid; gap: 28px; }
@@ -20,5 +22,5 @@
 .table thead th { font-size: 12px; color: var(--muted); }
 .table tr[data-model='true'] { font-weight: 600; }
 .table tr[data-model='true'] th { font-weight: 600; }
-.reading { font-size: 15px; line-height: 1.65; }
-.source { font-size: 12px; line-height: 1.6; color: var(--muted); }
+.results .reading { font-size: 15px; line-height: 1.65; }
+.results .source { font-size: 12px; line-height: 1.6; color: var(--muted); }

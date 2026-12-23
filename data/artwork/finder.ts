@@ -37,9 +37,9 @@ export async function addPictures(db: any, items: Pictured[], before: Pictured[]
     a.rg ??= l.release_group_mbid
   }
 
-  async function portrait(name: string): Promise<string | null> {
-    const k = normName(name)
-    return photos.get(k) ?? meta?.artists[k]?.photo ?? (await findDeezerArtistByName(name))?.photoUrl ?? null
+  async function portrait(x: Pictured): Promise<string | null> {
+    const k = normName(x.name)
+    return photos.get(k) ?? meta?.artists[k]?.photo ?? known.get(id(x)) ?? (await findDeezerArtistByName(x.name))?.photoUrl ?? null
   }
   /** The cover of the album the song is played from most; another of its albums when that one has none. */
   async function cover(x: Pictured): Promise<string | null> {
@@ -58,8 +58,14 @@ export async function addPictures(db: any, items: Pictured[], before: Pictured[]
   await Promise.all([1, 2, 3, 4].map(async () => {
     while (next < todo.length) {
       const [k, x] = todo[next++]
-      found.set(k, x.entity_type === 'artist' ? await portrait(x.name) : await cover(x))
+      found.set(k, x.entity_type === 'artist' ? await portrait(x) : await cover(x))
     }
   }))
+  // Deezer answers "nothing" when it is asked too fast, so artists without a picture are asked for once more, slowly
+  for (const [k, x] of todo) {
+    if (x.entity_type !== 'artist' || found.get(k)) continue
+    await new Promise(r => setTimeout(r, 200))
+    found.set(k, await portrait(x))
+  }
   for (const x of items) x.image_url = found.get(id(x)) ?? null
 }

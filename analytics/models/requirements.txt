@@ -1,5 +1,6 @@
 pandas==2.2.3
 numpy==2.1.3
+igraph==1.0.0  # networks and Leiden communities, for the Musical Universe
 supabase==2.34.3  # >=2.3x accepts sb_secret_ keys; 2.10 rejects them as "Invalid API key"
 python-dotenv==1.0.1
 pytest==8.3.3

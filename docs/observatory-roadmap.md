@@ -1,7 +1,8 @@
 # The Observatory: roadmap
 
-The Observatory has a page, a design, schemas and one model: Anatomy of an Obsession.
-The other three are documented placeholders. This is the order to build them in, and what each needs first.
+The Observatory has a page, a design, schemas and three models: Anatomy of an Obsession,
+Musical Universe and Wrapped Forecast (not on the page yet: its monthly snapshots must first
+be saved and kept). Listening States is a documented placeholder. This is the order to build them in, and what each needs first.
 
 ## What exists
 
@@ -61,9 +62,8 @@ binomial decay, survival curves with ongoing episodes censored.
 Passes when: it predicts the last weeks of unseen episodes better than a flat average.
 
 **2. Musical Universe.** The collaboration network needs only credits, so it can come
-before the other two.
-Start: collaboration graph and Louvain. Then: session graph scored against chance,
-Leiden, and similarity last.
+before the other two. Built: all three networks, chance worked out with a bipartite
+configuration model, Leiden. Still open: embeddings from the order of plays, names for groups.
 Passes when: communities reappear after resampling sessions (adjusted Rand index of at
 least 0.6). Artist links must come from stored credits, never from album credits.
 
