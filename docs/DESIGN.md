@@ -127,6 +127,18 @@ The yearly page (`/yearly`, `/yearly/2027`) is one publication that fills up ove
 
 ---
 
+### Musical Eras
+
+The history of a taste, at `/eras` and `/eras/2025-q3`. Code: `app/eras/`, `analytics/site/eras/`.
+
+- **Order.** Opening with a montage, An Evolving Musical Identity, Explore the Timeline, then the selected chapter: portrait and title, The Defining Artists, The Soundtrack, The Records, What This Era Sounded Like, A Change in Direction.
+- A chapter is a calendar quarter. Choosing one changes the address and the chapter below, without loading a page. Photographs are larger than elsewhere on the site.
+- **Genre colours.** One per family, the same everywhere on the page (`app/eras/colors.ts`), in the order they are stacked; neighbours were checked for colour-blind separation. Names always go with them, and a table holds every figure. Unclassified time is stone grey and never hidden.
+- **Honest gaps.** A quarter before tracking, one to come, a silent one, a partial one and the current one each say so. The chart breaks at a silent quarter.
+- **Titles** come from the figures and say why under the chapter. When nothing stands out, the title is the dates.
+
+---
+
 ### The Observatory
 
 A research publication in four studies, at `/observatory`. Same palette, type and rules as the period pages.

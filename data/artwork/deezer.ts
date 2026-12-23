@@ -24,7 +24,8 @@ export type DeezerArtistResult = {
 
 /** Detects the Deezer placeholder used for artists with no uploaded photo. */
 export function isDeezerPlaceholder(url: string): boolean {
-  return url.includes('/images/artist//')
+  // d41d8c… is the hash of an empty file: the grey silhouette
+  return url.includes('/images/artist//') || url.includes('d41d8cd98f00b204e9800998ecf8427e')
 }
 
 /** Scales a Deezer CDN URL to the target size (default 1000×1000). */
@@ -121,4 +122,22 @@ export async function getDeezerArtistPhoto(
     if (result) return result
   }
   return findDeezerArtistByName(artistName)
+}
+
+/** An album by artist and title: its cover and Deezer's genre names. Undefined when Deezer did not answer, null when it has no such album. */
+export async function findDeezerAlbum(artist: string, album: string, withGenres = false): Promise<{ cover: string | null; genres: string[] } | null | undefined> {
+  const same = (a: string, b: string) => { const n = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, ''); return n(a) === n(b) || n(a).startsWith(n(b)) || n(b).startsWith(n(a)) }
+  const get = async (path: string) => {
+    const res = await fetch(`${DEEZER_BASE}${path}`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15_000) })
+    const body = (res.ok ? await res.json() : null) as { error?: unknown } | null
+    if (!body || body.error) throw new Error('Deezer did not answer')
+    return body
+  }
+  try {
+    const hits = await get(`/search/album?q=${encodeURIComponent(`${artist} ${album}`)}&limit=10`) as { data?: Array<{ id: number; title: string; cover_xl?: string; artist: { name: string } }> }
+    const hit = hits.data?.find(a => same(a.artist.name, artist) && same(a.title, album))
+    if (!hit) return null
+    const genres = withGenres ? (await get(`/album/${hit.id}`) as { genres?: { data?: Array<{ name: string }> } }).genres?.data?.map(g => g.name) ?? [] : []
+    return { cover: hit.cover_xl && !isDeezerPlaceholder(hit.cover_xl) ? scaleDeezerUrl(hit.cover_xl) : null, genres }
+  } catch { return undefined }
 }

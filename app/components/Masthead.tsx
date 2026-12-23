@@ -9,7 +9,7 @@ const MUTED = '#686860'
 // The default archive timezone is close enough for a label; the page itself uses the stored one.
 const firstEditionOpen = () => isEditionOpen(FIRST_EDITION, new Date(), 'America/Los_Angeles')
 
-const SECTIONS = [['home', 'Home'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['yearly', 'Yearly'], ['observatory', 'Observatory']] as const
+const SECTIONS = [['home', 'Home'], ['weekly', 'Weekly'], ['monthly', 'Monthly'], ['yearly', 'Yearly'], ['eras', 'Eras'], ['observatory', 'Observatory']] as const
 
 export function BrandMark({ size = 34 }: { size?: number }) {
   return (

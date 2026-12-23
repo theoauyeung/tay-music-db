@@ -155,6 +155,45 @@ hour, the time a page is cached).
   earlier play is stored, they have 5 plays, and they first appeared at least 45
   days after tracking began; it does not mean they had never been heard before.
 
+## Musical Eras
+
+`/eras` covers the whole archive, imported Spotify history included, in calendar
+quarters (Pacific time). The other pages still start on 14 December 2026.
+`data/jobs/eras.ts` works everything out once a day and saves one file in a
+private storage bucket; it reads the listening tables and never changes them.
+The history lookups (genres, portraits, covers) are kept in a second file there.
+
+- **Start.** The first day of regular listening: plays in three of the next four
+  weeks. A stray play years earlier does not open the archive.
+- **Plays and time.** A play counts from 30 seconds. Imported plays use the time
+  Spotify measured, later ones the estimate above. Plays that were both imported
+  and tracked are stored once. A play's time is divided among its artists by the
+  attribution shares, so artists add up to the total.
+- **Records and songs.** Remasters and guest notes are the same song; deluxe and
+  remastered editions are the same record. The defining record needs four songs.
+- **Genres** belong to artists, not to recordings: a jazz song by a rapper counts as
+  the rapper's genres. Tags come from MusicBrainz, matched by exact name, then by
+  alias; without usable tags, the genre of the artist's most played album on
+  Deezer. Of several artists with one name the most tagged is taken. Up to
+  eight tags are weighted by their votes to add up to one; a broad tag ("rock")
+  beside a narrower one ("britpop") counts half. Each tag has one family, by the
+  rules in `taxonomy.ts` ("alternative rock" is Indie & Alternative). What cannot be
+  placed is shown as unclassified, never guessed.
+- **Changes in genre** compare shares of classified time, so a gap in the metadata
+  does not look like a change of taste.
+- **Shift score.** The Jensen-Shannon divergence between two quarters' artist shares,
+  times 100. It needs five hours in both quarters; the genre version also needs 60%
+  of the time classified in both. A silent quarter is not compared.
+- **New** means no earlier play in the archive; **returning** means at least 90 days
+  away and three plays since.
+- **Titles** need 20 hours and 60% classified. A subgenre, family or artist has to
+  stand well above its average across the archive; the clearest cases choose first,
+  and a theme names one chapter, plus at most one revival. Next come the two leading
+  artists, if they hold 10% of the time together; otherwise the title is the dates.
+
+The quarters are fixed. The change-point detector in `analytics/models/eras.py` is
+separate and does not feed this page.
+
 ## When a week or month ends
 
 A week ends on Sunday and a month on its last day, at 11:59:59 pm in the archive

@@ -1,0 +1,172 @@
+/* Musical Eras: the period pages' palette and type, with more photography. See docs/DESIGN.md. */
+.section { padding: 48px 0 44px; border-bottom: 1px solid var(--rule); }
+.lede { max-width: 720px; font-size: 15px; color: #3E3E38; margin-bottom: 18px; }
+.note { font-size: 13px; color: var(--muted); max-width: 760px; }
+.quiet { color: var(--muted); }
+.failed { font-family: var(--serif); font-size: 28px; line-height: 1.3; padding: 48px 0 40px; border-bottom: 1px solid var(--rule); }
+
+/* Opening */
+.opening { padding: 52px 0 36px; border-bottom: 1px solid var(--ink); font-variant-numeric: lining-nums; }
+.opening h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(44px, 6.4vw, 80px); line-height: 1; letter-spacing: -0.02em; }
+.range { font-family: var(--serif); font-size: clamp(74px, 18.4vw, 236px); line-height: 0.92; letter-spacing: -0.045em; margin: 10px 0 0 -0.03em; white-space: nowrap; }
+.range span { color: #B8B5AC; margin: 0 0.02em; }
+.subtitle { font-family: var(--serif); font-style: italic; font-size: clamp(21px, 2.5vw, 30px); line-height: 1.25; margin-top: 24px; max-width: 760px; }
+.montage { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; align-items: end; margin: 40px 0 32px; }
+.montage button { display: block; width: 100%; padding: 0; border: none; background: none; color: var(--ink); text-align: left; cursor: pointer; }
+.face { position: relative; display: block; overflow: hidden; aspect-ratio: 4 / 5; background: #E8E5DF; }
+.montage li:nth-child(even) .face { aspect-ratio: 1; }
+.montage li:nth-child(3) .face { aspect-ratio: 3 / 4; }
+.montage b { display: block; font-family: var(--serif); font-weight: 400; font-size: 19px; margin-top: 8px; }
+.montage small { display: block; font-size: 12px; color: var(--muted); }
+.summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--rule); padding-top: 14px; margin-bottom: 14px; }
+.summary dt, .figures dt { font-size: 10px; letter-spacing: 0.1em; color: var(--muted); }
+.summary dd { font-family: var(--serif); font-size: clamp(26px, 3.6vw, 44px); line-height: 1.2; }
+
+/* An Evolving Musical Identity */
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 2px 18px; margin-bottom: 10px; }
+.legend button { display: flex; align-items: center; gap: 7px; min-height: 32px; padding: 0; border: none; border-bottom: 1px solid transparent; background: none; color: var(--ink); font-size: 13px; cursor: pointer; }
+.legend button[aria-pressed='true'] { border-color: var(--ink); font-weight: 600; }
+.legend i, .tip i { flex: none; width: 11px; height: 11px; }
+.chart { position: relative; cursor: pointer; touch-action: pan-y; }
+.chart svg { display: block; }
+.chart:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+.area { transition: opacity 0.2s; }
+.tick { font-size: 11px; fill: var(--muted); }
+.year { font-family: var(--serif); font-size: 14px; fill: var(--ink); }
+.tip { position: absolute; top: 18px; width: 232px; padding: 10px 12px; background: var(--ivory); border: 1px solid var(--ink); pointer-events: none; font-size: 12px; }
+.tip p { font-family: var(--serif); font-size: 17px; line-height: 1.2; margin: 2px 0 6px; }
+.tip ol { list-style: none; }
+.tip li { display: flex; align-items: center; gap: 7px; padding: 1.5px 0; }
+.tip li span { flex: 1; }
+.tip li b { font-weight: inherit; font-variant-numeric: tabular-nums; }
+
+/* Explore the Timeline */
+.steps { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
+.arrow { width: 44px; height: 44px; border: none; background: none; color: var(--ink); font-size: 18px; cursor: pointer; }
+.arrow:disabled { color: #B8B5AC; cursor: default; }
+.years { display: flex; gap: 28px; overflow-x: auto; border-bottom: 1px solid var(--rule); margin-bottom: 24px; }
+.years button { min-height: 44px; padding: 0 0 6px; border: none; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-family: var(--serif); font-size: 26px; font-variant-numeric: lining-nums; cursor: pointer; }
+.years button[aria-pressed='true'] { color: var(--ink); border-color: var(--ink); }
+.quarters { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 22px 20px; }
+.quarters li { min-width: 0; font-size: 13px; }
+.quarter { display: block; width: 100%; padding: 0; border: none; background: none; color: var(--ink); text-align: left; cursor: pointer; font-size: 13px; }
+.quarter > span:not(.cover) { display: block; }
+.cover { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1; overflow: hidden; background: #E8E5DF; }
+.quarter[aria-pressed='true'] .cover { outline: 2px solid var(--ink); outline-offset: 4px; }
+.cover em { font-family: var(--serif); font-size: 16px; color: var(--muted); padding: 12px; text-align: center; }
+.none .cover { background: none; border: 1px solid var(--rule); }
+.quarters b { display: block; font-family: var(--serif); font-weight: 400; font-size: 20px; margin-top: 12px; }
+.none b { color: #8A8A80; }
+.quarters small { display: block; font-size: 10px; letter-spacing: 0.1em; color: var(--muted); }
+
+/* The chapter */
+.detail { scroll-margin-top: 12px; }
+.chapter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px 48px; padding: 56px 0 36px; border-bottom: 1px solid var(--ink); }
+.chapterText { display: flex; flex-direction: column; }
+.chapter h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(42px, 5.6vw, 72px); line-height: 1; letter-spacing: -0.02em; margin: 14px 0 20px; text-wrap: balance; overflow-wrap: break-word; }
+.partial { font-family: var(--serif); font-style: italic; font-size: 17px; margin-bottom: 12px; }
+.description { font-family: var(--serif); font-size: 19px; line-height: 1.5; margin-bottom: 14px; }
+.defining { display: flex; align-items: flex-end; gap: 18px; margin-top: auto; padding-top: 28px; }
+.defining > div { position: relative; flex: none; width: 150px; aspect-ratio: 1; overflow: hidden; background: #E8E5DF; }
+.defining p { font-size: 13px; min-width: 0; }
+.defining b { display: block; font-family: var(--serif); font-weight: 400; font-size: 23px; line-height: 1.15; margin: 4px 0; overflow-wrap: break-word; }
+.defining small { display: block; color: var(--muted); font-size: 12px; }
+.portrait > div { position: relative; aspect-ratio: 1; overflow: hidden; background: #E8E5DF; }
+.portrait figcaption { font-size: 12px; color: var(--muted); margin-top: 8px; }
+.figures { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 1px solid var(--rule); padding-top: 14px; font-variant-numeric: lining-nums; }
+.figures dd { font-family: var(--serif); font-size: clamp(22px, 3.2vw, 38px); line-height: 1.2; }
+
+/* Rankings */
+.artists { list-style: none; display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 20px; align-items: end; margin-top: 8px; }
+.artists li { min-width: 0; font-size: 13px; color: var(--muted); }
+.artistPhoto { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: #E8E5DF; }
+.artists p, .records p, .moreRecords p { display: flex; align-items: baseline; gap: 8px; margin-top: 10px; color: var(--ink); }
+.artists i, .records i, .moreRecords i, .rows i { font-family: var(--serif); font-style: normal; color: var(--muted); }
+.artists b { font-family: var(--serif); font-weight: 400; font-size: 22px; line-height: 1.15; }
+.artists li:first-child b { font-size: 32px; }
+.rows { list-style: none; margin-top: 24px; border-top: 1px solid var(--rule); }
+.rows li { display: flex; align-items: center; gap: 14px; padding: 8px 0; border-bottom: 1px solid #E5E2D9; font-size: 13px; color: var(--muted); }
+.rows i { width: 20px; }
+.rows b { flex: 1; font-family: var(--serif); font-weight: 400; font-size: 18px; color: var(--ink); }
+.rows em { width: 40px; font-style: normal; text-align: right; color: var(--ink); }
+.more { width: 100%; min-height: 44px; margin-top: 18px; border: 1px solid var(--rule); background: none; color: var(--ink); font-size: 13px; cursor: pointer; }
+.more:hover { border-color: var(--ink); }
+.songs { max-width: 820px; }
+.songsWide > ol { columns: 2; column-gap: 40px; }
+.songsWide li { break-inside: avoid; }
+.records { list-style: none; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 24px 20px; margin-top: 8px; }
+.records li, .moreRecords li { min-width: 0; font-size: 12px; color: var(--muted); }
+.records li:first-child { grid-row: span 2; }
+.records b, .moreRecords b { font-family: var(--serif); font-weight: 400; font-size: 17px; }
+.records li:first-child b { font-size: 28px; }
+.records span, .moreRecords span { display: block; }
+.moreRecords { list-style: none; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px 20px; margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--rule); }
+.sleeve { position: relative; aspect-ratio: 1; overflow: hidden; background: #E8E5DF; }
+
+/* What This Era Sounded Like */
+.bar { display: flex; gap: 2px; height: 64px; margin: 6px 0 22px; }
+.bar i { display: block; flex-basis: 0; min-width: 2px; }
+.genres { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px; border-top: 1px solid var(--rule); margin-bottom: 14px; }
+.genres li { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid #E5E2D9; }
+.genres i { flex: none; width: 12px; height: 32px; }
+.genres div { flex: 1; min-width: 0; }
+.genres b { display: block; font-family: var(--serif); font-weight: 400; font-size: 19px; line-height: 1.25; }
+.genres span { display: block; font-size: 12px; color: var(--muted); }
+.genres strong { font-family: var(--serif); font-weight: 400; font-size: 26px; font-variant-numeric: lining-nums; }
+.genres em { width: 58px; font-style: normal; font-size: 12px; color: var(--muted); text-align: right; }
+
+/* A Change in Direction */
+.direction { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 32px 56px; margin-bottom: 24px; }
+.score strong { font-family: var(--serif); font-weight: 400; font-size: 120px; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: lining-nums; }
+.score > span { margin-left: 8px; font-size: 13px; color: var(--muted); }
+.score > p + p, .scale ~ p { font-size: 13px; color: #3E3E38; margin-top: 10px; }
+.scale { position: relative; height: 1px; background: var(--ink); margin: 14px 0 18px; }
+.scale i { position: absolute; top: -6px; width: 3px; height: 13px; margin-left: -1px; background: var(--ink); }
+.shifts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 40px; }
+.shifts h3 { font-family: var(--serif); font-weight: 400; font-size: 21px; padding-bottom: 6px; border-bottom: 1px solid var(--ink); }
+.shifts ul { list-style: none; }
+.shifts li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; border-bottom: 1px solid #E5E2D9; font-size: 14px; }
+.shifts small { flex: none; font-size: 12px; color: var(--muted); }
+.shifts .note { padding-top: 8px; }
+
+.turn { display: flex; justify-content: space-between; gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--rule); }
+.turn button { min-height: 44px; padding: 0; border: none; background: none; color: var(--ink); font-family: var(--serif); font-size: 22px; line-height: 1.2; text-align: left; cursor: pointer; }
+.turn button:last-child:not(:first-child) { text-align: right; }
+.turn small { display: block; font-family: var(--sans); font-size: 10px; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 4px; }
+.method { padding: 18px 0 0; font-size: 13px; color: var(--muted); }
+.method summary { cursor: pointer; min-height: 32px; }
+.method p { max-width: 760px; margin-top: 8px; }
+
+@media (max-width: 900px) {
+  .chapter { grid-template-columns: minmax(0, 1fr); padding-top: 40px; }
+  .portrait { order: -1; }
+  .direction { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 720px) {
+  .opening { padding-top: 34px; }
+  .montage { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px 10px; }
+  .montage li { grid-column: span 2; }
+  .montage li:nth-child(-n+2) { grid-column: span 3; }
+  .montage .face, .montage li:nth-child(n) .face { aspect-ratio: 4 / 5; }
+  .montage b { font-size: 16px; }
+  .montage small { font-size: 11px; }
+  .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
+  .section { padding: 36px 0 32px; }
+  .years { gap: 22px; }
+  .quarters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; }
+  .quarters b { font-size: 17px; }
+  .figures { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 10px; }
+  .artists { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; }
+  .artists li:first-child { grid-column: 1 / -1; }
+  .artists b { font-size: 19px; }
+  .rows li { gap: 10px; }
+  .rows li span { font-size: 11px; text-align: right; }
+  .songsWide > ol { columns: 1; }
+  .records { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; }
+  .records li:first-child { grid-column: 1 / -1; grid-row: auto; }
+  .moreRecords { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px; }
+  .genres { grid-template-columns: minmax(0, 1fr); }
+  .shifts { grid-template-columns: minmax(0, 1fr); }
+  .score strong { font-size: 96px; }
+}
+@media (prefers-reduced-motion: reduce) { .area { transition: none; } }

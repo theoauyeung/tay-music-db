@@ -52,7 +52,9 @@ export const DURATION_COLUMNS = 'id, listened_at, duration_ms, recording_mbid, t
   + 'client:raw_data->track_metadata->additional_info->>submission_client, '
   + 'measured_ts:raw_data->spotify_history->>ts, measured_ms:raw_data->spotify_history->ms'
 
-export interface ListenDuration { ms: number; known: boolean; capped: boolean; unmeasured: boolean }
+export interface ListenDuration { ms: number; known: boolean; capped: boolean; unmeasured: boolean
+  /** Spotify's own playing time, not an estimate. */
+  measured: boolean }
 
 export interface DurationEstimate {
   byId: Map<string, ListenDuration>
@@ -148,10 +150,10 @@ export function estimateListenDurations(
     }
     const capped = ms < s.ms
     const idle = prev == null ? Infinity : (s.kind === 'start' ? s.start : s.end - ms) - prev
-    byId.set(s.l.id, { ms, known: s.known, capped, unmeasured: s.kind !== 'measured' && !capped && idle > UNMEASURED_IDLE_MS })
+    byId.set(s.l.id, { ms, known: s.known, capped, measured: s.kind === 'measured', unmeasured: s.kind !== 'measured' && !capped && idle > UNMEASURED_IDLE_MS })
     prev = Math.max(prev ?? end, end)
   })
-  for (const s of spans) if (doubles.has(s.l.id)) byId.set(s.l.id, { ms: 0, known: s.known, capped: true, unmeasured: false })
+  for (const s of spans) if (doubles.has(s.l.id)) byId.set(s.l.id, { ms: 0, known: s.known, capped: true, unmeasured: false, measured: false })
 
   return summarise(byId)
 }

@@ -161,3 +161,14 @@ export async function resolveSpotifyAlbumId(
 
   return null
 }
+
+export interface SearchArtist { id: string; name: string; score: number; aliases?: Array<{ name: string }>; tags?: Array<{ name: string; count: number }> }
+
+/** Artists matching a search, best first, with their tags; null when MusicBrainz did not answer. */
+export async function searchArtists(query: string): Promise<SearchArtist[] | null> {
+  await delay(MB_DELAY_MS)
+  const data = await mbFetch<{ artists?: SearchArtist[] }>(
+    `${MB_BASE}/artist?query=${encodeURIComponent(query)}&limit=100&fmt=json`
+  )
+  return data ? data.artists ?? [] : null
+}

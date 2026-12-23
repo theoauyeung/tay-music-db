@@ -53,6 +53,12 @@ jobs:
         if: ${{ github.event.inputs.stage == 'all' || github.event_name == 'schedule' }}
         run: npx tsx --tsconfig tsconfig.workers.json data/jobs/orchestrate.ts
 
+      # Musical Eras: one ready-made file for /eras. The listening data is only read.
+      - name: Prepare Musical Eras
+        if: ${{ github.event.inputs.stage == 'all' || github.event_name == 'schedule' }}
+        continue-on-error: true
+        run: npx tsx --tsconfig tsconfig.workers.json data/jobs/eras.ts
+
       - name: Run ingestion only
         if: ${{ github.event.inputs.stage == 'ingest' }}
         run: npx tsx --tsconfig tsconfig.workers.json data/jobs/ingest.ts

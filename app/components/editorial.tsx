@@ -187,13 +187,14 @@ export function ArtistRows({ artists, metric }: { artists: TopArtist[]; metric: 
   )
 }
 
-export function TrackList({ tracks }: { tracks: TopTrack[] }) {
+/** `direct`: the covers are already small, so the image optimizer is skipped. */
+export function TrackList({ tracks, direct }: { tracks: TopTrack[]; direct?: boolean }) {
   return (
     <ol style={{ listStyle: 'none', borderTop: `1px solid ${INK}` }}>
       {tracks.map((t: TopTrack) => (
         <li key={`${t.trackName}|${t.artistName}`} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '10px 0', borderBottom: `1px solid ${ROW}` }}>
           <span style={{ fontFamily: SERIF, color: MUTED, width: 18, fontSize: 15 }}>{t.rank}</span>
-          <Artwork src={t.artworkUrl} alt="" kind="album" size={44} />
+          <Artwork src={t.artworkUrl} alt="" kind="album" size={44} direct={direct} />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="clip" title={fullTitleHint(t.trackName)} style={{ fontFamily: SERIF, fontSize: 17 }}>{displayTitle(t.trackName)}</div>
             <div className="clip" title={t.artistName} style={{ fontSize: 12, color: MUTED, marginTop: 2 }}>{t.artistName}</div>
