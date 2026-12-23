@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useRef, useState } from 'react'
 import type { EraArchive } from '@/analytics/site/eras/types'
@@ -53,7 +54,7 @@ export function Eras({ archive }: { archive: EraArchive }) {
           <div><dt>MINUTES LISTENED</dt><dd>{num(mins(archive.ms))}</dd></div>
           <div><dt>RECORDED PLAYS</dt><dd>{num(archive.plays)}</dd></div>
         </dl>
-        <p className={s.note}>{day(archive.from)} to {day(archive.to)}. A chapter is a calendar quarter.</p>
+        <p className={s.note}>{day(archive.from)} to {day(archive.to)}. A chapter is a calendar quarter. <Link href="/methodology#eras" className={s.how}>How it works</Link></p>
       </header>
 
       <IdentityChart archive={archive} selected={chapter.id} onSelect={q => select(q, true)} />

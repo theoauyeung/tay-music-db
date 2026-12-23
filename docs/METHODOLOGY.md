@@ -147,6 +147,9 @@ on the admin page to set by hand.
   logged on (in the archive timezone, America/Los_Angeles by default), and rounds
   each week's or day's minutes so the buckets add up exactly to the headline.
 
+A shorter account for visitors, with formulas, is on `/methodology` (`app/methodology/notes.ts`).
+Keep the two in agreement.
+
 ## The annual edition
 
 The yearly page uses the same estimate, skips, attribution and rankings as the

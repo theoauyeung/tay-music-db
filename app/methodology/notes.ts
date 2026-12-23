@@ -1,0 +1,214 @@
+/**
+ * The research notes on /methodology. They describe what the code does: when a
+ * method or a setting changes there, change it here (and in docs/METHODOLOGY.md).
+ * `source` is the code a note describes. Anything without code is 'proposed'.
+ */
+export type NoteId = 'data' | 'eras' | 'obsession' | 'universe' | 'forecast' | 'states'
+export type Status = 'live' | 'unpublished' | 'proposed'
+
+export const STATUS: Record<Status, { name: string; meaning: string }> = {
+  live: { name: 'In use', meaning: 'This method produces figures shown on the site.' },
+  unpublished: { name: 'In development', meaning: 'A first version of this model is written, but its results are not on the site yet.' },
+  proposed: { name: 'Proposed', meaning: 'This is a design. The model has not been built, trained or evaluated, and the method may change.' },
+}
+
+export interface Equation {
+  tex: string
+  meaning: string
+  /** Symbol (TeX) and what it stands for. */
+  where: Array<[string, string]>
+}
+
+export interface Note {
+  id: NoteId
+  title: string
+  question: string
+  status: Status
+  source: string[]
+  feature: { href: string; name: string }
+  type: string
+  method: string[]
+  steps?: string[]
+  equations: Equation[]
+  validation: string
+  limitations: string
+}
+
+export const NOTES: Note[] = [
+  {
+    id: 'data', title: 'Data & Measurement', status: 'live',
+    source: ['data/listenbrainz/canonicalize.ts', 'analytics/site/listening-time.ts', 'analytics/site/attribution.ts', 'analytics/site/identity.ts', 'analytics/site/eras/taxonomy.ts'],
+    feature: { href: '/monthly', name: 'the monthly edition' },
+    question: 'How do scattered reports of plays become one record of what was heard, for how long, and by whom?',
+    type: 'Rule-based record matching and duration estimation',
+    method: [
+      'New plays reach the archive through ListenBrainz by two routes, Spotify’s direct connection and Last.fm. Spotify’s own history export fills in the earlier years. Reports of the same playback are joined into one, and different spellings of a song are grouped by lead artist and title. Live versions and remasters stay separate.',
+      'The live routes do not say how long a song really played, so its length is cut short by the plays around it; the export does say, and its times are used as they are. Anything under 30 seconds is a skip. Each play is then divided among its artists. In Musical Eras, an artist’s time is also divided among genres, using MusicBrainz tags or, failing those, the genre of the artist’s most-played album on Deezer.',
+    ],
+    steps: ['Collect reports', 'Join duplicates', 'Estimate time', 'Divide credit', 'Assign genres'],
+    equations: [
+      {
+        tex: String.raw`\hat{d}_i = \max\bigl(0,\ \min(L_i,\ e_i - e_{i-1})\bigr)`,
+        meaning: 'A play lasts as long as its track, unless less time than that has passed since the previous play ended. Last.fm reports when a play starts instead, so there the limit is the start of the next play.',
+        where: [[String.raw`\hat{d}_i`, 'estimated playing time of play i'], ['L_i', 'track length, or the archive’s average when unknown'], ['e_i', 'the moment play i ended']],
+      },
+      {
+        tex: String.raw`w_{ia} = \begin{cases} (1-\varphi)/P_i & a \text{ is a main artist} \\ \varphi/G_i & a \text{ is a guest} \end{cases}`,
+        meaning: 'Main artists share most of a play equally and guests share the rest, so the parts always add up to one play. An artist’s minutes are these parts multiplied by playing time.',
+        where: [['w_{ia}', 'artist a’s part of play i'], [String.raw`\varphi`, 'the guests’ share: 0.2, or 0 when there are none'], ['P_i,\\ G_i', 'number of main artists and of guests']],
+      },
+      {
+        tex: String.raw`g_{af} = \frac{\sum_{t \in f} b_t v_t}{\sum_{t} b_t v_t}`,
+        meaning: 'An artist’s genres are weighted by how many people chose each tag. Up to eight tags count. An artist without a usable tag or genre stays unclassified.',
+        where: [['g_{af}', 'part of artist a’s time that goes to genre family f'], ['v_t', 'votes for tag t'], ['b_t', '½ for a broad tag such as “rock” beside a narrower one, otherwise 1']],
+      },
+    ],
+    validation: 'Estimated playing times are compared with the times in Spotify’s own export, play by play. The baseline is to count every track at full length, and the estimate is useful if its total and its individual plays come closer to Spotify’s. The split between main artists and guests will be tested against the artist order in Spotify Wrapped.',
+    limitations: 'Pauses cannot be detected, and the first play after a long break counts in full because nothing before it can shorten it. The 80/20 split is provisional: Spotify does not publish its own. Genres describe artists, not individual recordings.',
+  },
+  {
+    id: 'eras', title: 'Musical Eras', status: 'live',
+    source: ['analytics/site/eras/build.ts', 'analytics/site/eras/stats.ts', 'analytics/site/eras/story.ts'],
+    feature: { href: '/eras', name: 'Musical Eras' },
+    question: 'How does the mix of artists and genres change from one quarter to the next?',
+    type: 'Descriptive comparison of distributions, using Jensen–Shannon divergence',
+    method: [
+      'The archive is divided into calendar quarters. Each one is reduced to two sets of shares: how its listening time was divided among artists, and among eight families of genre.',
+      'Each quarter is then compared with the one before. The result is a shift score from 0 to 100, given only when both quarters hold at least five hours of listening. The genre version also needs a known genre for 60% of the time in each. Chapter titles follow fixed rules that look for what stands out from the rest of the archive.',
+    ],
+    steps: ['Group by quarter', 'Compute shares', 'Compare neighbours', 'Score the shift'],
+    equations: [
+      {
+        tex: String.raw`p_a = \frac{m_a}{\sum_{b} m_b}`,
+        meaning: 'A share is an artist’s listening time divided by everyone’s in that quarter. Genre shares are worked out in the same way, from classified time only.',
+        where: [['m_a', 'minutes credited to artist a in the quarter']],
+      },
+      {
+        tex: String.raw`\text{shift} = 100 \cdot \tfrac{1}{2} \sum_{a} \left( p_a \log_2 \frac{p_a}{r_a} + q_a \log_2 \frac{q_a}{r_a} \right), \qquad r_a = \frac{p_a + q_a}{2}`,
+        meaning: 'The Jensen–Shannon divergence measures how far two quarters are from their common average. It is 0 when every artist keeps the same share, and 100 when the two have no artist in common.',
+        where: [['p_a,\\ q_a', 'artist a’s share in this quarter and in the one before'], ['r_a', 'the average of the two']],
+      },
+      {
+        tex: String.raw`N = \exp\Bigl(-\sum_{a} p_a \ln p_a\Bigr)`,
+        meaning: 'Variety, as the number of equally played artists that would be just as varied. It tells whether listening spread out or narrowed.',
+        where: [['N', 'effective number of artists']],
+      },
+    ],
+    validation: 'A shift should be larger than chance alone would produce. The planned test deals the weeks of two neighbouring quarters out at random many times, and compares the real score with those. Scores should also stay much the same when part of the listening is left out.',
+    limitations: 'Quarters have fixed edges, so a change in the middle of one is blurred across it. The score says how much changed, not why, and quiet quarters give noisier scores. A separate detector looks for change points in the weekly mix, but it does not feed this page.',
+  },
+  {
+    id: 'obsession', title: 'Anatomy of an Obsession', status: 'live',
+    source: ['analytics/models/observatory/obsession_analysis.py'],
+    feature: { href: '/observatory#obsession', name: 'Anatomy of an Obsession' },
+    question: 'How does a song or an artist take over, and how quickly does it fade?',
+    type: 'Threshold-based episode detection, with a power-law decay curve fitted by Poisson likelihood',
+    method: [
+      'Plays are counted by week, with at most five of the same song per day so that a track left on overnight is not mistaken for an obsession. An unusually strong week opens an episode, and the strongest one is its peak. The episode reaches out in both directions until four weeks in a row stay at or below 15% of that peak.',
+      'A curve is then fitted to the weeks from the peak on, twelve at most. It gives the half-life: how long it takes for weekly plays to fall by half. If plays drop below a quarter of the peak and later climb back to half of it, that is marked as a return.',
+    ],
+    steps: ['Count weekly plays', 'Find the peak', 'Mark start and end', 'Fit the fade'],
+    equations: [
+      {
+        tex: String.raw`n_{\text{peak}} \ \ge\ \max\bigl(n_{\min},\ 4\,\bar{n}\bigr)`,
+        meaning: 'A week can open an episode only if it is strong both in itself and by that song’s own standards.',
+        where: [[String.raw`n_{\min}`, '8 plays for a song, 25 for an artist'], [String.raw`\bar{n}`, 'its average plays per week since it was first heard']],
+      },
+      {
+        tex: String.raw`n_k \sim \text{Poisson}(\lambda_k), \qquad \lambda_k = A\,(1+k)^{-\beta}`,
+        meaning: 'Plays fall quickly at first and then ever more slowly. The curve is the one that makes the observed weeks most likely.',
+        where: [['k', 'weeks since the peak'], ['A', 'expected plays in the peak week'], [String.raw`\beta`, 'speed of the fade: higher is faster']],
+      },
+      {
+        tex: String.raw`t_{1/2} = 7\,\bigl(2^{1/\beta} - 1\bigr)\ \text{days}`,
+        meaning: 'The time for the curve to fall to half its height. It comes with an 80% range, which is wider when plays jump around. It is left out when the decline is too short or too unclear.',
+        where: [['t_{1/2}', 'half-life, counted from the peak']],
+      },
+    ],
+    validation: 'The model sees three weeks of each obsession and predicts the next four. Its error must be at least 10% below two simple guesses, the average so far and a repeat of last week, and also below a stronger one, half of last week. It must recover known half-lives from simulated plays too. Results reach the site only if every check passes.',
+    limitations: 'The thresholds are choices, and other values would find somewhat different episodes. A smooth fade is also an assumption: a concert or a new release can interrupt it.',
+  },
+  {
+    id: 'universe', title: 'Musical Universe', status: 'proposed',
+    source: ['analytics/models/observatory/musical_universe.py'],
+    feature: { href: '/observatory#universe', name: 'Musical Universe' },
+    question: 'Which artists belong together in the way they are actually heard?',
+    type: 'Weighted network analysis with community detection',
+    method: [
+      'Artists would be linked in three separate networks: who has recorded together, who is played in the same sitting, and who shares genres. A sitting would end after 30 minutes of silence. Two artists would be linked by how much more often they meet than chance predicts, so that the most-played names do not connect to everyone.',
+      'Weak links would be removed, and the Leiden algorithm would look for groups that are more tightly connected inside than outside. Weighted PageRank would then show which artists hold the network together.',
+    ],
+    steps: ['Split into sittings', 'Weigh connections', 'Drop weak links', 'Find communities'],
+    equations: [
+      {
+        tex: String.raw`w_{ab} = \max\left(0,\ \log_2 \frac{P(a,b)}{P(a)\,P(b)}\right)`,
+        meaning: 'Positive pointwise mutual information. It is 0 when two artists share a sitting no more often than chance, and grows as they meet more often than that.',
+        where: [['P(a)', 'share of sittings with artist a'], ['P(a,b)', 'share of sittings with both']],
+      },
+      {
+        tex: String.raw`Q = \frac{1}{2m} \sum_{a,b} \left( w_{ab} - \frac{k_a k_b}{2m} \right) \delta(c_a, c_b)`,
+        meaning: 'Modularity: how much more weight falls inside the groups than in a random network whose artists are equally well connected.',
+        where: [['k_a', 'total weight of artist a’s links'], ['m', 'total weight in the network'], [String.raw`\delta(c_a, c_b)`, '1 if both artists are in the same group, otherwise 0']],
+      },
+    ],
+    validation: 'The groups would have to reappear when sittings are resampled, with an adjusted Rand index of at least 0.6. Modularity would have to be clearly above that of random networks with the same number of links per artist. Links found in older weeks should also predict which artists share later sittings.',
+    limitations: 'Artists can meet in a sitting because of a playlist or shuffle rather than taste. Rarely played artists offer too little evidence to be placed.',
+  },
+  {
+    id: 'forecast', title: 'Wrapped Forecast', status: 'unpublished',
+    source: ['analytics/models/observatory/wrapped_forecast.py'],
+    feature: { href: '/observatory#forecast', name: 'Wrapped Forecast' },
+    question: 'Where will this year’s listening end, and how sure can a forecast be?',
+    type: 'Monte Carlo simulation: resampled weeks and drifting shares',
+    method: [
+      'The rest of the year is imagined 2,000 times. Each version borrows real weeks from the past, mostly recent ones, and lets the overall level wander. Within it, the shares of artists, songs and albums drift around their usual levels, with room left for music not heard yet. Every range and probability is a count over these versions.',
+      'The settings are learned rather than chosen by hand. Many combinations forecast past stretches of 13 weeks, and all those that did about as well as the best are kept, which guards against overfitting.',
+    ],
+    steps: ['Score settings', 'Resample weeks', 'Let shares drift', 'Count outcomes'],
+    equations: [
+      {
+        tex: String.raw`T = y + \sum_{h=1}^{H} W_h \, \exp\Bigl(\sum_{j=1}^{h} \varepsilon_j\Bigr), \qquad \varepsilon_j \sim \mathcal{N}(0, \sigma^2)`,
+        meaning: 'The year’s total is what has been heard so far plus the weeks still to come. Each is a real past week, scaled up or down by a level that wanders.',
+        where: [['y', 'minutes so far this year'], ['W_h', String.raw`a past week drawn at random; a week’s chance halves with every few weeks of age`], [String.raw`\sigma`, 'how far the level can move in a week'], ['H', 'weeks left in the year']],
+      },
+      {
+        tex: String.raw`s_{a,h} = \frac{u_a e^{z_{a,h}}}{o + \sum_b u_b e^{z_{b,h}}}, \qquad z_{a,h} = \rho\, z_{a,h-1} + \eta_{a,h}`,
+        meaning: 'Each artist’s share moves around its usual level. Obsessions tend to fade back to normal while random pushes let others grow. Songs and albums work the same way.',
+        where: [['s_{a,h}', 'artist a’s share of week h'], ['u_a', 'their usual share'], ['z_{a,h}', 'how far above or below usual they are'], [String.raw`\rho`, 'how much of that gap is left a week later'], [String.raw`\eta_{a,h}`, 'a normally distributed random push'], ['o', 'the share of everyone not simulated one by one']],
+      },
+      {
+        tex: String.raw`\text{CRPS} = \mathbb{E}\,|X - x| \;-\; \tfrac{1}{2}\,\mathbb{E}\,|X - X'|`,
+        meaning: 'The score used to compare settings, where lower is better. A forecast is penalised for being wrong and for being needlessly vague.',
+        where: [["X,\\ X'", 'two independent simulated outcomes'], ['x', 'what really happened']],
+      },
+    ],
+    validation: 'The forecast is replayed from the first of every past month using only what was known on that day, settings included. It has to beat two simple guesses: the year’s daily average carried forward, and the pace of the last eight weeks. Its 80% ranges should hold the truth about 80% of the time.',
+    limitations: 'A few years of history are too little to learn seasons, and new releases cannot be foreseen, so ranges are wide early in the year. It forecasts this archive’s year, not Spotify’s own Wrapped, which counts differently.',
+  },
+  {
+    id: 'states', title: 'Listening States', status: 'proposed',
+    source: ['analytics/models/observatory/listening_states.py'],
+    feature: { href: '/observatory#states', name: 'Listening States' },
+    question: 'Does listening keep returning to a few recognisable modes?',
+    type: 'Gaussian hidden Markov model',
+    method: [
+      'Each week would be described by how music was heard rather than who was playing: the amount, variety, repetition, share of new artists, albums played in order, and the length and time of sittings.',
+      'The model would assume that every week belongs to one of a few hidden states, and that the state of one week affects the next. Two to five states would be tried, and the number chosen by how well unseen weeks are described. States would be named by hand, and only afterwards.',
+    ],
+    steps: ['Describe each week', 'Standardise', 'Infer hidden states', 'Name by hand'],
+    equations: [
+      {
+        tex: String.raw`z_{tj} = \frac{x_{tj} - \bar{x}_j}{s_j}`,
+        meaning: 'Every feature would be put on the same scale: its distance from the archive’s own average, in standard deviations.',
+        where: [['x_{tj}', 'feature j in week t'], [String.raw`\bar{x}_j,\ s_j`, 'its average and standard deviation']],
+      },
+      {
+        tex: String.raw`p(\mathbf{z}, S) = \pi_{S_1} \prod_{t=2}^{T} A_{S_{t-1} S_t} \prod_{t=1}^{T} \mathcal{N}\bigl(\mathbf{z}_t \mid \boldsymbol{\mu}_{S_t}, \boldsymbol{\Sigma}_{S_t}\bigr)`,
+        meaning: 'The chance of a whole sequence of weeks: where it starts, how states follow one another, and how typical each week is of its state.',
+        where: [['S_t', 'the hidden state in week t'], [String.raw`\pi`, 'chances of the first state'], ['A_{ij}', 'chance that state i is followed by state j'], [String.raw`\boldsymbol{\mu}_i,\ \boldsymbol{\Sigma}_i`, 'the average and spread of weeks in state i']],
+      },
+    ],
+    validation: 'The same states would have to come back from many random starting points, with an adjusted Rand index of at least 0.7. Unseen weeks would have to be described better than by a single average state, and better than by a Gaussian mixture, which ignores the order of weeks. The model should also recover known states from simulated weeks.',
+    limitations: 'One week is a single observation, so a state must return several times before it can be trusted. The features decide which states can be found at all.',
+  },
+]

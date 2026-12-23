@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import Link from 'next/link'
 import { familyName, UNCLASSIFIED } from '@/analytics/site/eras/taxonomy'
 import type { Chapter, EraAlbum, EraArchive, Mover, Newcomer } from '@/analytics/site/eras/types'
 import { fmtDay, label, MetricToggle, num, plural, SectionHead, TrackList, type Metric } from '@/app/components/editorial'
@@ -172,6 +173,7 @@ function Direction({ chapter: c, previous }: { chapter: Chapter; previous?: Chap
             <div className={s.scale} aria-hidden><i style={{ left: `${d.artistShift}%` }} /></div>
             <p>{d.ranked > 2 && (d.rank === 1 ? `The largest change of artists between any two chapters. ` : d.rank === d.ranked ? 'The smallest change of artists between any two chapters. ' : `Number ${d.rank} of ${d.ranked} changes, largest first. `)}0 is the same artists in the same proportions, 100 is no artist in common.</p>
             {d.genreShift != null && <p>By genre the score is {d.genreShift.toFixed(1)}. With only eight families it runs far lower than the score for artists.</p>}
+            <p><Link href="/methodology#eras" className={s.how} aria-label="How the shift score works">How it works</Link></p>
           </>}
         </div>
         <div className={s.shifts}>

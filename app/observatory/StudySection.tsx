@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import Link from 'next/link'
 import type { Study } from './studies'
 import s from './observatory.module.css'
 
@@ -10,6 +11,8 @@ export function StudySection({ study, number, sample, children }: { study: Study
         <span className={s.label}>STUDY {number}{sample && ' · SAMPLE DATA'}</span>
         <h2 id={`${study.anchor}-title`}>{study.title}</h2>
         <p>{study.question}</p>
+        {/* The research notes use the same anchors */}
+        <Link href={`/methodology#${study.anchor}`} className={s.how} aria-label={`How it works: ${study.title}`}>How it works</Link>
       </header>
       {children}
     </section>

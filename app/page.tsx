@@ -24,6 +24,12 @@ export default function Home() {
       <VinylReveal />
       <div className="ed-wrap">
         <Flowchart />
+        <section className={s.research} aria-labelledby="research-title">
+          <p className={s.researchLabel}>RESEARCH &amp; METHODOLOGY</p>
+          <h2 id="research-title">Beyond the numbers.</h2>
+          <p>Explore the statistical methods, models and validation behind the insights presented throughout Tay Music DB.</p>
+          <Link href="/methodology" className={s.enter}>Explore the methodology</Link>
+        </section>
         <footer className={s.foot}>A personal project by Theo Au-Yeung · Est. December 2026</footer>
       </div>
     </>

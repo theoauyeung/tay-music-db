@@ -150,6 +150,17 @@ A research publication in four studies, at `/observatory`. Same palette, type an
 
 ---
 
+### Methodology
+
+How the figures are made, at `/methodology`. Code: `app/methodology/`, `app/research/`. Reached from the homepage, below the flowchart, and from "How it works" links in Musical Eras and the Observatory; it is not in the navigation.
+
+- Six research notes in one fixed order: question, model type, methodology, formulas, validation, results, limitations. The label over each title says whether the method is in use, in development or proposed.
+- Formulas are typeset on the server with KaTeX. On a phone a long one scrolls sideways.
+- A note without results says "Results forthcoming.", never an empty chart.
+- **Research figures** share one theme, `app/research/theme.json`, on the web and in Python. The rules are in `CLAUDE.md`.
+
+---
+
 ## Implementation Rules
 
 - Implement one complete editorial page for approval before extending the design across the application

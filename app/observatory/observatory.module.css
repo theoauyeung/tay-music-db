@@ -20,6 +20,7 @@
 .studyHead { margin-bottom: 36px; }
 .studyHead h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(34px, 4.6vw, 50px); line-height: 1.08; letter-spacing: -0.015em; margin-top: 8px; }
 .studyHead p { font-family: var(--serif); font-style: italic; font-size: 19px; color: var(--muted); margin-top: 10px; }
+.how { display: inline-block; font-size: 13px; padding: 8px 0; margin-top: 4px; text-decoration: underline; text-underline-offset: 3px; }
 .subhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 24px; margin: 44px 0 14px; }
 .subhead h3 { font-family: var(--serif); font-weight: 400; font-size: 24px; line-height: 1.2; }
 .meaning { font-size: 13px; color: var(--muted); }
