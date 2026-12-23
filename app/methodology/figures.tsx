@@ -1,85 +1,12 @@
 'use client'
 
 import type { Evaluations } from '@/analytics/site/observatory/evaluations'
-import { familyName } from '@/analytics/site/eras/taxonomy'
 import { Plot, type LegendItem } from '@/app/research/Plot'
 import { CATEGORICAL, MUTED, ROLE, THEME } from '@/app/research/theme'
 
 const path = (points: Array<[number, number]>) => points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')
 const pct = (v: number) => `${Math.round(v * 100)}%`
 const steps = (top: number, by: number) => Array.from({ length: Math.round(top / by) + 1 }, (_, i) => i * by)
-
-/** An ellipse around points, tilted along their longest direction. Only a guide for the eye. */
-function around(points: Array<[number, number]>, margin: number) {
-  const mean = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length
-  const mx = mean(points.map(p => p[0])), my = mean(points.map(p => p[1]))
-  const sxx = mean(points.map(p => (p[0] - mx) ** 2)), syy = mean(points.map(p => (p[1] - my) ** 2)), sxy = mean(points.map(p => (p[0] - mx) * (p[1] - my)))
-  const angle = Math.atan2(2 * sxy, sxx - syy) / 2, cos = Math.cos(angle), sin = Math.sin(angle)
-  const along = points.map(p => p[0] * cos + p[1] * sin), across = points.map(p => p[1] * cos - p[0] * sin)
-  const half = (v: number[]) => (Math.max(...v) - Math.min(...v)) / 2, centre = (v: number[]) => (Math.max(...v) + Math.min(...v)) / 2
-  const [u, v] = [centre(along), centre(across)], a = half(along) + margin, b = Math.max(half(across) + margin, a * 0.45)
-  // Never thinner than about half its length, and grown until every point is inside
-  const grow = Math.max(1, ...points.map((_, i) => Math.hypot((along[i] - u) / (a - margin / 2), (across[i] - v) / (b - margin / 2))))
-  const rx = a * grow, ry = b * grow, cx = u * cos - v * sin, cy = u * sin + v * cos, tall = Math.hypot(rx * sin, ry * cos)
-  const lean = (rx ** 2 - ry ** 2) * sin * cos / tall  // how far its top and bottom are from the middle
-  // Rounded, as the server and the browser can differ in the last digit
-  const r = (n: number) => Math.round(n * 100) / 100
-  return { cx: r(cx), cy: r(cy), rx: r(rx), ry: r(ry), tilt: r(angle * 180 / Math.PI), top: [r(cx - lean), r(cy - tall)], bottom: [r(cx + lean), r(cy + tall)] }
-}
-
-/** Quarters by their mix of genres. One unit is as long across as it is up, so distances can be compared. */
-export function JourneyFigure({ journey: { quarters, years, axes } }: { journey: NonNullable<Evaluations['journey']> }) {
-  const color = (id: string) => CATEGORICAL[years.findIndex(y => id.startsWith(String(y.year))) % CATEGORICAL.length]
-  const xs = quarters.map(q => q.x), ys = quarters.map(q => q.y)
-  const span = (v: number[]) => Math.max(...v) - Math.min(...v), middle = (v: number[]) => (Math.max(...v) + Math.min(...v)) / 2
-  const axis = (n: 0 | 1) => `Principal component ${n + 1}, ${pct(axes[n].explained)} of the differences: from ${familyName(axes[n].low)} to ${familyName(axes[n].high)}`
-  const first = quarters[0], last = quarters[quarters.length - 1]
-  return (
-    <Plot kicker="Figure 2 / Dimensionality reduction" title="The journey of a musical identity" height={w => (w < 520 ? 360 : 480)} bare
-      summary={`${quarters.length} quarters as points, joined in order from ${first.id} to ${last.id}. ${years.map(y => `${y.year} stands out for ${familyName(y.genre)}`).join('. ')}.`}
-      x={{ domain: [0, 1], ticks: [], label: axis(0) }} y={{ domain: [0, 1], ticks: [], label: axis(1) }}
-      legend={years.map((y, i) => ({ name: String(y.year), color: CATEGORICAL[i % CATEGORICAL.length], mark: 'dot' }))}>
-      {({ width, height }) => {
-        const narrow = width < 520, pad = narrow ? 34 : 64
-        const unit = Math.min((width - 2 * pad) / span(xs), (height - (narrow ? 130 : 150)) / span(ys))
-        const px = (v: number) => width / 2 + (v - middle(xs)) * unit, py = (v: number) => height / 2 - (v - middle(ys)) * unit
-        const r = narrow ? 5 : 7
-        const areas = years.map(y => {
-          const mine = quarters.filter(q => q.id.startsWith(String(y.year)))
-          return { ...y, n: mine.length, ...around(mine.map(q => [px(q.x), py(q.y)]), r * 2.5) }
-        }).filter(a => a.n > 1)
-        // Each name goes on the first free side of its point
-        const taken = quarters.map(q => ({ x: px(q.x), y: py(q.y), w: r + 2, h: r + 2 }))
-        const free = (b: { x: number; y: number; w: number; h: number }) => b.x - b.w > 0 && b.x + b.w < width && b.y - b.h > 0 && b.y + b.h < height && taken.every(t => Math.abs(t.x - b.x) >= t.w + b.w || Math.abs(t.y - b.y) >= t.h + b.h)
-        const place = (spots: Array<[number, number]>, w: number, h: number) => {
-          const boxes = spots.map(([x, y]) => ({ x: Math.min(Math.max(x, w + 1), width - w - 1), y, w, h })), b = boxes.find(free) ?? boxes[0]
-          taken.push(b)
-          return b
-        }
-        const size = narrow ? 16 : 20
-        const names = areas.map(a => ({ ...a, at: place([0.7, 1.9].flatMap(gap => {
-          const above = [a.top[0], a.top[1] - size * gap], below = [a.bottom[0], a.bottom[1] + size * gap]
-          return [above, below].flatMap(([x, y]) => [0, -40, 40].map((d): [number, number] => [x + d, y]))
-        }).filter(([x, y]) => !areas.some(o => o !== a && Math.abs(x - o.cx) < o.rx && y > o.top[1] && y < o.bottom[1])), familyName(a.genre).length * size * 0.25, size * 0.6) }))
-        const labels = quarters.map(q => {
-          const x = px(q.x), y = py(q.y), d = r + 13
-          return { q, at: place([[x + d, y], [x - d, y], [x, y - d], [x, y + d], [x + d * 0.8, y - d * 0.7], [x + d * 0.8, y + d * 0.7], [x - d * 0.8, y - d * 0.7], [x - d * 0.8, y + d * 0.7]], 9, 6) }
-        })
-        const grid = Array.from({ length: 5 }, (_, i) => 30 + i * (height - 60) / 4)
-        return (
-          <>
-            {grid.map(y => <line key={y} x1={0} x2={width} y1={y} y2={y} stroke={THEME.rule} strokeWidth={THEME.line.grid} />)}
-            {areas.map(a => <ellipse key={a.year} cx={a.cx} cy={a.cy} rx={a.rx} ry={a.ry} transform={`rotate(${a.tilt} ${a.cx} ${a.cy})`} fill={color(String(a.year))} fillOpacity={THEME.bandOpacity} />)}
-            <path d={path(quarters.map(q => [px(q.x), py(q.y)]))} fill="none" stroke={ROLE.reference} strokeWidth={THEME.line.baseline} strokeDasharray="5 4" />
-            {quarters.map(q => <circle key={q.id} cx={px(q.x)} cy={py(q.y)} r={r} fill={color(q.id)} stroke={THEME.background} strokeWidth={2}><title>{`${q.id.slice(0, 4)}, quarter ${q.id.slice(-1)}`}</title></circle>)}
-            {labels.map(({ q, at }) => <text key={q.id} x={at.x} y={at.y + 4} textAnchor="middle" fontSize={THEME.size.label} fill={MUTED} stroke={THEME.background} strokeWidth={3} paintOrder="stroke">{`Q${q.id.slice(-1)}`}</text>)}
-            {names.map(a => <text key={a.year} x={a.at.x} y={a.at.y + size * 0.35} textAnchor="middle" fontSize={size} fontFamily="var(--serif)" fill={THEME.ink} stroke={THEME.background} strokeWidth={4} paintOrder="stroke">{familyName(a.genre)}</text>)}
-          </>
-        )
-      }}
-    </Plot>
-  )
-}
 
 export function DeclineFigure({ weeks, seen }: { weeks: Evaluations['obsession']['weeks']; seen: number }) {
   const last = weeks[weeks.length - 1].day, cut = (weeks[seen - 1].day + weeks[seen].day) / 2, hidden = weeks.slice(seen)

@@ -4,7 +4,6 @@ The figures behind the Results on /methodology, measured on the real archive.
     python evaluate.py evaluations.json
 
 Each part repeats a model's own test and keeps the detail that the test averages away:
-    journey     every quarter's genres on one map
     eras        do 60-, 90- and 120-day windows find the same shifts?
     obsession   three weeks after a peak are seen, the next four are predicted
     forecast    the year's total, forecast from the first of every month
@@ -90,34 +89,6 @@ def evaluate_eras(listens: list[dict], credits: list[dict], timezone: str) -> di
     }
 
 
-def evaluate_journey(chapters: list[dict]) -> dict | None:
-    """Principal components of the genre mix of each quarter, as worked out for Musical Eras.
-
-    Square roots of shares are used, so that straight distances compare mixes fairly (Hellinger distance)."""
-    quarters = [c for c in chapters if c["ms"] >= 5 * 3_600_000 and sum(g["share"] for g in c["genres"] if g["id"] != "unclassified") >= 0.6]
-    if len(quarters) < 6:
-        return None
-    genres = sorted({g["id"] for c in quarters for g in c["genres"]} - {"unclassified"})
-    shares = np.array([[next((g["share"] for g in c["genres"] if g["id"] == name), 0) for name in genres] for c in quarters])
-    shares /= shares.sum(axis=1, keepdims=True)
-    roots = np.sqrt(shares)
-    centred = roots - roots.mean(axis=0)
-    left, size, axes = np.linalg.svd(centred, full_matrices=False)
-    at = left[:, :2] * size[:2]
-    for axis in range(2):  # the sign of a component is arbitrary: time runs to the right and up
-        if at[-1, axis] < at[0, axis]:
-            at[:, axis], axes[axis] = -at[:, axis], -axes[axis]
-    years, usual = sorted({c["year"] for c in quarters}), shares.mean(axis=0)
-    typical = {y: shares[[c["year"] == y for c in quarters]].mean(axis=0) for y in years}
-    stands_out = {y: int((mix - usual).argmax()) for y, mix in typical.items()}
-    return {
-        "quarters": [{"id": c["id"], "x": round(float(x), 4), "y": round(float(y), 4)} for c, (x, y) in zip(quarters, at)],
-        # A year goes by the genre furthest above the average quarter
-        "years": [{"year": y, "genre": genres[g], "share": round(float(typical[y][g]), 4), "usual": round(float(usual[g]), 4)} for y, g in stands_out.items()],
-        "axes": [{"explained": round(float(size[a] ** 2 / (size ** 2).sum()), 4), "low": genres[int(axes[a].argmin())], "high": genres[int(axes[a].argmax())]} for a in range(2)],
-    }
-
-
 # ─── Anatomy of an Obsession ─────────────────────────────────────────────────
 
 def evaluate_obsessions(listens: list[dict], credits: list[dict], timezone: str, today: datetime.date) -> dict:
@@ -200,14 +171,13 @@ def evaluate_forecast(listens: list[dict], timezone: str, last_day: datetime.dat
     }
 
 
-def evaluate(listens: list[dict], credits: list[dict], chapters: list[dict], timezone: str, now: datetime.datetime) -> dict:
+def evaluate(listens: list[dict], credits: list[dict], timezone: str, now: datetime.datetime) -> dict:
     today = now.astimezone(ZoneInfo(timezone)).date()
     yesterday = today - datetime.timedelta(days=1)
     past = [l for l in listens if local_day(l["listened_at"], timezone) <= yesterday]
     ids = {l["id"] for l in past}
     return {
         "schema_version": 1, "generated_at": now.isoformat(),
-        "journey": evaluate_journey(chapters),
         "eras": evaluate_eras(past, [c for c in credits if c["listen_id"] in ids], timezone),
         "obsession": evaluate_obsessions(listens, credits, timezone, today),
         "forecast": evaluate_forecast(past, timezone, yesterday),
@@ -217,9 +187,7 @@ def evaluate(listens: list[dict], credits: list[dict], chapters: list[dict], tim
 if __name__ == "__main__":
     from lib.attribution import load_archive
     from lib.config import archive_timezone
-    from observatory.musical_universe import saved
 
-    chapters = (saved("eras", "archive.json") or {"chapters": []})["chapters"]
-    out = evaluate(*load_archive(), chapters, archive_timezone(), datetime.datetime.now(datetime.timezone.utc))
+    out = evaluate(*load_archive(), archive_timezone(), datetime.datetime.now(datetime.timezone.utc))
     Path(sys.argv[1]).write_text(json.dumps(out))
     print("Evaluated:", ", ".join(k for k in out if isinstance(out[k], dict)))

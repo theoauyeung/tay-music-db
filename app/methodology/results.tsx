@@ -1,16 +1,12 @@
 import type { Evaluations } from '@/analytics/site/observatory/evaluations'
-import { familyName } from '@/analytics/site/eras/taxonomy'
 import type { ResearchResults } from '@/app/research/Results'
-import { BacktestFigure, DeclineFigure, JourneyFigure } from './figures'
+import { BacktestFigure, DeclineFigure } from './figures'
 import type { NoteId } from './notes'
 
 const pct = (v: number, digits = 0) => `${(v * 100).toFixed(digits)}%`
 const day = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
 const month = (d: string) => new Date(d).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
-
-/** "2024-q3" as "the third quarter of 2024" */
-const quarter = (id: string) => `the ${['first', 'second', 'third', 'fourth'][Number(id.slice(-1)) - 1]} quarter of ${id.slice(0, 4)}`
 
 /** "June, July and August" */
 const list = (x: string[]) => (x.length < 2 ? x.join('') : `${x.slice(0, -1).join(', ')} and ${x[x.length - 1]}`)
@@ -22,11 +18,8 @@ const list = (x: string[]) => (x.length < 2 ? x.join('') : `${x.slice(0, -1).joi
  */
 export function buildResults(e: Evaluations | null): Partial<Record<NoteId, ResearchResults>> {
   if (!e) return {}
-  const { journey: j, eras, obsession: o, forecast: f } = e
+  const { obsession: o, forecast: f } = e
   const model = { version: '1', updated: new Date(e.generated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Los_Angeles' }) }
-
-  const peak = eras.points.reduce((a, b) => (b.d90 > a.d90 ? b : a)), calm = eras.points.reduce((a, b) => (b.d90 < a.d90 ? b : a))
-  const alike = Math.min(eras.agreement.d60, eras.agreement.d120)
 
   const lead = 1 - o.errors.model / o.errors['half of last week']
   const hidden = o.weeks.slice(o.seen_weeks)
@@ -38,17 +31,6 @@ export function buildResults(e: Evaluations | null): Partial<Record<NoteId, Rese
   const best = RIVALS.reduce((a, b) => (f.errors[b[0]] < f.errors[a[0]] ? b : a))
 
   return {
-    eras: j ? {
-      figure: <JourneyFigure journey={j} />,
-      metrics: [
-        { label: 'Shown by the map', value: pct(j.axes[0].explained + j.axes[1].explained), note: 'of the differences in genre between quarters' },
-        { label: 'Agreement between windows', value: alike.toFixed(2), note: 'lowest correlation of shifts over 60 or 120 days with those over 90; 1 is identical' },
-        { label: 'Larger than chance', value: `${eras.beyond_chance.dates} of ${eras.beyond_chance.of}`, note: 'dates whose shift exceeds 95% of random reshuffles of the same weeks' },
-      ],
-      interpretation: `${j.years.map(y => `${y.year} stands out for ${familyName(y.genre)}, with ${pct(y.share)} of the time against ${pct(y.usual)} in an average quarter`).join('; ')}. Quarters close together sounded alike, so a long step is a big change; the shaded areas only mark the years, and were not found by the model. ${alike >= 0.8 ? 'The shifts do not depend on using quarters: windows of 60, 90 and 120 days rise and fall together, partly because the shorter ones lie inside the longer.' : 'Some shifts depend on the length of the window chosen.'} The largest change falls around ${month(peak.date)} and the smallest around ${month(calm.date)}.`,
-      evaluation: { data: `${j.quarters.length} quarters for the map, and the first of every month for the shifts`, period: `${quarter(j.quarters[0].id)} to ${quarter(j.quarters[j.quarters.length - 1].id)}` },
-      model,
-    } : undefined,
     obsession: {
       figure: <DeclineFigure weeks={o.weeks} seen={o.seen_weeks} />,
       metrics: [

@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from 'react'
 import Link from 'next/link'
 import { Results, type ResearchResults } from '@/app/research/Results'
 import { Formula } from './Formula'
-import { STATUS, type Note } from './notes'
+import { STATUS, WITHOUT_RESULTS, type Note } from './notes'
 import s from './methodology.module.css'
 
 /** One study in the shared format, so that every note reads in the same order. */
@@ -34,7 +34,7 @@ export function ResearchNote({ note: n, number, results }: { note: Note; number:
       </Row>
       <Row title="Validation framework"><p>{n.validation}</p></Row>
       {/* Data & Measurement prepares the record and is not a model, so it has none */}
-      {n.id !== 'data' && <Row title="Results"><Results results={results} /></Row>}
+      {!WITHOUT_RESULTS.includes(n.id) && <Row title="Results"><Results results={results} /></Row>}
       <Row title="Limitations"><p>{n.limitations}</p></Row>
       <p className={s.back}><Link href={n.feature.href}>See {n.feature.name}</Link></p>
     </section>

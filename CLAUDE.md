@@ -23,4 +23,4 @@ Every methodology, validation or model figure must look designed for Tay Music D
 
 - Notes are in `app/methodology/notes.ts` and describe what the code does. When a method or a setting changes, change its note.
 - `status`: `live` (figures on the site), `unpublished` (built, not shown), `proposed` (a design only). Never write about a proposed model as if it had been fitted or tested.
-- Results are measured by `analytics/models/evaluate.py`, stored privately, and turned into text and figures by `app/methodology/results.tsx` and `figures.tsx`. Data & Measurement has none. Only real figures from a real evaluation, with its data, period, model version and date. No sample or simulated findings.
+- Results are measured by `analytics/models/evaluate.py`, stored privately, and turned into text and figures by `app/methodology/results.tsx` and `figures.tsx`. Data & Measurement and Musical Eras have none. Only real figures from a real evaluation, with its data, period, model version and date. No sample or simulated findings.
