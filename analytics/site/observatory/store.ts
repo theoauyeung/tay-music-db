@@ -8,7 +8,7 @@ export const BUCKET = 'observatory'
 export const fileOf = (feature: Feature) => `${feature}.json`
 
 /** Models that publish. Add the next one here. */
-export const LIVE = ['obsession_analysis', 'musical_universe'] as const
+export const LIVE = ['obsession_analysis', 'musical_universe', 'wrapped_forecast'] as const
 
 const saved = unstable_cache(
   async (feature: Feature) => readJson<unknown>(createServerClient(), BUCKET, fileOf(feature)),

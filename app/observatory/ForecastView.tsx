@@ -50,7 +50,7 @@ function Trajectory({ f }: { f: ForecastResult }) {
         <line x1={LEFT} x2={W} y1={BASE} y2={BASE} stroke={INK} />
         <line x1={now.x} x2={now.x} y1={TOP - 10} y2={BASE} stroke={INK} />
         <text x={now.x - 10} y={TOP} textAnchor="end" fontSize={12} fill={INK}>Observed</text>
-        <text x={now.x + 10} y={TOP} fontSize={12} fill={INK}>Projected</text>
+        {W - now.x > 70 && <text x={now.x + 10} y={TOP} fontSize={12} fill={INK}>Projected</text>}
         {p && <g><line x1={x(p.date)} x2={x(p.date)} y1={TOP} y2={BASE} stroke={MUTED} /><circle cx={x(p.date)} cy={y(p.projected?.estimate ?? p.observed!)} r={4.5} fill={INK} stroke="#F7F5EF" strokeWidth={2} /></g>}
       </svg>
     </Figure>
@@ -129,7 +129,7 @@ export function ForecastView({ result: f }: { result: ForecastResult }) {
           </div>
         </div>
       </div>
-      <div className={s.subhead}><h3>How the forecast has changed</h3><p className={s.meaning}>Projected total and favourite at each date. Never revised afterwards.</p></div>
+      <div className={s.subhead}><h3>How the forecast has changed</h3><p className={s.meaning}>Projected total and favourite at each date. {f.year === 2026 ? 'The months up to November were worked out afterwards, using only what was known on each date; from December on, each is kept as it was made.' : 'Never revised afterwards.'}</p></div>
       <Snapshots f={f} />
       <DataTable title="Figures behind the chart" head={['Date', 'Observed', 'Projected', '90% range']}
         rows={f.trajectory.map(p => [day(p.date), p.observed == null ? '—' : num(p.observed), p.projected ? num(p.projected.estimate) : '—', p.projected ? `${num(p.projected.low90)}–${num(p.projected.high90)}` : '—'])} />

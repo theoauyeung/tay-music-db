@@ -160,7 +160,7 @@ export const NOTES: Note[] = [
     limitations: 'Artists can meet because of a playlist or an album of duets rather than taste. Artists heard in fewer than 30 sittings are not placed, and a favourite who is played with everyone may have no link. The stretch and half-year were chosen by comparing several values on this same archive, so the test on later listening is somewhat flattering. Guest credits are still incomplete for older listening, so some recording links are missing.',
   },
   {
-    id: 'forecast', title: 'Wrapped Forecast', status: 'unpublished',
+    id: 'forecast', title: 'Wrapped Forecast', status: 'live',
     source: ['analytics/models/observatory/wrapped_forecast.py'],
     feature: { href: '/observatory#forecast', name: 'Wrapped Forecast' },
     question: 'Where will this year’s listening end, and how sure can a forecast be?',

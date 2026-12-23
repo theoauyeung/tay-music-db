@@ -129,6 +129,16 @@ jobs:
         if: ${{ !cancelled() }}
         run: npx tsx --tsconfig tsconfig.workers.json data/jobs/observatory.ts --file="$RUNNER_TEMP/universe.json"
 
+      - name: Forecast the year
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: python -m observatory.wrapped_forecast "$RUNNER_TEMP/forecast.json" | grep -E '^(PASS|FAIL)'
+        working-directory: analytics/models
+
+      - name: Publish the forecast
+        if: ${{ !cancelled() }}
+        run: npx tsx --tsconfig tsconfig.workers.json data/jobs/observatory.ts --file="$RUNNER_TEMP/forecast.json"
+
       - name: Measure the results for the methodology page
         if: ${{ !cancelled() }}
         run: python evaluate.py "$RUNNER_TEMP/evaluations.json"

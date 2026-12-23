@@ -4,13 +4,14 @@
  * pictures, and store it as one file. Reads the listening tables only; writes to the
  * "observatory" storage bucket. A result that failed is not stored, so the last good one stays.
  *
- * First, in analytics/models:  python -m observatory.obsession_analysis result.json  (or musical_universe)
+ * First, in analytics/models:  python -m observatory.obsession_analysis result.json  (or musical_universe, wrapped_forecast)
  * Then: npx tsx --tsconfig tsconfig.workers.json data/jobs/observatory.ts --file=result.json [--local=folder]
  *   --local   keep the file in a folder instead: for a preview, nothing is uploaded
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
-import { publishable, type Envelope, type Results } from '@/analytics/site/observatory/schemas'
+import { publishable, type Envelope, type ForecastSnapshot, type Results } from '@/analytics/site/observatory/schemas'
+import { keepSnapshots, SNAPSHOTS_FILE } from '@/analytics/site/observatory/snapshots'
 import { BUCKET, fileOf, LIVE } from '@/analytics/site/observatory/store'
 import { addPictures, type Pictured } from '@/data/artwork/finder'
 import { readJson, writeJson } from '@/data/database/json-files'
@@ -23,7 +24,9 @@ type Result = NonNullable<Results[(typeof LIVE)[number]]>
 /** Everything in a result that wants a picture. */
 function pictured(r: Result): Pictured[] {
   if (r.feature === 'obsession_analysis') return (r as Envelope<'obsession_analysis'>).result.episodes
-  return (r as Envelope<'musical_universe'>).result.artists.map(a => ({
+  const artists: Array<{ artist_id: string; name: string; image_url: string | null }> = r.feature === 'wrapped_forecast'
+    ? (r as Envelope<'wrapped_forecast'>).result.number_one : (r as Envelope<'musical_universe'>).result.artists
+  return artists.map(a => ({
     entity_type: 'artist', entity_id: a.artist_id, name: a.name, artist_name: a.name,
     get image_url() { return a.image_url }, set image_url(url) { a.image_url = url ?? null },
   }))
@@ -38,14 +41,25 @@ async function main() {
   }
 
   const db = createServerClient(), items = pictured(result)
-  const target = LOCAL && join(LOCAL, fileOf(FEATURE))
-  const before = target ? (existsSync(target) ? JSON.parse(readFileSync(target, 'utf8')) as Result : null) : await readJson<Result>(db, BUCKET, fileOf(FEATURE))
+  const read = async <T>(name: string): Promise<T | null> => {
+    if (!LOCAL) return readJson<T>(db, BUCKET, name)
+    return existsSync(join(LOCAL, name)) ? JSON.parse(readFileSync(join(LOCAL, name), 'utf8')) as T : null
+  }
+  const write = async (name: string, value: unknown) => {
+    if (!LOCAL) return writeJson(db, BUCKET, name, value)
+    mkdirSync(LOCAL, { recursive: true })
+    writeFileSync(join(LOCAL, name), JSON.stringify(value), { mode: 0o600 })
+  }
+  const before = await read<Result>(fileOf(FEATURE))
   await addPictures(db, items, before ? pictured(before) : undefined)
 
-  if (target) {
-    mkdirSync(LOCAL!, { recursive: true })
-    writeFileSync(target, JSON.stringify(result), { mode: 0o600 })
-  } else await writeJson(db, BUCKET, fileOf(FEATURE), result)
+  if (result.feature === 'wrapped_forecast') {
+    const forecast = (result as Envelope<'wrapped_forecast'>).result
+    const kept = keepSnapshots(await read<ForecastSnapshot[]>(SNAPSHOTS_FILE) ?? [], forecast.snapshots)
+    forecast.snapshots = kept.shown
+    await write(SNAPSHOTS_FILE, kept.saved)
+  }
+  await write(fileOf(FEATURE), result)
   const missing = items.filter(e => !e.image_url).length
   console.log(`${FEATURE}: ${items.length} pictured items ${LOCAL ? 'kept locally' : 'published'}, ${missing} without a picture`)
 }

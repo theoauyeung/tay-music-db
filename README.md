@@ -9,7 +9,7 @@ A personal music analytics system built on ListenBrainz listening history (conne
 - **Rotation detection** — classifies tracks/artists/albums as *New in Rotation* (recently discovered) or *Back in Rotation* (returning after a gap)
 - **Era detection** — finds the weeks where the mix of artists changed more than chance would explain (computed; no page shows eras yet)
 - **Calendar stats** — yearly / monthly / weekly breakdowns with period navigation, timezone-aware boundaries
-- **The Observatory** — four statistical studies. Obsessions and the artist networks are built, the year-end forecast is tested but not shown yet, and listening states are still a design. See `docs/observatory-roadmap.md`
+- **The Observatory** — four statistical studies. Obsessions, the artist networks and the year-end forecast are built; listening states are still a design. See `docs/observatory-roadmap.md`
 - **Monthly Issue** — a versioned snapshot of each month's listening: top artists/tracks/albums, rotation highlights, personal records
 
 ## Stack

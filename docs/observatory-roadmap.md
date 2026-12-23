@@ -1,8 +1,8 @@
 # The Observatory: roadmap
 
 The Observatory has a page, a design, schemas and three models: Anatomy of an Obsession,
-Musical Universe and Wrapped Forecast (not on the page yet: its monthly snapshots must first
-be saved and kept). Listening States is a documented placeholder. This is the order to build them in, and what each needs first.
+Musical Universe and Wrapped Forecast, whose month-end forecasts are kept in
+`forecast_snapshots.json` as first published. Listening States is a documented placeholder. This is the order to build them in, and what each needs first.
 
 ## What exists
 
@@ -38,20 +38,8 @@ minimum and may meet several at once.
 - Add sessions (a 30-minute silence ends one) and weekly features to `lib/`. Three of
   the four models use them.
 - Results are one file per model in the private `observatory` storage bucket, written by
-  `data/jobs/observatory.ts` and read by `loadResults()` through `publishable()`. If past
-  results should ever be kept too (the forecast needs that), add a table:
-
-  ```sql
-  CREATE TABLE observatory_results (
-    id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    feature      text NOT NULL,
-    generated_at timestamptz NOT NULL DEFAULT now(),
-    envelope     jsonb NOT NULL
-  );
-  CREATE INDEX ON observatory_results (feature, generated_at DESC);
-  ```
-
-  Not created yet. Migration 014's grants must be repeated for it.
+  `data/jobs/observatory.ts` and read by `loadResults()` through `publishable()`.
+  Month-end forecasts are also kept for good, in `forecast_snapshots.json`.
 - The weekly job is "Observatory" in `analytics.yml`. Each model calls `check_envelope()`
   before saving; add new ones there and to `LIVE` in `analytics/site/observatory/store.ts`.
 
