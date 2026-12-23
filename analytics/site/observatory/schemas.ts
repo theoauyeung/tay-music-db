@@ -163,9 +163,14 @@ export function publishable<F extends Feature>(feature: F, raw: unknown): Envelo
 }
 
 /**
- * Results for the live page. Empty until a model exists: the first one adds its
- * stored result here, through publishable(). See docs/observatory-roadmap.md.
+ * Results for the live page. Nothing is published yet: a model's result can so far
+ * only be looked at on your own computer, by naming the folder it was written to:
+ *   OBSERVATORY_LOCAL=data/my_spotify_data/derived npm run dev
+ * There, a result that failed its test is shown too, marked as a draft. See docs/observatory-roadmap.md.
  */
 export async function loadResults(): Promise<Results> {
-  return {}
+  const folder = process.env.OBSERVATORY_LOCAL
+  if (!folder) return {}
+  const { localResults } = await import('./local')
+  return localResults(folder)
 }

@@ -32,7 +32,7 @@ def test_mistakes_are_found():
         assert expected in found
 
 
-@pytest.mark.parametrize("feature", FEATURES)
+@pytest.mark.parametrize("feature", [f for f in FEATURES if f != "obsession_analysis"])
 def test_placeholders_refuse_to_run(feature):
     module = importlib.import_module(f"observatory.{feature}")
     assert module.FEATURE == feature and minimums(feature)

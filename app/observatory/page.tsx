@@ -41,8 +41,8 @@ export default async function ObservatoryPage() {
             <p className={s.subtitle}>An ongoing study of a changing musical identity.</p>
           </div>
           <div className={s.contents}>
-            <p>Four studies of how listening changes, built on every play in this archive. None has results yet: each one opens when there is enough history to support it and its model has passed its test.</p>
-            <ol>{STUDIES.map(x => <li key={x.anchor}><a href={`#${x.anchor}`}>{x.title}</a><span>{results[x.feature] ? 'Published' : 'Collecting'}</span></li>)}</ol>
+            <p>Four studies of how listening changes, built on every play in this archive. {Object.keys(results).length === 0 && 'None has results yet. '}Each one opens when there is enough history to support it and its model has passed its test.</p>
+            <ol>{STUDIES.map(x => <li key={x.anchor}><a href={`#${x.anchor}`}>{x.title}</a><span>{!results[x.feature] ? 'Collecting' : results[x.feature]!.validation.passed ? 'Published' : 'Draft · test not passed'}</span></li>)}</ol>
           </div>
         </section>
         {STUDIES.map((study, i) => (

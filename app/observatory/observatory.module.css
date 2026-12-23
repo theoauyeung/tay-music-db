@@ -65,7 +65,7 @@
 .progress p strong { color: var(--ink); font-weight: 600; }
 
 /* 1. Obsession */
-.obsession { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 32px 56px; }
+.obsession { scroll-margin-top: 24px; display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 32px 56px; }
 .plate { position: relative; aspect-ratio: 1; }
 .featureName { font-family: var(--serif); font-weight: 400; font-size: 34px; line-height: 1.1; margin-top: 8px; }
 .byline { font-size: 14px; color: var(--muted); margin-top: 6px; }
@@ -81,6 +81,9 @@
 .archive button[aria-pressed='true'] strong { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .archiveName, .archiveStat { display: flex; flex-direction: column; font-size: 14px; min-width: 0; }
 .archiveName span, .archiveStat span { font-size: 11px; color: var(--muted); }
+.choices { display: flex; flex-wrap: wrap; gap: 10px; }
+.trust { font-size: 13px; line-height: 1.6; color: var(--muted); max-width: 720px; margin-top: 24px; }
+.more { background: none; border: none; color: var(--ink); font-size: 13px; padding: 14px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .archiveAxis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin: 6px 216px 0 244px; }
 
 /* 2. Universe */

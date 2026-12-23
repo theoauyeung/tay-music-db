@@ -8,7 +8,7 @@ import { UniverseView } from './UniverseView'
 export function studyResult(feature: Feature, results: Results) {
   if (feature === 'obsession_analysis') {
     const e = results.obsession_analysis
-    return e ? <ObsessionView result={e.result} start={e.data_start} end={e.data_end} /> : null
+    return e ? <ObsessionView result={e.result} end={e.data_end} checks={e.validation.checks} /> : null
   }
   if (feature === 'musical_universe') return results.musical_universe ? <UniverseView result={results.musical_universe.result} /> : null
   if (feature === 'wrapped_forecast') return results.wrapped_forecast ? <ForecastView result={results.wrapped_forecast.result} /> : null
