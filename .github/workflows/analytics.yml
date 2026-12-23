@@ -10,6 +10,8 @@ on:
     # Era detection, weekly. Off the top of the hour: GitHub delays or drops
     # :00 crons under load (09:00 runs started ~6.5 h late on 2026-12-17).
     - cron: '23 10 * * 1'
+    # Observatory, weekly. On Tuesday, when the last hour of Sunday has surely arrived.
+    - cron: '23 10 * * 2'
   workflow_dispatch:   # Allow manual trigger from GitHub UI
 
 jobs:
@@ -63,6 +65,44 @@ jobs:
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+
+  observatory:
+    name: Observatory
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.event.schedule == '23 10 * * 2')
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: analytics/models/requirements.txt
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: |
+          pip install -r analytics/models/requirements.txt
+          npm ci
+
+      # These logs are public: show the checks, not the listening
+      - name: Fit the obsession model
+        shell: bash
+        run: python -m observatory.obsession_analysis "$RUNNER_TEMP/obsession.json" | grep -E '^(PASS|FAIL)'
+        working-directory: analytics/models
+
+      # Fails, and keeps the last good result, when the model did not pass its test
+      - name: Publish the result
+        run: npx tsx --tsconfig tsconfig.workers.json data/jobs/observatory.ts --file="$RUNNER_TEMP/obsession.json"
 
   test:
     name: Python Tests

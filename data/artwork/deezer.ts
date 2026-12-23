@@ -141,3 +141,15 @@ export async function findDeezerAlbum(artist: string, album: string, withGenres 
     return { cover: hit.cover_xl && !isDeezerPlaceholder(hit.cover_xl) ? scaleDeezerUrl(hit.cover_xl) : null, genres }
   } catch { return undefined }
 }
+
+/** The cover a song appears on, for soundtracks and singles an album search misses. Same artist and title only, brackets aside. */
+export async function findDeezerSongCover(artist: string, title: string): Promise<string | null> {
+  const short = (s: string) => s.replace(/\s*[([].*$/, '').replace(/ - .*$/, '')
+  const plain = (s: string) => short(s).toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu, '')
+  try {
+    const res = await fetch(`${DEEZER_BASE}/search/track?q=${encodeURIComponent(`${artist} ${short(title)}`)}&limit=10`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(15_000) })
+    const body = (res.ok ? await res.json() : null) as { data?: Array<{ title: string; artist: { name: string }; album: { cover_xl?: string } }> } | null
+    const hit = body?.data?.find(t => plain(t.artist.name) === plain(artist) && plain(t.title) === plain(title) && t.album.cover_xl && !isDeezerPlaceholder(t.album.cover_xl))
+    return hit ? scaleDeezerUrl(hit.album.cover_xl!) : null
+  } catch { return null }
+}

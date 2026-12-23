@@ -1,5 +1,7 @@
 """
-Anatomy of an Obsession. PLACEHOLDER: documents the design, fits nothing.
+Anatomy of an Obsession. Version 1: weekly bursts with a power-law fade.
+The notes below are the original design; CANDIDATE METHODS not used here are
+kept for a later version, only if they predict better.
 
 OBJECTIVE
     Find the stretches when a song or artist took over, and describe each one:

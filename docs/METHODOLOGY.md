@@ -120,6 +120,16 @@ on the admin page to set by hand.
   at least 90 days (30 until 22 December 2026: replayed over three years, that
   listed 26 songs on a typical day). `analytics/models/validate_rotation.py` holds the
   checks and their pass marks.
+- **Obsessions** (`analytics/models/observatory/obsession_analysis.py`) are weeks in
+  which a song reached at least 8 plays, or an artist 25, and four times its own
+  weekly average; one ends after four weeks under 15% of its peak. At most five plays
+  of a song count per day, so a song left on repeat overnight is not one. The half-life
+  comes from a power-law fade fitted to the 12 weeks from the peak. Shown three weeks,
+  it must predict the next four with at least 10% less error than their average and
+  than the last week repeated, and with less error than half of the last week. That
+  last mark was also 10% until 22 December 2026, when the daily limit brought the lead
+  down to 8.6%; the page says the lead is small. Artists in `HIDE` are tested on but
+  never shown.
 - **Days and weeks** are counted in the archive timezone (America/Los_Angeles by
   default) everywhere: on the site, in New and Back in Rotation, and in era
   detection. A play belongs to the day it ended on. Tracking began at midnight

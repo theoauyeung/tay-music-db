@@ -1,6 +1,6 @@
 /**
- * What each Observatory model hands to the site. PRELIMINARY (version 1): no
- * model exists yet, so fields may still change when the first one is built.
+ * What each Observatory model hands to the site. Version 1. Only the
+ * obsession model exists yet: fields of the others may still change when they are built.
  *
  * MIRROR of analytics/models/observatory/contracts.py. Both are checked against
  * analytics/tests/fixtures/observatory-sample.json. Change them together.
@@ -160,17 +160,4 @@ export function publishable<F extends Feature>(feature: F, raw: unknown): Envelo
   const ok = e.schema_version === SCHEMA_VERSION && e.feature === feature
     && e.simulated === false && e.validation?.passed === true
   return ok ? e : null
-}
-
-/**
- * Results for the live page. Nothing is published yet: a model's result can so far
- * only be looked at on your own computer, by naming the folder it was written to:
- *   OBSERVATORY_LOCAL=data/my_spotify_data/derived npm run dev
- * There, a result that failed its test is shown too, marked as a draft. See docs/observatory-roadmap.md.
- */
-export async function loadResults(): Promise<Results> {
-  const folder = process.env.OBSERVATORY_LOCAL
-  if (!folder) return {}
-  const { localResults } = await import('./local')
-  return localResults(folder)
 }

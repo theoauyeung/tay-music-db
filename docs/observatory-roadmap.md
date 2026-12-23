@@ -1,7 +1,7 @@
 # The Observatory: roadmap
 
-The Observatory has a page, a design, schemas and documented placeholders. It has
-no models. This is the order to build them in, and what each needs first.
+The Observatory has a page, a design, schemas and one model: Anatomy of an Obsession.
+The other three are documented placeholders. This is the order to build them in, and what each needs first.
 
 ## What exists
 
@@ -36,8 +36,9 @@ minimum and may meet several at once.
   The forecast and the network need minutes.
 - Add sessions (a 30-minute silence ends one) and weekly features to `lib/`. Three of
   the four models use them.
-- Add a results table, and have `loadResults()` read the newest row per feature
-  through `publishable()`:
+- Results are one file per model in the private `observatory` storage bucket, written by
+  `data/jobs/observatory.ts` and read by `loadResults()` through `publishable()`. If past
+  results should ever be kept too (the forecast needs that), add a table:
 
   ```sql
   CREATE TABLE observatory_results (
@@ -50,7 +51,8 @@ minimum and may meet several at once.
   ```
 
   Not created yet. Migration 014's grants must be repeated for it.
-- Add a weekly job to `analytics.yml`. It should call `check_envelope()` before saving.
+- The weekly job is "Observatory" in `analytics.yml`. Each model calls `check_envelope()`
+  before saving; add new ones there and to `LIVE` in `analytics/site/observatory/store.ts`.
 
 **1. Anatomy of an Obsession.** First, because single songs give evidence soonest and
 the existing packages are enough.

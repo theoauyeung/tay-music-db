@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { SAMPLE } from '@/app/observatory/preview/sample'
 import { studyResult } from '@/app/observatory/StudyResult'
 import { STUDIES } from '@/app/observatory/studies'
-import { loadResults, publishable } from '@/analytics/site/observatory/schemas'
+import { publishable } from '@/analytics/site/observatory/schemas'
 
 const FIXTURE = 'analytics/tests/fixtures/observatory-sample.json'
 const json = JSON.stringify(SAMPLE, null, 1) + '\n'
@@ -45,11 +45,10 @@ describe('sample data', () => {
 })
 
 describe('studies', () => {
-  it('draw the sample, and nothing without a result', async () => {
-    const live = await loadResults()
+  it('draw the sample, and nothing without a result', () => {
     for (const { feature } of STUDIES) {
       expect(renderToStaticMarkup(studyResult(feature, SAMPLE)!)).toContain('<svg')
-      expect(studyResult(feature, live)).toBeNull()
+      expect(studyResult(feature, {})).toBeNull()
     }
   })
 

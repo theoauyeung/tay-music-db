@@ -49,7 +49,7 @@ data/                   Collection and storage
 
 analytics/              The numbers
   site/                 TypeScript: stats engine, rankings, calendar, artist credits
-  models/               Python: rotation, eras, artist-weight estimator; observatory/ (placeholders)
+  models/               Python: rotation, eras, artist-weight estimator; observatory/ (obsession model; the rest are placeholders)
   tests/                Both languages, with shared test cases
 
 docs/                   Methodology, research, design, brand/ (logo drafts)
