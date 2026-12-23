@@ -79,7 +79,7 @@ export async function statsFor(
   const { listens, credits, durations, msByListen, attribution } = plays
 
   const [topArtistsByMinutes, topArtistsByPlays] = await computeTopArtists(db, credits, msByListen, durations.totalMs, topN)
-  const [topTracksByPlays, topTracksByMinutes] = await computeTopTracks(db, listens, msByListen, topN)
+  const topTracksByPlays = await computeTopTracks(db, listens, msByListen, topN)
   const [topAlbumsByMinutes, topAlbumsByPlays] = await computeTopAlbums(db, listens, msByListen, topN)
 
   const [overview, temporal, discovery, diversity, records] =
@@ -116,7 +116,7 @@ export async function statsFor(
     topAlbums,
     rankings: {
       artists: { minutes: topArtistsByMinutes, plays: topArtistsByPlays },
-      tracks: { plays: topTracksByPlays, minutes: topTracksByMinutes },
+      tracks: { plays: topTracksByPlays },
       albums: { minutes: topAlbumsByMinutes, plays: topAlbumsByPlays },
     },
     temporal,
@@ -294,8 +294,8 @@ export async function albumMeta(db: DB, rgMbids: string[]) {
   return new Map(rows.map(r => [r.release_group_mbid, r]))
 }
 
-// Tracks: ranked by plays by default, minutes as the alternative.
-async function computeTopTracks(db: DB, listens: Listen[], msByListen: Map<string, number>, topN: number): Promise<[TopTrack[], TopTrack[]]> {
+// Tracks: always ranked by plays.
+async function computeTopTracks(db: DB, listens: Listen[], msByListen: Map<string, number>, topN: number): Promise<TopTrack[]> {
   const agg = new Map<string, { key: string; name: string; artistName: string; mbid: string | null; rgMbid: string | null; listens: number; ms: number }>()
   for (const l of listens) {
     const key = l.song_key
@@ -307,10 +307,9 @@ async function computeTopTracks(db: DB, listens: Listen[], msByListen: Map<strin
     agg.set(key, t)
   }
   const byPlays = rankEntities([...agg.values()], 'plays', topN)
-  const byMinutes = rankEntities([...agg.values()], 'minutes', topN)
-  const meta = await albumMeta(db, [...byPlays, ...byMinutes].map(t => t.rgMbid).filter(Boolean) as string[])
+  const meta = await albumMeta(db, byPlays.map(t => t.rgMbid).filter(Boolean) as string[])
 
-  const shape = (list: typeof byPlays): TopTrack[] => list.map((t, i) => ({
+  return byPlays.map((t, i) => ({
     recordingMbid: t.mbid,
     trackName: t.name,
     artistName: t.artistName,
@@ -320,7 +319,6 @@ async function computeTopTracks(db: DB, listens: Listen[], msByListen: Map<strin
     rank: i + 1,
     rankChange: null,
   }))
-  return [shape(byPlays), shape(byMinutes)]
 }
 
 // Albums: ranked by minutes by default, plays as the alternative.
@@ -548,7 +546,7 @@ function buildEmptyResponse(period: Period, timezone: string): StatsResponse {
       mostActiveHour: { hour: 0, listens: 0 },
     },
     topArtists: [], topTracks: [], topAlbums: [],
-    rankings: { artists: { minutes: [], plays: [] }, tracks: { plays: [], minutes: [] }, albums: { minutes: [], plays: [] } },
+    rankings: { artists: { minutes: [], plays: [] }, tracks: { plays: [] }, albums: { minutes: [], plays: [] } },
     temporal: { byHour: new Array(24).fill(0), byDayOfWeek: new Array(7).fill(0), byDate: [], heatmap: Array.from({ length: 7 }, () => new Array(24).fill(0)), cumulative: [] },
     discovery: { newArtists: 0, newTracks: 0, newAlbums: 0, newVsReturning: { new: 0, returning: 0 } },
     diversity: { top5SharePercent: 0, top10SharePercent: 0, shannonEntropy: 0, effectiveArtistCount: 0 },

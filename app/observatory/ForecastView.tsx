@@ -82,6 +82,8 @@ export function ForecastView({ result: f }: { result: ForecastResult }) {
   const [list, setList] = useState<'artists' | 'songs' | 'albums'>('artists')
   const t = f.projected_minutes
   const others = Math.max(0, 1 - f.number_one.reduce((sum, a) => sum + a.probability, 0))
+  const unit = list === 'songs' ? 'plays' : 'minutes'
+  const rows = list === 'songs' ? f.rankings.songs.map(r => ({ ...r, range: r.projected_plays })) : f.rankings[list].map(r => ({ ...r, range: r.projected_minutes }))
   const best = Math.max(...f.number_one.map(a => a.probability), 0.01)
   return (
     <>
@@ -119,10 +121,10 @@ export function ForecastView({ result: f }: { result: ForecastResult }) {
           </div>
           <div className={s.scroll}>
             <table className={s.rankings}>
-              <thead><tr><th scope="col"><span className={s.sr}>Projected rank</span></th><th scope="col">By projected minutes</th><th scope="col">Minutes, {pct(t.level)} range</th><th scope="col">Rank now</th></tr></thead>
+              <thead><tr><th scope="col"><span className={s.sr}>Projected rank</span></th><th scope="col">By projected {unit}</th><th scope="col">{unit === 'plays' ? 'Plays' : 'Minutes'}, {pct(t.level)} range</th><th scope="col">Rank now</th></tr></thead>
               <tbody>
-                {f.rankings[list].map(r => (
-                  <tr key={r.rank}><td>{r.rank}</td><td>{r.name}{r.artist_name && <small>{r.artist_name}</small>}</td><td>{num(r.projected_minutes.low)}–{num(r.projected_minutes.high)}</td><td>{r.observed_rank ?? '—'}</td></tr>
+                {rows.map(r => (
+                  <tr key={r.rank}><td>{r.rank}</td><td>{r.name}{r.artist_name && <small>{r.artist_name}</small>}</td><td>{num(r.range.low)}–{num(r.range.high)}</td><td>{r.observed_rank ?? '—'}</td></tr>
                 ))}
               </tbody>
             </table>

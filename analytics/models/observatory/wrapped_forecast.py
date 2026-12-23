@@ -1,5 +1,5 @@
 """
-Wrapped Forecast. Version 1: simulated weeks with drifting shares.
+Wrapped Forecast. Version 2: simulated weeks with drifting shares; songs are ranked by plays.
 
 OBJECTIVE
     Say where the year will end: total minutes, the artist, song and album
@@ -82,38 +82,40 @@ SHARES = list(product(
 ))
 
 
-# ─── Step 1: minutes per day ─────────────────────────────────────────────────
+# ─── Step 1: listening per day ─────────────────────────────────────────────────
 
 def daily_minutes(listens: list[dict], credits: list[dict], timezone: str, last_day: datetime.date) -> dict:
-    """Minutes per day: in total, and per artist, song and album. Stops at `last_day`."""
+    """Minutes per day in total, per artist and per album; plays per day in total and per song. Stops at `last_day`."""
     zone = ZoneInfo(timezone)
     day_of = {l["id"]: datetime.datetime.fromisoformat(l["listened_at"].replace("Z", "+00:00")).astimezone(zone).date() for l in listens}
     listens = [l for l in listens if start <= day_of[l["id"]] <= last_day]
     minutes = {l["id"]: l["ms"] / 60_000 for l in listens}
     n_days = (last_day - start).days + 1
 
-    total = np.zeros(n_days)
+    total, plays = np.zeros(n_days), np.zeros(n_days)
     for l in listens:
+        plays[(day_of[l["id"]] - start).days] += 1
         total[(day_of[l["id"]] - start).days] += minutes[l["id"]]
 
     def table(rows):
-        """rows: (listen id, key, name, artist, share of the play)"""
+        """rows: (listen id, key, name, artist, minutes or plays)"""
         index, names, cells = {}, [], []
-        for listen, key, name, artist, share in rows:
+        for listen, key, name, artist, amount in rows:
             if key not in index:
                 index[key] = len(index)
                 names.append({"key": key, "name": name, "artist": artist})
-            cells.append(((day_of[listen] - start).days, index[key], minutes[listen] * share))
+            cells.append(((day_of[listen] - start).days, index[key], amount))
         grid = np.zeros((n_days, len(index)), dtype=np.float32)
         for day, column, value in cells:
             grid[day, column] += value
-        return {"names": names, "minutes": grid}
+        return {"names": names, "amount": grid}
 
     return {
         "total": total,
-        "artists": table((c["listen_id"], c["artist_key"], c["artist_name"], None, c["credit"]) for c in credits if c["listen_id"] in minutes),
+        "plays": plays,
+        "artists": table((c["listen_id"], c["artist_key"], c["artist_name"], None, minutes[c["listen_id"]] * c["credit"]) for c in credits if c["listen_id"] in minutes),
         "songs": table((l["id"], l["song_key"], l["track_name"], l["artist_name"], 1) for l in listens),
-        "albums": table((l["id"], l["album_key"], l["album_name"], l["artist_name"], 1) for l in listens if l["album_key"]),
+        "albums": table((l["id"], l["album_key"], l["album_name"], l["artist_name"], minutes[l["id"]]) for l in listens if l["album_key"]),
     }
 
 
@@ -153,12 +155,12 @@ def simulate_total(total: np.ndarray, now: int, days_left: int, options: list, d
 # ─── Step 3: who you will listen to ──────────────────────────────────────────
 
 def simulate_shares(table: dict, total: np.ndarray, first: int, now: int, weeks: np.ndarray, options: list, rng) -> tuple[np.ndarray, np.ndarray]:
-    """Minutes at the end of the year: which columns were simulated, and one row per imagined future.
+    """Minutes, or plays for songs, at the end of the year: which columns were simulated, and one row per imagined future.
 
     The columns after those are artists you have not heard yet."""
-    past, past_total = by_week(table["minutes"], now), by_week(total, now)
+    past, past_total = by_week(table["amount"], now), by_week(total, now)
     usual_share = past.sum(axis=0) / past_total.sum()
-    so_far = table["minutes"][first:now].sum(axis=0)
+    so_far = table["amount"][first:now].sum(axis=0)
     size = past[-8:].sum(axis=0) / max(1, past_total[-8:].sum()) + usual_share + so_far / max(1, total[first:now].sum())
     columns = np.argsort(-size)[:top]
 
@@ -192,26 +194,32 @@ def miss(imagined: np.ndarray, truth) -> np.ndarray:
     return np.abs(x - truth).mean(axis=0) - spread
 
 
+def counted_in(kind: str) -> str:
+    """Songs are ranked by plays, artists and albums by minutes: the name of the matching total."""
+    return "plays" if kind == "songs" else "total"
+
+
 def score_options(days: dict, draws: int = 100) -> dict:
     """Forecast every past stretch of 13 weeks with every option. One row per option, one column per stretch."""
     total = days["total"]
     starts = range(window, len(total) - window + 1, window)
-    scores = {"total": np.zeros((len(LEVELS), len(starts)))}
+    scores = {whole: np.zeros((len(LEVELS), len(starts))) for whole in ("total", "plays")}
     scores |= {kind: np.zeros((len(SHARES), len(starts))) for kind in ("artists", "songs", "albums")}
     for s, now in enumerate(starts):
         end = now + window
-        listened = max(1, total[now:end].sum())
-        for i, option in enumerate(LEVELS):
-            weeks = simulate_total(total, now, window, [option], 4 * draws, np.random.default_rng(now))
-            scores["total"][i, s] = miss(weeks.sum(axis=1), total[now:end].sum()) / listened
-        weeks = simulate_total(total, now, window, LEVELS, draws, np.random.default_rng(now))
+        for whole in ("total", "plays"):
+            truth = days[whole][now:end].sum()
+            for i, option in enumerate(LEVELS):
+                weeks = simulate_total(days[whole], now, window, [option], 4 * draws, np.random.default_rng(now))
+                scores[whole][i, s] = miss(weeks.sum(axis=1), truth) / max(1, truth)
         for kind in ("artists", "songs", "albums"):
-            minutes = days[kind]["minutes"]
-            truth, new = minutes[now:end].sum(axis=0), minutes[:now].sum(axis=0) == 0
+            amount, whole = days[kind]["amount"], days[counted_in(kind)]
+            weeks = simulate_total(whole, now, window, LEVELS, draws, np.random.default_rng(now))
+            truth, new = amount[now:end].sum(axis=0), amount[:now].sum(axis=0) == 0
             for i, option in enumerate(SHARES):
-                columns, final = simulate_shares(days[kind], total, now, now, weeks, [option], np.random.default_rng(now))
+                columns, final = simulate_shares(days[kind], whole, now, now, weeks, [option], np.random.default_rng(now))
                 known, unknown = final[:, :len(columns)], final[:, len(columns):].sum(axis=1)
-                scores[kind][i, s] = (miss(known, truth[columns]).sum() + miss(unknown, truth[new].sum())) / listened
+                scores[kind][i, s] = (miss(known, truth[columns]).sum() + miss(unknown, truth[new].sum())) / max(1, whole[now:end].sum())
     return scores
 
 
@@ -230,7 +238,7 @@ def supported(options: list, scores: np.ndarray, now: int) -> list:
 def validate(days: dict, scores: dict, last_day: datetime.date) -> dict:
     """Go back to the first of every past month, forecast with only what was known then, and compare."""
     errors = {"model": [], "year so far": [], "last 8 weeks": []}
-    total_held, artists_held = [], []
+    total_held, held = [], {"artists": [], "songs": []}
     total, end = days["total"], position(last_day) + 1
     for month in range(3, 12 * 10):
         start = datetime.date(2024 + month // 12, month % 12 + 1, 1)  # from April 2024
@@ -249,19 +257,23 @@ def validate(days: dict, scores: dict, last_day: datetime.date) -> dict:
         errors["year so far"].append(abs(rate * (finish - now) - truth) / year)
         errors["last 8 weeks"].append(abs(total[now - 56:now].mean() * (finish - now) - truth) / year)
 
-        columns, final = simulate_shares(days["artists"], total, first, now, weeks, supported(SHARES, scores["artists"], now), rng)
-        known = final[:, :len(columns)]
-        top = np.argsort(-np.median(known, axis=0))[:10]
-        low, high = np.quantile(known[:, top], [0.1, 0.9], axis=0)
-        truth = days["artists"]["minutes"][first:finish].sum(axis=0)[columns[top]]
-        artists_held.append(np.mean((low <= truth) & (truth <= high)))
+        for kind in held:
+            if kind == "songs":
+                weeks = simulate_total(days["plays"], now, finish - now, supported(LEVELS, scores["plays"], now), 500, rng)
+            columns, final = simulate_shares(days[kind], days[counted_in(kind)], first, now, weeks, supported(SHARES, scores[kind], now), rng)
+            known = final[:, :len(columns)]
+            top = np.argsort(-np.median(known, axis=0))[:10]
+            low, high = np.quantile(known[:, top], [0.1, 0.9], axis=0)
+            truth = days[kind]["amount"][first:finish].sum(axis=0)[columns[top]]
+            held[kind].append(np.mean((low <= truth) & (truth <= high)))
 
     mean = {name: float(np.mean(e)) for name, e in errors.items()}
     checks = [
         check("Error below 'year so far' guess", 1 - mean["model"] / mean["year so far"], 0.1),
         check("Error below 'last 8 weeks' guess", 1 - mean["model"] / mean["last 8 weeks"], 0.0),
         check("Totals inside the 80% range", np.mean(total_held), 0.7),
-        check("Top 10 artists inside their 80% range", np.mean(artists_held), 0.7),
+        check("Top 10 artists inside their 80% range", np.mean(held["artists"]), 0.7),
+        check("Top 10 songs inside their 80% range", np.mean(held["songs"]), 0.7),
         check("Months replayed", len(total_held), 24),
     ]
     return {"passed": all(c["passed"] for c in checks), "checks": checks}
@@ -278,14 +290,14 @@ def interval(values: np.ndarray) -> dict:
     return {"estimate": round(float(middle)), "low": round(float(low)), "high": round(float(high)), "level": 0.8}
 
 
-def ranking(table: dict, columns: np.ndarray, final: np.ndarray, first: int, now: int) -> list[dict]:
-    """The ten most likely to lead at the end of the year, with their rank today."""
-    so_far = table["minutes"][first:now].sum(axis=0)
+def ranking(table: dict, columns: np.ndarray, final: np.ndarray, first: int, now: int, amount: str) -> list[dict]:
+    """The ten most likely to lead at the end of the year, with their rank today. `amount`: what is ranked."""
+    so_far = table["amount"][first:now].sum(axis=0)
     rank_now = {int(c): i + 1 for i, c in enumerate(np.argsort(-so_far)) if so_far[c] > 0}
     known = final[:, :len(columns)]
     return [{
         "rank": i + 1, "name": table["names"][columns[j]]["name"], "artist_name": table["names"][columns[j]]["artist"], "image_url": None,
-        "projected_minutes": interval(known[:, j]), "observed_rank": rank_now.get(int(columns[j])),
+        amount: interval(known[:, j]), "observed_rank": rank_now.get(int(columns[j])),
     } for i, j in enumerate(np.argsort(-np.median(known, axis=0))[:10])]
 
 
@@ -296,7 +308,9 @@ def forecast(days: dict, scores: dict, as_of: datetime.date) -> ForecastResult:
     days_left = (datetime.date(as_of.year, 12, 31) - as_of).days
     weeks = simulate_total(days["total"], now, days_left, supported(LEVELS, scores["total"], now), draws, rng)
     observed = float(days["total"][first:now].sum())
-    finals = {kind: simulate_shares(days[kind], days["total"], first, now, weeks, supported(SHARES, scores[kind], now), rng)
+    # Songs have futures of their own, counted in plays
+    plays = simulate_total(days["plays"], now, days_left, supported(LEVELS, scores["plays"], now), draws, np.random.default_rng(as_of.toordinal()))
+    finals = {kind: simulate_shares(days[kind], days[counted_in(kind)], first, now, plays if kind == "songs" else weeks, supported(SHARES, scores[kind], now), rng)
               for kind in ("artists", "songs", "albums")}
 
     so_far = np.cumsum(days["total"][first:now])
@@ -315,7 +329,7 @@ def forecast(days: dict, scores: dict, as_of: datetime.date) -> ForecastResult:
     return {
         "year": as_of.year, "as_of": as_of.isoformat(), "observed_minutes": round(observed),
         "projected_minutes": interval(observed + weeks.sum(axis=1)), "trajectory": trajectory, "number_one": first_place,
-        "rankings": {kind: ranking(days[kind], *finals[kind], first, now) for kind in finals}, "snapshots": [],
+        "rankings": {kind: ranking(days[kind], *finals[kind], first, now, "projected_plays" if kind == "songs" else "projected_minutes") for kind in finals}, "snapshots": [],
     }
 
 
@@ -343,7 +357,7 @@ def run() -> dict:
     envelope = {
         "schema_version": 1, "feature": FEATURE, "simulated": False,
         "generated_at": now.isoformat(), "data_start": start.isoformat(), "data_end": as_of.isoformat(),
-        "model": {"name": "simulated weeks with drifting shares", "version": "1"},
+        "model": {"name": "simulated weeks with drifting shares", "version": "2"},
         "validation": validate(days, scores, as_of), "result": result,
     }
     if found := check_envelope(envelope):
@@ -362,8 +376,9 @@ if __name__ == "__main__":
     for kind, rows in r["rankings"].items():
         print(f"\nLikely top {kind}")
         for x in rows:
-            m = x["projected_minutes"]
-            print(f"  {x['rank']}. {x['name']}: {m['low']} to {m['high']} minutes (now number {x['observed_rank']})")
+            unit = "plays" if kind == "songs" else "minutes"
+            m = x[f"projected_{unit}"]
+            print(f"  {x['rank']}. {x['name']}: {m['low']} to {m['high']} {unit} (now number {x['observed_rank']})")
     print("\nWhat it would have said earlier")
     for s in r["snapshots"]:
         m = s["projected_minutes"]

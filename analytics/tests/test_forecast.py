@@ -11,10 +11,11 @@ from observatory.contracts import ForecastResult, problems
 DAY = datetime.timedelta(days=1)
 
 
-def test_minutes_per_day_and_artist():
-    def play(i, at, ms):
-        return {"id": i, "listened_at": at, "ms": ms, "track_name": "Song", "artist_name": "A", "song_key": "s", "album_name": None, "album_key": None}
+def play(i, at, ms):
+    return {"id": i, "listened_at": at, "ms": ms, "track_name": "Song", "artist_name": "A", "song_key": "s", "album_name": None, "album_key": None}
 
+
+def test_minutes_per_day_and_artist():
     plays = [
         play("1", "2023-12-02T07:59:00Z", 120_000),  # still 1 December in California
         play("2", "2023-12-02T20:00:00Z", 60_000),
@@ -24,9 +25,10 @@ def test_minutes_per_day_and_artist():
                {"listen_id": "1", "artist_key": "b", "artist_name": "B", "credit": 0.25}]
     days = w.daily_minutes(plays, credits, "America/Los_Angeles", datetime.date(2023, 12, 3))
     assert days["total"].tolist() == [2, 1, 0]
-    assert days["artists"]["minutes"].sum(axis=0).tolist() == [1.5, 0.5]
+    assert days["artists"]["amount"].sum(axis=0).tolist() == [1.5, 0.5]
     assert days["songs"]["names"] == [{"key": "s", "name": "Song", "artist": "A"}]
     assert days["albums"]["names"] == []
+    assert days["plays"].tolist() == [1, 1, 0] and days["songs"]["amount"].sum() == 2  # songs count plays, not minutes
 
 
 def test_weeks_end_today():
@@ -54,7 +56,7 @@ def habits(*per_day, days=400):
     """Invented listening: each artist gets the same minutes every day."""
     names = [{"key": f"k{i}", "name": f"Artist {i}", "artist": None} for i in range(len(per_day))]
     minutes = np.tile(np.array(per_day, dtype=float), (days, 1))
-    return {"names": names, "minutes": minutes}, minutes.sum(axis=1)
+    return {"names": names, "amount": minutes}, minutes.sum(axis=1)
 
 
 def test_a_clear_leader_probably_stays_first():
@@ -100,7 +102,7 @@ def test_learning_ignores_stretches_that_are_not_finished():
 
 def test_scores_cover_every_option_and_stretch():
     table, total = habits(60, 20, 10)
-    scores = w.score_options({"total": total, "artists": table, "songs": table, "albums": table}, draws=5)
+    scores = w.score_options({"total": total, "plays": total, "artists": table, "songs": table, "albums": table}, draws=5)
     assert scores["total"].shape == (len(w.LEVELS), 3)  # 400 days: one stretch to start from, three to test
     assert scores["songs"].shape == (len(w.SHARES), 3)
     assert (scores["artists"] > 0).all()
@@ -111,11 +113,11 @@ def year_of_listening(last_day):
     n = w.position(last_day) + 1
     minutes = np.random.default_rng(2).gamma(4, [15, 10, 5, 3], (n, 4))
     names = [{"key": f"k{i}", "name": f"Name {i}", "artist": None} for i in range(4)]
-    table = {"names": names, "minutes": minutes}
-    return {"total": minutes.sum(axis=1), "artists": table, "songs": table, "albums": table}
+    table = {"names": names, "amount": minutes}
+    return {"total": minutes.sum(axis=1), "plays": minutes.sum(axis=1), "artists": table, "songs": table, "albums": table}
 
 
-NO_SCORES = {"total": np.zeros((len(w.LEVELS), 0)), **{k: np.zeros((len(w.SHARES), 0)) for k in ("artists", "songs", "albums")}}
+NO_SCORES = {**{k: np.zeros((len(w.LEVELS), 0)) for k in ("total", "plays")}, **{k: np.zeros((len(w.SHARES), 0)) for k in ("artists", "songs", "albums")}}
 
 
 def test_validation_replays_every_month():
@@ -147,7 +149,20 @@ def test_the_forecast_cannot_see_the_future():
     as_of = datetime.date(2025, 6, 30)
     known, more = year_of_listening(as_of), year_of_listening(as_of + 100 * DAY)
     for kind in ("artists", "songs", "albums"):
-        more[kind] = {**more[kind], "minutes": more[kind]["minutes"].copy()}
-        more[kind]["minutes"][:len(known["total"])] = known[kind]["minutes"]
-    more["total"][:len(known["total"])] = known["total"]
+        more[kind] = {**more[kind], "amount": more[kind]["amount"].copy()}
+        more[kind]["amount"][:len(known["total"])] = known[kind]["amount"]
+    for whole in ("total", "plays"):
+        more[whole][:len(known["total"])] = known["total"]
     assert w.forecast(known, NO_SCORES, as_of) == w.forecast(more, NO_SCORES, as_of)
+
+
+def test_songs_are_ranked_by_plays():
+    """A long song has more minutes, a short one more plays."""
+    as_of, plays = datetime.date(2025, 9, 30), []
+    for day in range(w.position(as_of) + 1):
+        date = w.start + day * DAY
+        plays += [{**play(f"{day}-{i}", f"{date}T20:0{i}:00Z", ms), "song_key": key, "track_name": key} for i, (key, ms) in enumerate([("long", 900_000), ("short", 60_000), ("short", 60_000)])]
+    days = w.daily_minutes(plays, [], "UTC", as_of)
+    songs = w.forecast({**days, "artists": year_of_listening(as_of)["artists"], "albums": year_of_listening(as_of)["albums"]}, NO_SCORES, as_of)["rankings"]["songs"]
+    assert [x["name"] for x in songs] == ["short", "long"]
+    assert songs[0]["projected_plays"]["estimate"] > 1.5 * songs[1]["projected_plays"]["estimate"]

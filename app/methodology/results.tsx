@@ -78,7 +78,7 @@ export function buildResults(e: Evaluations | null): Partial<Record<NoteId, Rese
       },
       interpretation: `${f.errors.model < f.errors[best[0]] ? `The model has the lowest average error; the closest simple guess is ${best[1]}.` : `The model does not beat ${best[1]} on average.`}${beaten.length ? ` It does not win everywhere: in ${list(beaten)}, repeating last year’s same weeks came closer.` : ''} Two years are very little evidence, so the order could change.`,
       evaluation: { data: 'total minutes, forecast on the first of each month from February', period: `${f.years[0]} and ${f.years[1]}, the latter up to ${day(f.until)}` },
-      model,
+      model: { ...model, version: '2' }, // 2: songs in plays; the total is forecast as before
     },
   }
 }

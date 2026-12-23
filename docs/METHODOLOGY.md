@@ -91,6 +91,8 @@ on the admin page to set by hand.
 
 ## Attribution
 
+- **Songs always rank by plays**, on every page and in the forecast; minutes break ties
+  and are shown beside them. Artists and albums can be ranked by either.
 - **Artists rank by weighted credit.** A solo track counts in full. Main artists on
   a joint track split it equally. With featured guests, the main artists share 80%
   and the guests share 20%. Minutes are divided the same way. Spotify ranks Wrapped

@@ -128,9 +128,19 @@ class RankedForecast(TypedDict):
     observed_rank: int | None
 
 
+class RankedSong(TypedDict):
+    """Songs are ranked by plays, never by minutes."""
+    rank: int
+    name: str
+    artist_name: str | None
+    image_url: str | None
+    projected_plays: Interval
+    observed_rank: int | None
+
+
 class Rankings(TypedDict):
     artists: list[RankedForecast]
-    songs: list[RankedForecast]
+    songs: list[RankedSong]
     albums: list[RankedForecast]
 
 

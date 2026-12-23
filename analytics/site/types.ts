@@ -140,10 +140,10 @@ export interface StatsResponse {
   topArtists: TopArtist[]
   topTracks: TopTrack[]
   topAlbums: TopAlbum[]
-  /** Both orderings per category; topArtists/topTracks/topAlbums are the plays ordering. */
+  /** Both orderings, except for songs, which always go by plays; topArtists/topTracks/topAlbums are the plays ordering. */
   rankings: {
     artists: { minutes: TopArtist[]; plays: TopArtist[] }
-    tracks: { plays: TopTrack[]; minutes: TopTrack[] }
+    tracks: { plays: TopTrack[] }
     albums: { minutes: TopAlbum[]; plays: TopAlbum[] }
   }
   temporal: TemporalStats

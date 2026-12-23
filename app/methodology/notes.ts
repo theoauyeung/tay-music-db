@@ -166,7 +166,7 @@ export const NOTES: Note[] = [
     question: 'Where will this year’s listening end, and how sure can a forecast be?',
     type: 'Monte Carlo simulation: resampled weeks and drifting shares',
     method: [
-      'The rest of the year is imagined 2,000 times. Each version borrows real weeks from the past, mostly recent ones, and lets the overall level wander. Within it, the shares of artists, songs and albums drift around their usual levels, with room left for music not heard yet. Every range and probability is a count over these versions.',
+      'The rest of the year is imagined 2,000 times. Each version borrows real weeks from the past, mostly recent ones, and lets the overall level wander. Within it, the shares of artists and albums drift around their usual levels, with room left for music not heard yet. Songs work the same way but are counted in plays, because they are ranked by plays everywhere on the site. Every range and probability is a count over these versions.',
       'The settings are learned rather than chosen by hand. Many combinations forecast past stretches of 13 weeks, and all those that did about as well as the best are kept, which guards against overfitting.',
     ],
     steps: ['Score settings', 'Resample weeks', 'Let shares drift', 'Count outcomes'],
@@ -178,7 +178,7 @@ export const NOTES: Note[] = [
       },
       {
         tex: String.raw`s_{a,h} = \frac{u_a e^{z_{a,h}}}{o + \sum_b u_b e^{z_{b,h}}}, \qquad z_{a,h} = \rho\, z_{a,h-1} + \eta_{a,h}`,
-        meaning: 'Each artist’s share moves around its usual level. Obsessions tend to fade back to normal while random pushes let others grow. Songs and albums work the same way.',
+        meaning: 'Each artist’s share moves around its usual level. Obsessions tend to fade back to normal while random pushes let others grow. Albums work the same way, and so do songs, with plays instead of minutes.',
         where: [['s_{a,h}', 'artist a’s share of week h'], ['u_a', 'their usual share'], ['z_{a,h}', 'how far above or below usual they are'], [String.raw`\rho`, 'how much of that gap is left a week later'], [String.raw`\eta_{a,h}`, 'a normally distributed random push'], ['o', 'the share of everyone not simulated one by one']],
       },
       {
@@ -187,7 +187,7 @@ export const NOTES: Note[] = [
         where: [["X,\\ X'", 'two independent simulated outcomes'], ['x', 'what really happened']],
       },
     ],
-    validation: 'The forecast is replayed from the first of every past month using only what was known on that day, settings included. It has to beat two simple guesses: the year’s daily average carried forward, and the pace of the last eight weeks. The figure adds a third, the same weeks of last year, and so covers only years that have a full one before them. Its 80% ranges should hold the truth about 80% of the time.',
+    validation: 'The forecast is replayed from the first of every past month using only what was known on that day, settings included. It has to beat two simple guesses: the year’s daily average carried forward, and the pace of the last eight weeks. The figure adds a third, the same weeks of last year, and so covers only years that have a full one before them. The 80% ranges for the total, the top ten artists and the top ten songs should hold the truth about 80% of the time.',
     limitations: 'A few years of history are too little to learn seasons, and new releases cannot be foreseen, so ranges are wide early in the year. It forecasts this archive’s year, not Spotify’s own Wrapped, which counts differently.',
   },
   {

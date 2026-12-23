@@ -58,3 +58,14 @@ describe('studies', () => {
     expect(renderToStaticMarkup(studyResult('musical_universe', empty)!)).toContain('No network')
   })
 })
+
+describe('the ranking of songs', () => {
+  it('goes by plays wherever songs are listed, with no other choice', () => {
+    for (const f of ['app/[period]/page.tsx', 'app/yearly/AnnualEdition.tsx']) {
+      const code = readFileSync(f, 'utf8')
+      expect(code).toContain('rankings.tracks.plays')
+      expect(code).not.toContain('Rank tracks by')
+    }
+    expect(readFileSync('app/eras/ChapterView.tsx', 'utf8')).toContain("ordered(c.songs, 'plays')")
+  })
+})

@@ -85,7 +85,6 @@ export default function DashboardPage() {
   const [statsLoading, setStatsLoading] = useState(true)
   const [offset, setOffset] = useState(0)
   const [artistMetric, setArtistMetric] = useState<Metric>('plays')
-  const [trackMetric, setTrackMetric] = useState<Metric>('plays')
   const [albumMetric, setAlbumMetric] = useState<Metric>('plays')
 
   const [syncing, setSyncing] = useState(false)
@@ -248,7 +247,7 @@ export default function DashboardPage() {
           const lead = artists[0]
           const runners = artists.slice(1, 3)
           const rest = artists.slice(3, 10)
-          const tracks = stats.rankings.tracks[trackMetric].slice(0, 6)
+          const tracks = stats.rankings.tracks.plays.slice(0, 6)
           const albums = stats.rankings.albums[albumMetric].slice(0, 6)
           const byPlays = artistMetric === 'plays'
           return (
@@ -326,9 +325,7 @@ export default function DashboardPage() {
               {/* ── On Repeat + The Records ────────────────────────────── */}
               <section style={{ ...section, display: 'flex', flexWrap: 'wrap', gap: '32px 48px' }}>
                 <div style={{ flex: '1 1 440px', minWidth: 0 }}>
-                  <SectionHead title="On Repeat">
-                    <MetricToggle label="Rank tracks by" value={trackMetric} onChange={setTrackMetric} />
-                  </SectionHead>
+                  <SectionHead title="On Repeat" />
                   <TrackList tracks={tracks} />
                 </div>
                 <div style={{ flex: '1 1 440px', minWidth: 0 }}>

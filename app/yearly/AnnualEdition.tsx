@@ -22,7 +22,6 @@ export function AnnualEdition({ data, newest }: { data: Data; newest?: number })
   const complete = edition.stage === 'complete'
   // One choice for the artists and their race, so the two never disagree
   const [artistMetric, setArtistMetric] = useState<Metric>('plays')
-  const [trackMetric, setTrackMetric] = useState<Metric>('plays')
   const [albumMetric, setAlbumMetric] = useState<Metric>('plays')
   const [open, setOpen] = useState({ artists: false, tracks: false, albums: false })
   const more = (k: keyof typeof open, length: number) => length > COMPACT[k] && (
@@ -60,9 +59,9 @@ export function AnnualEdition({ data, newest }: { data: Data; newest?: number })
         {!empty && (
           <section style={{ ...section, display: 'flex', flexWrap: 'wrap', gap: '32px 48px' }}>
             <div style={{ flex: '1 1 440px', minWidth: 0 }}>
-              <SectionHead title="On Repeat"><MetricToggle label="Rank tracks by" value={trackMetric} onChange={setTrackMetric} /></SectionHead>
-              <TrackList tracks={stats.rankings.tracks[trackMetric].slice(0, shown('tracks'))} />
-              {more('tracks', stats.rankings.tracks[trackMetric].length)}
+              <SectionHead title="On Repeat" />
+              <TrackList tracks={stats.rankings.tracks.plays.slice(0, shown('tracks'))} />
+              {more('tracks', stats.rankings.tracks.plays.length)}
             </div>
             <div style={{ flex: '1 1 440px', minWidth: 0 }}>
               <SectionHead title="The Records"><MetricToggle label="Rank albums by" value={albumMetric} onChange={setAlbumMetric} /></SectionHead>

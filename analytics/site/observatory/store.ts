@@ -12,7 +12,7 @@ export const LIVE = ['obsession_analysis', 'musical_universe', 'wrapped_forecast
 
 const saved = unstable_cache(
   async (feature: Feature) => readJson<unknown>(createServerClient(), BUCKET, fileOf(feature)),
-  ['observatory-results-v1'], { revalidate: 3600 })
+  ['observatory-results-v2'], { revalidate: 3600 })
 
 /**
  * OBSERVATORY_LOCAL=folder: look at files made with `observatory.ts --local`, before anything is uploaded.

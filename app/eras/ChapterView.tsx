@@ -25,7 +25,7 @@ export function ChapterView({ archive, chapter: c, metric, onMetric, onSelect }:
   const i = chapters.indexOf(c), prev = chapters[i - 1], next = chapters[i + 1]
   const lead = leader(c)
   const day = (d: string) => fmtDay(d, { day: 'numeric', month: 'long', year: 'numeric' })
-  const artists = ordered(c.artists, metric).slice(0, 25), songs = ordered(c.songs, metric).slice(0, 25), albums = ordered(c.albums, metric).slice(0, 25)
+  const artists = ordered(c.artists, metric).slice(0, 25), songs = ordered(c.songs, 'plays').slice(0, 25), albums = ordered(c.albums, metric).slice(0, 25)
   const toggle = <MetricToggle label="Rank by" value={metric} onChange={onMetric} />
   const more = (open: boolean, set: (b: boolean) => void, n: number, what: string) => n > 5 && (
     <button type="button" className={s.more} aria-expanded={open} onClick={() => set(!open)}>{open ? 'Show the top five' : `Show the top ${n} ${what}`}</button>
@@ -82,7 +82,7 @@ export function ChapterView({ archive, chapter: c, metric, onMetric, onSelect }:
         </section>
 
         <section className={s.section}>
-          <SectionHead title="The Soundtrack" size={36}>{toggle}</SectionHead>
+          <SectionHead title="The Soundtrack" size={36} />
           <div className={allSongs ? s.songsWide : s.songs}>
             <TrackList direct tracks={songs.slice(0, allSongs ? 25 : 5).map((t, k) => ({ recordingMbid: null, trackName: t.title, artistName: t.artist, artworkUrl: sized(t.cover, 250) ?? t.cover, listens: t.plays, estimatedMinutes: mins(t.ms), rank: k + 1, rankChange: null }))} />
           </div>

@@ -3619,130 +3619,130 @@
       "name": "Understudy",
       "artist_name": "Junebird Arcade",
       "image_url": null,
-      "projected_minutes": {
-       "estimate": 512,
-       "low": 456,
-       "high": 568,
+      "observed_rank": 4,
+      "projected_plays": {
+       "estimate": 146,
+       "low": 130,
+       "high": 162,
        "level": 0.8
-      },
-      "observed_rank": 4
+      }
      },
      {
       "rank": 2,
       "name": "Salt Lamp Weather",
       "artist_name": "Oda Vesperlin",
       "image_url": null,
-      "projected_minutes": {
-       "estimate": 478,
-       "low": 425,
-       "high": 531,
+      "observed_rank": 1,
+      "projected_plays": {
+       "estimate": 137,
+       "low": 121,
+       "high": 152,
        "level": 0.8
-      },
-      "observed_rank": 1
+      }
      },
      {
       "rank": 3,
       "name": "Glasshouse, 4 a.m.",
       "artist_name": "Tomas Reyelle",
       "image_url": null,
-      "projected_minutes": {
-       "estimate": 431,
-       "low": 384,
-       "high": 478,
+      "observed_rank": 2,
+      "projected_plays": {
+       "estimate": 123,
+       "low": 110,
+       "high": 137,
        "level": 0.8
-      },
-      "observed_rank": 2
+      }
      },
      {
       "rank": 4,
       "name": "Cartographer’s Lullaby",
       "artist_name": "Paper Meridian",
       "image_url": null,
-      "projected_minutes": {
-       "estimate": 402,
-       "low": 358,
-       "high": 446,
+      "observed_rank": 3,
+      "projected_plays": {
+       "estimate": 115,
+       "low": 102,
+       "high": 127,
        "level": 0.8
-      },
-      "observed_rank": 3
+      }
      },
      {
       "rank": 5,
       "name": "Blue Hour Inventory",
       "artist_name": "Paper Meridian",
       "image_url": null,
-      "projected_minutes": {
-       "estimate": 366,
-       "low": 326,
-       "high": 406,
+      "observed_rank": 6,
+      "projected_plays": {
+       "estimate": 105,
+       "low": 93,
+       "high": 116,
        "level": 0.8
-      },
-      "observed_rank": 6
+      }
      },
      {
       "rank": 6,
       "name": "Tin Roof Theology",
       "artist_name": "The Slow Harbourers",
       "image_url": null,
-      "projected_minutes": {
-       "estimate": 340,
-       "low": 303,
-       "high": 377,
+      "observed_rank": 5,
+      "projected_plays": {
+       "estimate": 97,
+       "low": 87,
+       "high": 108,
        "level": 0.8
-      },
-      "observed_rank": 5
+      }
      },
      {
       "rank": 7,
       "name": "Second Coat",
       "artist_name": "Velvet Almanack",
       "image_url": null,
-      "projected_minutes": {
-       "estimate": 318,
-       "low": 283,
-       "high": 353,
+      "observed_rank": 7,
+      "projected_plays": {
+       "estimate": 91,
+       "low": 81,
+       "high": 101,
        "level": 0.8
-      },
-      "observed_rank": 7
+      }
      },
      {
       "rank": 8,
       "name": "Nine Small Rooms",
       "artist_name": "Halden Moorcroft",
       "image_url": null,
-      "projected_minutes": {
-       "estimate": 297,
-       "low": 264,
-       "high": 330,
+      "observed_rank": 8,
+      "projected_plays": {
+       "estimate": 85,
+       "low": 75,
+       "high": 94,
        "level": 0.8
-      },
-      "observed_rank": 8
+      }
      },
      {
       "rank": 9,
       "name": "Parallel Parking",
       "artist_name": "Cass Ardenwell",
       "image_url": null,
-      "projected_minutes": {
-       "estimate": 271,
-       "low": 241,
-       "high": 301,
+      "observed_rank": 10,
+      "projected_plays": {
+       "estimate": 77,
+       "low": 69,
+       "high": 86,
        "level": 0.8
-      },
-      "observed_rank": 10
+      }
      },
      {
       "rank": 10,
       "name": "Moss Season",
       "artist_name": "Mirrorpine",
       "image_url": null,
-      "projected_minutes": {
-       "estimate": 260,
-       "low": 231,
-       "high": 289,
+      "observed_rank": 9,
+      "projected_plays": {
+       "estimate": 74,
+       "low": 66,
+       "high": 83,
        "level": 0.8
-      },
-      "observed_rank": 9
+      }
      }
     ],
     "albums": [

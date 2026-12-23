@@ -81,7 +81,7 @@ export function leadNote(artist: TopArtist, stats: StatsResponse): string {
     if (sameArtist(a.artistName, artist.name) && !albums.has(a.albumName)) albums.set(a.albumName, a)
   }
   const top = [...albums.values()].sort((a, b) => (b.estimatedMinutes ?? 0) - (a.estimatedMinutes ?? 0)).slice(0, 2)
-  const track = [...stats.rankings.tracks.plays, ...stats.rankings.tracks.minutes]
+  const track = stats.rankings.tracks.plays
     .filter(t => sameArtist(t.artistName, artist.name))
     .sort((a, b) => b.listens - a.listens)[0]
 

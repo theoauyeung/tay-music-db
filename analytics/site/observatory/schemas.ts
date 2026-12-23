@@ -87,9 +87,12 @@ export interface RankedForecast {
   artist_name: string | null
   image_url: string | null
   projected_minutes: Interval
-  /** Rank by minutes today; null when not heard yet this year. */
+  /** Rank today; null when not heard yet this year. */
   observed_rank: number | null
 }
+
+/** Songs are ranked by plays, never by minutes. */
+export interface RankedSong extends Omit<RankedForecast, 'projected_minutes'> { projected_plays: Interval }
 
 export interface ForecastSnapshot { as_of: string; projected_minutes: Interval; leader: string; leader_probability: number }
 
@@ -101,7 +104,7 @@ export interface ForecastResult {
   trajectory: TrajectoryPoint[]
   /** Probability of finishing the year first. May add up to less than 1: the rest is everyone else. */
   number_one: Array<{ artist_id: string; name: string; image_url: string | null; probability: number }>
-  rankings: { artists: RankedForecast[]; songs: RankedForecast[]; albums: RankedForecast[] }
+  rankings: { artists: RankedForecast[]; songs: RankedSong[]; albums: RankedForecast[] }
   snapshots: ForecastSnapshot[]
 }
 

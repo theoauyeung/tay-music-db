@@ -7,7 +7,7 @@
  * the Python tests can check it. After a change, regenerate it with:
  *   UPDATE_SAMPLE=1 npx vitest run app/tests/observatory.test.tsx
  */
-import type { Community, Envelope, Episode, Feature, Interval, Network, NetworkKind, RankedForecast, ResultByFeature, StatesResult } from '@/analytics/site/observatory/schemas'
+import type { Community, Envelope, Episode, Feature, Interval, Network, NetworkKind, RankedForecast, RankedSong, ResultByFeature, StatesResult } from '@/analytics/site/observatory/schemas'
 
 const START = '2029-01-01' // a Monday
 const AS_OF = '2030-09-15'
@@ -160,6 +160,9 @@ function ranked(rows: Array<[string, string | null, number, number]>): RankedFor
   }))
 }
 
+/** Invented plays, from the minutes of a song of three and a half minutes. */
+const rankedSongs = (rows: Parameters<typeof ranked>[0]): RankedSong[] => ranked(rows).map(({ projected_minutes: m, ...r }) => ({ ...r, projected_plays: { estimate: round(m.estimate / 3.5), low: round(m.low / 3.5), high: round(m.high / 3.5), level: m.level } }))
+
 function forecast(): ResultByFeature['wrapped_forecast'] {
   const rnd = random(7)
   let sum = 0
@@ -190,7 +193,7 @@ function forecast(): ResultByFeature['wrapped_forecast'] {
     number_one: odds.map((probability, i) => ({ artist_id: slug(ARTISTS[i][0]), name: ARTISTS[i][0], image_url: null, probability })),
     rankings: {
       artists: ranked(ARTISTS.slice(0, 10).map(([n, m], i) => [n, null, m, nowRank[i]])),
-      songs: ranked([
+      songs: rankedSongs([
         ['Understudy', 'Junebird Arcade', 512, 4], ['Salt Lamp Weather', 'Oda Vesperlin', 478, 1], ['Glasshouse, 4 a.m.', 'Tomas Reyelle', 431, 2], ['Cartographer’s Lullaby', 'Paper Meridian', 402, 3],
         ['Blue Hour Inventory', 'Paper Meridian', 366, 6], ['Tin Roof Theology', 'The Slow Harbourers', 340, 5], ['Second Coat', 'Velvet Almanack', 318, 7], ['Nine Small Rooms', 'Halden Moorcroft', 297, 8], ['Parallel Parking', 'Cass Ardenwell', 271, 10], ['Moss Season', 'Mirrorpine', 260, 9],
       ]),
