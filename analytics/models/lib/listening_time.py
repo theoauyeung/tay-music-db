@@ -4,7 +4,10 @@ Estimated play length and skips. MIRRORS analytics/site/listening-time.ts
 is run against both, so change them together.
 
 A play counts its track length (submitted, else MusicBrainz, else the average
-known length, else 3.5 minutes), cut to the time since the previous play ended.
+known length, else 3.5 minutes). Spotify's connection logs the end of a play: it
+is cut to the time since the previous play ended. Last.fm logs the start: it is
+cut where the next play began. A play found in an imported Spotify history uses
+Spotify's own time. A second copy of a play from the other connection runs 0 ms.
 A play that ran under the minimum (30 s, as in Spotify Wrapped) is a skip: not a
 listen. The first play after a break cannot be measured and counts.
 """
@@ -22,9 +25,46 @@ def _instant(value) -> datetime.datetime:
     return when if when.tzinfo else when.replace(tzinfo=datetime.timezone.utc)
 
 
-def estimate_ms(listens: list[dict], track_durations: dict[str, int | None]) -> dict[str, int]:
+CLOCK_MS = 10_000          # the two connections' clocks may differ by this much
+EARLY_START_MS = 120_000   # Last.fm sometimes logs a start this much too early
+
+
+def _via_lastfm(l: dict) -> bool:
+    return "lastfm" in (l.get("client") or "").lower()
+
+
+def _find_doubles(spans: list[dict]) -> set[str]:
+    """Plays stored once per connection: paired one to one, closest first; the measured or Spotify copy stays."""
+    from lib.identity import song_title
+
+    others: dict[str, list[dict]] = {}
+    for s in spans:
+        if not _via_lastfm(s["l"]) and s["l"].get("track_name"):
+            others.setdefault(song_title(s["l"]["track_name"]), []).append(s)
+    pairs = []
+    for a in spans:
+        if not _via_lastfm(a["l"]) or not a["l"].get("track_name"):
+            continue
+        for b in others.get(song_title(a["l"]["track_name"]), []):
+            if a["kind"] == "measured" and b["kind"] == "measured":
+                continue
+            if b["start"] - EARLY_START_MS <= a["start"] <= max(b["end"] - CLOCK_MS, b["start"] + CLOCK_MS):
+                pairs.append((abs(a["start"] - b["start"]), a["l"]["id"], a, b))
+    paired: set[str] = set()
+    doubles: set[str] = set()
+    for _, _, a, b in sorted(pairs, key=lambda p: p[:2]):
+        ids = {a["l"]["id"], b["l"]["id"]}
+        if ids & paired:
+            continue
+        paired |= ids
+        doubles.add(b["l"]["id"] if a["kind"] == "measured" else a["l"]["id"])
+    return doubles
+
+
+def estimate_ms(listens: list[dict], track_durations: dict[str, int | None]) -> dict[str, float]:
     """Estimated milliseconds per play id. `listens` must be the whole archive."""
-    ordered = sorted(listens, key=lambda l: _instant(l["listened_at"]))
+    def measured(l: dict) -> float | None:
+        return float(l["measured_ms"]) if l.get("measured_ts") and l.get("measured_ms") is not None else None
 
     def known(l: dict) -> int | None:
         d = l.get("duration_ms") if (l.get("duration_ms") or 0) > 0 else None
@@ -32,19 +72,36 @@ def estimate_ms(listens: list[dict], track_durations: dict[str, int | None]) -> 
             d = track_durations.get(l["recording_mbid"])
         return d if d and d > 0 else None
 
-    lengths = [d for d in (known(l) for l in ordered) if d]
+    lengths = [d for d in (known(l) for l in listens if measured(l) is None) if d]
     fallback = int(sum(lengths) / len(lengths) + 0.5) if lengths else DEFAULT_TRACK_MS
-    out: dict[str, int] = {}
+    spans = []
+    for l in listens:
+        real = measured(l)
+        ms = real if real is not None else known(l) or fallback
+        at = _instant(l["measured_ts"] if real is not None else l["listened_at"]).timestamp() * 1000
+        if real is None and _via_lastfm(l):
+            spans.append({"l": l, "start": at, "end": at + ms, "ms": ms, "kind": "start"})
+        else:
+            spans.append({"l": l, "start": at - ms, "end": at, "ms": ms, "kind": "measured" if real is not None else "end"})
+
+    doubles = _find_doubles(spans)
+    # A start goes after an end logged in the same moments: that play came before it
+    ordered = sorted((s for s in spans if s["l"]["id"] not in doubles),
+                     key=lambda s: s["start"] + CLOCK_MS if s["kind"] == "start" else s["end"])
+    out: dict[str, float] = {i: 0 for i in doubles}
     prev = None
-    for l in ordered:
-        ms = known(l) or fallback
-        end = _instant(l["listened_at"])
-        if prev is not None:
-            gap = (end - prev).total_seconds() * 1000
-            if 0 <= gap < ms:
-                ms = gap
-        prev = end
-        out[l["id"]] = ms
+    for i, s in enumerate(ordered):
+        ms, end = s["ms"], s["end"]
+        if s["kind"] == "start":
+            if i + 1 < len(ordered):
+                n = ordered[i + 1]
+                until = n["start"] if n["start"] >= s["start"] else n["end"]
+                ms = min(ms, max(0, until - s["start"]))
+            end = s["start"] + ms
+        elif s["kind"] == "end" and prev is not None:
+            ms = min(ms, max(0, s["end"] - prev))
+        out[s["l"]["id"]] = ms
+        prev = end if prev is None else max(prev, end)
     return out
 
 

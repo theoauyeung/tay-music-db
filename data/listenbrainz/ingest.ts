@@ -18,6 +18,12 @@ import { loadAlbumRules } from '@/data/musicbrainz/file-albums'
 import type { LBListen } from './types'
 import type { Json } from '@/data/database/types'
 
+/** A play matched to an imported Spotify history keeps its measured time when it is fetched again. */
+function keepMeasured(incoming: Json, stored: unknown): Json {
+  const measured = (stored as { spotify_history?: Json } | null)?.spotify_history
+  return measured ? { ...(incoming as Record<string, Json>), spotify_history: measured } : incoming
+}
+
 export interface IngestBatchResult {
   rawEntriesUpserted: number
   canonicalEventsCreated: number
@@ -150,9 +156,9 @@ export async function ingestBatch(
   if (representatives.length > 0) {
     const times = representatives.map(r => r.listenedAt.getTime())
     const pad = EVENT_TOLERANCE_S * 1000
-    const stored = await fetchAll<{ id: string; listened_at: string; track_name: string; canonical_key: string }>(() => db
+    const stored = await fetchAll<{ id: string; listened_at: string; track_name: string; canonical_key: string; raw_data: Json }>(() => db
       .from('listens')
-      .select('id, listened_at, track_name, canonical_key')
+      .select('id, listened_at, track_name, canonical_key, raw_data')
       .gte('listened_at', new Date(Math.min(...times) - pad).toISOString())
       .lte('listened_at', new Date(Math.max(...times) + pad).toISOString())
       .order('listened_at').order('id'))
@@ -177,7 +183,7 @@ export async function ingestBatch(
           canonical_key: rep.canonicalKey.key,
           listenbrainz_id: rep.msid,
           listened_at: rep.listenedAt.toISOString(), // the key's second, so step 5 finds the row
-          raw_data: rep.rawPayload as unknown as Json,
+          raw_data: keepMeasured(rep.rawPayload as unknown as Json, match.raw_data),
         }).eq('id', match.id)
         upgradedIds.add(rep.canonicalKey.key)
         result.canonicalEventsUpdated++
@@ -216,17 +222,17 @@ export async function ingestBatch(
   if (allReps.length > 0) {
     // Re-fetched listens must not downgrade attribution verified since ingest.
     const keys = allReps.map(r => r.canonicalKey.key)
-    const storedByKey = new Map<string, StoredAttribution>()
+    const storedByKey = new Map<string, StoredAttribution & { raw_data: Json }>()
     for (let i = 0; i < keys.length; i += 100) {
       const { data: stored } = await db
         .from('listens')
-        .select('canonical_key, attribution_confidence, release_mbid_specific, spotify_album_id, release_mbid, duration_ms, release_group_mbid')
+        .select('canonical_key, attribution_confidence, release_mbid_specific, spotify_album_id, release_mbid, duration_ms, release_group_mbid, raw_data')
         .in('canonical_key', keys.slice(i, i + 100))
-      for (const s of stored ?? []) storedByKey.set(s.canonical_key, s as StoredAttribution & { release_group_mbid: string | null })
+      for (const s of stored ?? []) storedByKey.set(s.canonical_key, s as StoredAttribution & { release_group_mbid: string | null; raw_data: Json })
     }
     const rows = allReps.map(r => {
       const row = toListenRow(r)
-      const stored = storedByKey.get(row.canonical_key) as (StoredAttribution & { release_group_mbid: string | null }) | undefined
+      const stored = storedByKey.get(row.canonical_key) as (StoredAttribution & { release_group_mbid: string | null; raw_data: Json }) | undefined
       const merged = mergeListenAttribution(stored ?? null, {
         attribution_confidence: row.attribution_confidence,
         spotify_album_id: row.spotify_album_id,
@@ -236,7 +242,7 @@ export async function ingestBatch(
       // An album link found later (album-link retry, enrichment) must survive
       // a re-fetch whose payload has no release group of its own.
       const release_group_mbid = row.release_group_mbid ?? stored?.release_group_mbid ?? null
-      return { ...row, ...merged, release_group_mbid }
+      return { ...row, ...merged, release_group_mbid, raw_data: keepMeasured(row.raw_data, stored?.raw_data) }
     })
     // Rows that set release_mbid_specific and rows that don't must be sent
     // separately: PostgREST upserts one column set per request.

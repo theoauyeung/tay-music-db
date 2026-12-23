@@ -60,26 +60,32 @@ export async function importBatch(streams: HistoryStream[]): Promise<ImportBatch
   const times = streams.map(s => Date.parse(s.ts))
   const from = Math.min(...times), to = Math.max(...times)
   const pad = 60 * 60_000 // a play may have been logged at its start
-  const stored = await fetchAll<StoredPlay & { duration_ms: number | null }>(() => db.from('listens')
-    .select('id, listened_at, track_name, spotify_track_id, duration_ms')
+  const stored = await fetchAll<StoredPlay & { duration_ms: number | null; raw_data: Record<string, unknown> | null }>(() => db.from('listens')
+    .select('id, listened_at, track_name, spotify_track_id, duration_ms, raw_data')
     .neq('source', 'spotify_history')
     .gte('listened_at', new Date(from - pad).toISOString()).lte('listened_at', new Date(to + pad).toISOString())
     .order('listened_at').order('id'))
 
-  const matched = matchStreams(streams.map(s => ({ ts: s.ts, ms: s.ms, track: s.track, trackId: trackIdOf(s.uri) })), stored)
-  if (!linesUp(stored, new Set([...matched.values()].map(p => p.id)), from, to)) {
+  const timed = streams.map(s => ({ ts: s.ts, ms: s.ms, track: s.track, trackId: trackIdOf(s.uri) }))
+  // Only exact times show that the sources line up; a loose match would hide a shifted clock
+  const exact = matchStreams(timed, stored, false)
+  const matched = matchStreams(timed, stored)
+  if (!linesUp(stored, new Set([...exact.values()].map(p => p.id)), from, to)) {
     throw new ImportRefused('Most plays already in the archive are missing from this file for the same dates, so adding the rest could count plays twice. Nothing was added from this part.')
   }
 
-  // A matched play keeps its ListenBrainz data and gains the real play time.
-  const durations = new Map(stored.map(p => [p.id, p.duration_ms]))
+  // A matched play keeps its ListenBrainz data and gains Spotify's own end and play time.
+  const byId = new Map(stored.map(p => [p.id, p]))
+  const measured = (s: HistoryStream) => ({ ts: s.ts, ms: s.ms })
   const updates = [...matched].filter(([i, p]) => {
-    const known = durations.get(p.id)
-    return known == null || known > streams[i].ms
+    const known = byId.get(p.id)?.raw_data?.spotify_history as { ts?: string; ms?: number } | undefined
+    return known?.ts !== streams[i].ts || known?.ms !== streams[i].ms
   })
   for (let i = 0; i < updates.length; i += 10) {
     const done = await Promise.all(updates.slice(i, i + 10).map(([si, p]) =>
-      db.from('listens').update({ duration_ms: streams[si].ms }).eq('id', p.id)))
+      db.from('listens').update({
+        duration_ms: streams[si].ms, raw_data: { ...byId.get(p.id)?.raw_data, spotify_history: measured(streams[si]) },
+      }).eq('id', p.id)))
     const failed = done.find(r => r.error)
     if (failed?.error) throw new Error(`Updating play times failed: ${failed.error.message}`)
   }

@@ -2,7 +2,7 @@ import { fetchAll } from '@/data/database/fetch-all'
 import { attributeListens, buildCatalogue, parseAttributionConfig, type AttributionConfig, type Catalogue, type CreditRow, type RecordingCredit } from './attribution'
 import { buildIdentity, identifyListens, type Identity, type IdentityListen } from './identity'
 import { getAnalyticsConfig, getAnalyticsConfigNumber } from '@/data/database/settings'
-import { findSkips, MIN_LISTEN_KEY, MIN_LISTEN_MS, type DurationListen } from './listening-time'
+import { DURATION_COLUMNS, estimateListenDurations, MIN_LISTEN_KEY, MIN_LISTEN_MS, skipsIn, type DurationEstimate, type DurationListen } from './listening-time'
 
 /** Select list for listens: adds Spotify's track and release artists from the raw payload. */
 const INFO = 'raw_data->track_metadata->additional_info'
@@ -17,7 +17,9 @@ export interface Attribution {
   /** The whole archive (without Spotify history rows and skips), attributed and identified. */
   listens: Array<IdentityListen & { song_key: string }>
   credits: CreditRow[]
-  /** Plays that ran under the minimum (see findSkips): not listens. Any source. */
+  /** Every play in the archive, measured once, so each page shows the same time for it. Any source. */
+  durations: DurationEstimate
+  /** Plays that ran under the minimum, and doubles: not listens. Any source. */
   skipped: Set<string>
 }
 
@@ -28,7 +30,7 @@ export interface Attribution {
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function loadAttribution(db: any): Promise<Attribution> {
-  const [raw, listens, credits, skipped] = await Promise.all([
+  const [raw, listens, credits, { durations, skipped }] = await Promise.all([
     getAnalyticsConfig(ATTRIBUTION_CONFIG_KEY, db),
     fetchAll<IdentityListen>(() => db.from('listens')
       .select(`id, listened_at, track_name, artist_name, artist_mbid, recording_mbid, album_name, release_group_mbid, ${SPOTIFY_CREDIT_COLUMNS}`)
@@ -37,7 +39,7 @@ export async function loadAttribution(db: any): Promise<Attribution> {
     fetchAll<RecordingCredit>(() => db.from('artist_credits')
       .select('entity_mbid, artist_mbid, credited_name, join_phrase, position')
       .eq('entity_type', 'recording').order('entity_mbid').order('position').order('id')),
-    loadSkips(db),
+    loadDurations(db),
   ])
   const config = parseAttributionConfig(raw)
   // Skips still say who is credited on a track and which recording a song is.
@@ -46,20 +48,21 @@ export async function loadAttribution(db: any): Promise<Attribution> {
   const identity = buildIdentity(listens, artists)
   const counted = artists.filter(c => !skipped.has(c.listen_id))
   return {
-    config, catalogue, identity, skipped, credits: counted,
+    config, catalogue, identity, durations, skipped, credits: counted,
     listens: identifyListens(listens.filter(l => !skipped.has(l.id)), counted, identity),
   }
 }
 
-/** Ids of every skipped play in the archive (see findSkips in listening-time.ts). */
+/** Every play in the archive measured (see listening-time.ts), and the ids of those that do not count. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function loadSkips(db: any): Promise<Set<string>> {
+async function loadDurations(db: any): Promise<Pick<Attribution, 'durations' | 'skipped'>> {
   const [minMs, plays, tracks] = await Promise.all([
     getAnalyticsConfigNumber(MIN_LISTEN_KEY, MIN_LISTEN_MS, db),
-    fetchAll<DurationListen>(() => db.from('listens').select('id, listened_at, duration_ms, recording_mbid')
+    fetchAll<DurationListen>(() => db.from('listens').select(DURATION_COLUMNS)
       .order('listened_at', { ascending: true }).order('id', { ascending: true })),
     fetchAll<{ recording_mbid: string; duration_ms: number | null }>(() => db.from('tracks')
       .select('recording_mbid, duration_ms').order('recording_mbid')),
   ])
-  return findSkips(plays, Object.fromEntries(tracks.map(t => [t.recording_mbid, t.duration_ms])), minMs)
+  const durations = estimateListenDurations(plays, Object.fromEntries(tracks.map(t => [t.recording_mbid, t.duration_ms])), null)
+  return { durations, skipped: skipsIn(durations, minMs) }
 }

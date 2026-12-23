@@ -27,21 +27,24 @@ import type { Period } from './periods'
 import type { StatsResponse } from './types'
 
 const KEEP_S = 30 * 24 * 60 * 60
+const NEIGHBOURS_MS = 60 * 60 * 1000
 const SETTINGS = [ATTRIBUTION_CONFIG_KEY, MIN_LISTEN_KEY, TOP_N_KEY]
 
 export const isFinished = (period: Period, now = new Date()) => period.type !== 'range' && period.end < now
 
-interface Play { listened_at: string; listenbrainz_id: string | null; recording_mbid: string | null; release_group_mbid: string | null; duration_ms: number | null }
+interface Play { measured_ts: string | null; measured_ms: number | null; listened_at: string; listenbrainz_id: string | null; recording_mbid: string | null; release_group_mbid: string | null; duration_ms: number | null }
 
 /** Changes whenever the statistics of a finished period could. Reads only rows of the period and the one before it. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function fingerprint(db: any, period: Period): Promise<string> {
   // The comparison looks back by the length of the period (see computeComparison)
   const from = new Date(2 * period.start.getTime() - period.end.getTime()).toISOString()
+  // A play is measured against its neighbours, so the first ones after the period belong too
+  const to = new Date(period.end.getTime() + NEIGHBOURS_MS).toISOString()
   const [plays, earlier, settings] = await Promise.all([
     fetchAll<Play>(() => db.from('listens')
-      .select('listened_at, listenbrainz_id, recording_mbid, release_group_mbid, duration_ms')
-      .gte('listened_at', from).lt('listened_at', period.end.toISOString())
+      .select('listened_at, listenbrainz_id, recording_mbid, release_group_mbid, duration_ms, measured_ts:raw_data->spotify_history->>ts, measured_ms:raw_data->spotify_history->ms')
+      .gte('listened_at', from).lt('listened_at', to)
       .order('listened_at', { ascending: true }).order('id', { ascending: true })),
     db.from('listens').select('id', { count: 'exact', head: true }).lt('listened_at', from),
     db.from('analytics_config').select('key, value').in('key', SETTINGS).order('key'),

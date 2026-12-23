@@ -7,7 +7,7 @@ Design, data requirements and limits: docs/attribution-weights-research.md.
 
     python fit_attribution.py simulate
         Make up a listener with known weights, then try to recover them.
-    python fit_attribution.py fit --history ../../data/my_spotify_data/raw/audio/*.json --wrapped ../../data/my_spotify_data/wrapped.json
+    python fit_attribution.py fit --history ../../data/my_spotify_data/raw/audio/*.json --wrapped ../../data/my_spotify_data/wrapped.json --credits ../../data/my_spotify_data/derived/credits.json
         Fit real data. Keep both inputs in data/my_spotify_data/, which git ignores: the repository is public.
 
 wrapped.json, copied by hand from Wrapped / Listening Receipts:
@@ -251,26 +251,38 @@ def load_history(paths: list[str], start: str, end: str, tz: str) -> list[dict]:
     return out
 
 
-def load_catalogue() -> Catalogue:
-    """Track credits the archive already holds."""
+def load_catalogue(streams: list[dict], credits_path: str | None) -> Catalogue:
+    """Track credits the archive already holds, plus those looked up locally (data/jobs/history-credits.ts)."""
     from lib.attribution import LISTEN_COLUMNS
     from lib.db import fetch_all, get_client
 
     db = get_client()
-    return Catalogue(
-        fetch_all(lambda: db.table("listens").select(LISTEN_COLUMNS).order("listened_at").order("id")),
-        fetch_all(lambda: db.table("artist_credits").select("entity_mbid,artist_mbid,credited_name,join_phrase,position")
-                  .eq("entity_type", "recording").order("entity_mbid").order("position").order("id")))
+    listens = fetch_all(lambda: db.table("listens").select(LISTEN_COLUMNS).order("listened_at").order("id"))
+    listens = [l for l in listens if l["source"] != "spotify_history"]  # as in load_archive
+    recordings = fetch_all(lambda: db.table("artist_credits").select("entity_mbid,artist_mbid,credited_name,join_phrase,position")
+                           .eq("entity_type", "recording").order("entity_mbid").order("position").order("id"))
+    if credits_path:
+        with open(credits_path, encoding="utf-8") as f:
+            local = json.load(f)
+        known = {r["entity_mbid"] for r in recordings}
+        for c in {c["recording"]: c for c in local.values() if c}.values():
+            if c["recording"] not in known:
+                recordings += [{"entity_mbid": c["recording"], "artist_mbid": a["mbid"], "credited_name": a["name"], "join_phrase": a["join"], "position": i}
+                               for i, a in enumerate(c["credits"], 1)]
+        for s in streams:
+            s["recording_mbid"] = (local.get(s["uri"]) or {}).get("recording")
+    return Catalogue(listens + streams, recordings)
 
 
-def run_fit(history: list[str], wrapped_path: str) -> None:
+def run_fit(history: list[str], wrapped_path: str, credits_path: str | None = None) -> None:
     with open(wrapped_path, encoding="utf-8") as f:
         wrapped = json.load(f)
     streams = load_history(history, wrapped["start"], wrapped["end"], wrapped.get("timezone", "UTC"))
-    catalogue = load_catalogue()
+    catalogue = load_catalogue(streams, credits_path)
 
     # The history names only the ALBUM artist. Guests come from the archive, which
-    # looks them up after an import (data/jobs/match-history.ts, daily).
+    # looks them up after an import (data/jobs/match-history.ts, daily), or from
+    # a local lookup (--credits).
     # Until that has covered nearly everything, refuse to fit.
     unknown = Counter()
     for s in streams:
@@ -312,5 +324,6 @@ if __name__ == "__main__":
     f = sub.add_parser("fit")
     f.add_argument("--history", nargs="+", required=True)
     f.add_argument("--wrapped", required=True)
+    f.add_argument("--credits", help="made by data/jobs/history-credits.ts")
     a = ap.parse_args()
-    run_simulation(a.runs, a.mismatch) if a.cmd == "simulate" else run_fit(a.history, a.wrapped)
+    run_simulation(a.runs, a.mismatch) if a.cmd == "simulate" else run_fit(a.history, a.wrapped, a.credits)

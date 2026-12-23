@@ -1,0 +1,33 @@
+{
+  "description": "How long plays ran, by where they came from. Run by analytics/tests/connections.test.ts and analytics/tests/test_listening_time.py: change both implementations together. ms is what each play is expected to run.",
+  "cases": [
+    { "name": "Last.fm logs the start: the play runs until the next one", "listens": [
+      { "id": "a", "client": "ListenBrainz lastfm importer v2", "track_name": "One", "listened_at": "2026-12-15T04:00:00Z", "duration_ms": 200000 },
+      { "id": "b", "client": "ListenBrainz lastfm importer v2", "track_name": "Two", "listened_at": "2026-12-15T04:03:20Z", "duration_ms": 200000 },
+      { "id": "c", "client": "ListenBrainz lastfm importer v2", "track_name": "Three", "listened_at": "2026-12-15T04:04:20Z", "duration_ms": 200000 }
+    ], "ms": { "a": 200000, "b": 60000, "c": 200000 } },
+    { "name": "logged by both: the start is a double", "listens": [
+      { "id": "a", "client": "ListenBrainz lastfm importer v2", "track_name": "One (feat. X)", "listened_at": "2026-12-15T04:00:00Z", "duration_ms": null },
+      { "id": "b", "client": "listenbrainz", "track_name": "One", "listened_at": "2026-12-15T04:03:20Z", "duration_ms": 200000 }
+    ], "ms": { "a": 0, "b": 200000 } },
+    { "name": "a song played twice, logged by both, is two plays", "listens": [
+      { "id": "a1", "client": "ListenBrainz lastfm importer v2", "track_name": "One", "listened_at": "2026-12-15T04:00:00Z", "duration_ms": 200000 },
+      { "id": "b1", "client": "listenbrainz", "track_name": "One", "listened_at": "2026-12-15T04:03:20Z", "duration_ms": 200000 },
+      { "id": "a2", "client": "ListenBrainz lastfm importer v2", "track_name": "One", "listened_at": "2026-12-15T04:03:21Z", "duration_ms": 200000 },
+      { "id": "b2", "client": "listenbrainz", "track_name": "One", "listened_at": "2026-12-15T04:06:41Z", "duration_ms": 200000 }
+    ], "ms": { "a1": 0, "b1": 200000, "a2": 0, "b2": 200000 } },
+    { "name": "a replay only Last.fm saw is a play", "listens": [
+      { "id": "b", "client": "listenbrainz", "track_name": "One", "listened_at": "2026-12-15T04:03:20Z", "duration_ms": 200000 },
+      { "id": "a", "client": "ListenBrainz lastfm importer v2", "track_name": "One", "listened_at": "2026-12-15T04:03:21Z", "duration_ms": 200000 }
+    ], "ms": { "a": 200000, "b": 200000 } },
+    { "name": "Spotify's measured time is used as it is, and the other copy is a double", "listens": [
+      { "id": "a", "client": "ListenBrainz lastfm importer v2", "track_name": "One", "listened_at": "2026-12-15T03:59:00Z", "duration_ms": 150000, "measured_ts": "2026-12-15T04:03:20Z", "measured_ms": 150000 },
+      { "id": "b", "client": "listenbrainz", "track_name": "One", "listened_at": "2026-12-15T04:03:21Z", "duration_ms": 200000 },
+      { "id": "c", "client": "listenbrainz", "track_name": "Two", "listened_at": "2026-12-15T04:04:20Z", "duration_ms": 200000 }
+    ], "ms": { "a": 150000, "b": 0, "c": 60000 } },
+    { "name": "a measured time is not a track length", "listens": [
+      { "id": "a", "client": null, "track_name": "One", "listened_at": "2026-12-15T04:00:00Z", "duration_ms": 1000, "measured_ts": "2026-12-15T04:00:00Z", "measured_ms": 1000 },
+      { "id": "b", "client": "listenbrainz", "track_name": "Two", "listened_at": "2026-12-15T06:00:00Z", "duration_ms": null }
+    ], "ms": { "a": 1000, "b": 210000 } }
+  ]
+}

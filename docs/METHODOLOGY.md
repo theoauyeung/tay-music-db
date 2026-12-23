@@ -11,20 +11,24 @@ estimate in `analytics/site/listening-time.ts`.
 1. **Track length.** Each play starts from its track length, taken in this order:
    the length ListenBrainz sent with the play; the length of the recording in our
    catalogue (`tracks.duration_ms`, from MusicBrainz); the average known length of
-   the period's other plays (marked *imputed*); 3½ minutes if nothing is known.
-2. **Cut short by the next play.** `listened_at` marks when a play was logged,
-   which for Spotify submissions is when it ended. A play cannot have run longer
-   than the time since the previous play ended, so each play is capped at that
-   gap. A track skipped after 20 seconds counts 20 seconds, not its full length.
-   The listen just before the period is loaded so the first play is capped too.
-   Plays from an imported Spotify history are the exception: Spotify records how
-   long each one really ran, and that time is used, also for plays ListenBrainz had
-   already logged.
-3. **No other adjustment.** Pauses are not detected (a paused-then-finished play
+   the archive's other plays (marked *imputed*); 3½ minutes if nothing is known.
+2. **Cut short by the plays around it.** What a play's time means depends on what
+   reported it. Spotify's own connection logs a play when it *ends*, so it cannot
+   have run longer than the time since the previous play ended. Last.fm logs it
+   when it *starts*, so it ran at most until the next play began. A track skipped
+   after 20 seconds counts 20 seconds, not its full length.
+3. **Measured where Spotify says so.** Spotify's own history export records when
+   each play ended and how long it really ran. Once imported, that time is used as
+   it is, also for plays ListenBrainz had already logged.
+4. **Doubles count once.** Many plays arrive through both connections. A Last.fm
+   start and a Spotify end of the same song that fit one playback are paired one to
+   one, so a replay stays a play of its own. The second copy is left out of every
+   figure; nothing is deleted.
+5. **No other adjustment.** Pauses are not detected (a paused-then-finished play
    counts at most its track length). The first play after a break is never cut,
    because there is no recent play to measure it against: a track skipped as the
    first of a session counts in full. Idle time between plays is never counted.
-4. **The uncertain amount.** A play that started more than an hour after the
+6. **The uncertain amount.** A play that started more than an hour after the
    previous one ended (the first after a break, or the first of all) is
    *unmeasured*: nothing shows whether it played through. Its minutes are shown
    as "up to N min after breaks may not have played", the most the estimate
@@ -37,6 +41,15 @@ The methodology panel on the dashboard shows, for the period: the share of plays
 with a known track length, the share of minutes that came from imputed lengths,
 how many plays were cut short, how many skips were left out, and the uncertain
 minutes.
+
+### Checked against Spotify
+
+On 22 December 2026 the estimate was compared with Spotify's export. Over
+three years of plays, the end-of-play rule comes out 4 to 7% above the time Spotify
+measured. Reading a Last.fm start as an end was the larger error: it cut
+real plays short or dropped them as skips. A few plays reported by Last.fm or
+ListenBrainz are missing from the export; they are kept, as they fall where Spotify
+shows nothing else playing.
 
 ## What counts as a play
 
@@ -51,7 +64,7 @@ Most skips come from the direct Spotify connector, which reports a play even
 after a few seconds (often in runs 8 seconds apart, skipping through a
 playlist); the Last.fm route rarely does. The first play after a break cannot be
 measured, so a skip there still counts. Skips are decided over the whole archive
-(`findSkips` in `analytics/site/listening-time.ts`, mirrored in
+(`estimateListenDurations` in `analytics/site/listening-time.ts`, mirrored in
 `analytics/models/lib/listening_time.py`), so a play is a skip on every page or
 on none.
 
@@ -96,7 +109,7 @@ on the admin page to set by hand.
   the artists differently. Live versions and remasters stay separate.
 - **Imported Spotify history** adds only plays that are not already here: a play
   matches when the track is the same and it was logged within 10 seconds of the
-  stream's end or start. Streams under 30 seconds, podcasts and private sessions are
+  stream's end or start, or up to 2 minutes before the start. Streams under 30 seconds, podcasts and private sessions are
   left out. If most known plays are missing from the file for the same dates, the
   import stops. Guests are looked up in MusicBrainz afterwards, over several days.
 - **Back in Rotation** measures the break between two plays: the last one before the
@@ -123,9 +136,8 @@ hour, the time a page is cached).
 
 - **Artists, tracks and albums** are counted once over the year. They are not the
   sum of the monthly counts.
-- **Months add up** exactly to the year's plays and minutes. A month's minutes can
-  differ slightly from its own monthly page when some track lengths are unknown:
-  those are filled with the average of the period shown.
+- **Months add up** exactly to the year's plays and minutes. Each play is
+  measured once, over the whole archive, so a month agrees with its own page.
 - **Averages** use the days elapsed, not 365. Months are compared by the day.
 - **The race** plots actual plays, or weighted minutes, at the end of each day. The
   rank beside them uses weighted credit, as in the rankings. An artist who led for

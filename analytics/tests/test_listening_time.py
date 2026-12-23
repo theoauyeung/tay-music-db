@@ -4,7 +4,9 @@ import os
 import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "models"))
 
-from lib.listening_time import find_skips
+import pytest
+
+from lib.listening_time import estimate_ms, find_skips
 
 FX = json.load(open(os.path.join(os.path.dirname(__file__), "fixtures", "skip-cases.json")))
 
@@ -19,3 +21,12 @@ def test_a_higher_minimum_skips_more():
 
 def test_order_of_rows_does_not_matter():
     assert sorted(find_skips(list(reversed(FX["listens"])), FX["tracks"], FX["min_ms"])) == FX["skipped"]
+
+
+CASES = json.load(open(os.path.join(os.path.dirname(__file__), "fixtures", "connection-cases.json")))["cases"]
+
+
+@pytest.mark.parametrize("case", CASES, ids=[c["name"] for c in CASES])
+def test_time_by_connection(case):
+    for rows in (case["listens"], case["listens"][::-1]):
+        assert estimate_ms(rows, {}) == case["ms"]

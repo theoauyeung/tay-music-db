@@ -1,6 +1,6 @@
 import { toZonedTime } from 'date-fns-tz'
 import { normalizeImageUrl } from '@/data/artwork/hosts'
-import { estimateListenDurations, withoutPlays, type DurationEstimate } from './listening-time'
+import { forPlays, type DurationEstimate } from './listening-time'
 import { aggregateArtists, countArtistRoles, rankArtists, rankEntities, toMinutes, type CreditRow } from './rankings'
 import { attributeListens, type AttributionListen } from './attribution'
 import { heardInHistory } from '@/data/spotify/first-heard'
@@ -30,20 +30,6 @@ async function loadListens(db: DB, start: string, end: string): Promise<Listen[]
     .order('listened_at', { ascending: true }).order('id', { ascending: true }))
 }
 
-/** Estimated per-listen durations, capped against the listen preceding the period. */
-async function loadDurations(db: DB, listens: Listen[], start: string): Promise<DurationEstimate> {
-  const recMbids = listens.filter(l => !l.duration_ms && l.recording_mbid).map(l => l.recording_mbid)
-  const trackRows = await fetchIn<{ recording_mbid: string; duration_ms: number | null }>(recMbids,
-    chunk => db.from('tracks').select('recording_mbid, duration_ms').in('recording_mbid', chunk).order('recording_mbid'))
-  const trackDurations: Record<string, number | null> = {}
-  for (const t of trackRows) trackDurations[t.recording_mbid] = t.duration_ms
-
-  const { data: before, error } = await db.from('listens').select('listened_at')
-    .lt('listened_at', start).order('listened_at', { ascending: false }).limit(1)
-  if (error) throw new Error(error.message)
-  return estimateListenDurations(listens, trackDurations, before?.[0]?.listened_at ?? null)
-}
-
 /** A period's plays, measured, attributed and identified, with skips left out. */
 export interface PeriodPlays {
   listens: Listen[]
@@ -59,12 +45,10 @@ export async function loadPeriodPlays(db: DB, period: Period): Promise<{ plays: 
   const everyPlay = await loadListens(db, start, period.end.toISOString())
   if (everyPlay.length === 0) return { plays: null, skipped: 0 }
 
-  // Durations are estimated over every play, skips included (a skip still marks
-  // when the next play began), then skips are left out of everything.
-  const [allDurations, attribution] = await Promise.all([loadDurations(db, everyPlay, start), loadAttribution(db)])
+  const attribution = await loadAttribution(db)
   const loaded = everyPlay.filter(l => !attribution.skipped.has(l.id))
   if (loaded.length === 0) return { plays: null, skipped: everyPlay.length }
-  const durations = withoutPlays(allDurations, attribution.skipped)
+  const durations = forPlays(attribution.durations, loaded.map(l => l.id))
   const credits = attributeListens(loaded as AttributionListen[], attribution.catalogue, attribution.config)
   const listens: Listen[] = identifyListens(loaded as IdentityListen[], credits, attribution.identity)
   const msByListen = new Map([...durations.byId].map(([id, d]) => [id, d.ms]))
@@ -519,7 +503,7 @@ async function computeComparison(db: any, period: Period, currentListens: number
   const prevEvery = await loadListens(db, prevStart.toISOString(), prevEnd.toISOString())
   const prevListens = prevEvery.filter(l => !attribution.skipped.has(l.id))
   if (prevListens.length === 0) return null
-  const prevDurations = withoutPlays(await loadDurations(db, prevEvery, prevStart.toISOString()), attribution.skipped)
+  const prevDurations = forPlays(attribution.durations, prevListens.map(l => l.id))
   const prevMinutes = toMinutes(prevDurations.totalMs)
 
   const prevTotal = prevListens.length

@@ -277,14 +277,14 @@ export function Methodology({ overview }: { overview: StatsOverview }) {
       <h2 style={{ marginBottom: 12, fontSize: 11, letterSpacing: '0.14em', fontWeight: 600 }}>HOW THESE NUMBERS ARE MADE</h2>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px 40px', fontSize: 13, lineHeight: 1.55, color: BODY }}>
         <p style={{ flex: '2 1 420px' }}>
-          Minutes are <strong>estimated listening time</strong>, not measured playback: Spotify reports each play to ListenBrainz but not how long it ran. Each play counts as its track length, cut short when the next play began sooner. A play that ran under 30 seconds is a skip and is left out of every figure, as in Spotify Wrapped. The first play after a break of over an hour can’t be checked this way: it counts in full, so minutes could be too high by up to the uncertain amount shown. Shorter pauses aren’t detected either. Artists rank by <strong>weighted credit</strong>: on a collaboration most of the play goes to the main artists and a smaller part to featured guests, and an artist’s minutes are divided the same way. Play counts are always actual plays, so a frequent guest can rank below an artist with fewer.
+          Minutes are <strong>estimated listening time</strong>, not measured playback: Spotify and Last.fm report each play to ListenBrainz but not how long it ran. Each play counts as its track length, cut short by the plays around it; where Spotify’s own history has been imported, its measured time is used. A play reported by both counts once. A play that ran under 30 seconds is a skip and is left out of every figure, as in Spotify Wrapped. The first play after a break of over an hour can’t be checked this way: it counts in full, so minutes could be too high by up to the uncertain amount shown. Shorter pauses aren’t detected either. Artists rank by <strong>weighted credit</strong>: on a collaboration most of the play goes to the main artists and a smaller part to featured guests, and an artist’s minutes are divided the same way. Play counts are always actual plays, so a frequent guest can rank below an artist with fewer.
         </p>
         <dl style={{ flex: '1 1 260px', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))', gap: 12 }}>
           {[
             ['Track lengths known', `${Math.round(overview.durationCoverage * 100)}%`],
             ['Minutes imputed', `${Math.round(overview.imputedMinutesShare * 100)}%`],
             ['Plays cut short', overview.cappedListens.toLocaleString('en-US')],
-            ['Skips left out', (overview.skippedListens ?? 0).toLocaleString('en-US')],
+            ['Skips and doubles left out', (overview.skippedListens ?? 0).toLocaleString('en-US')],
             ['Minutes uncertain', `≤ ${(overview.uncertainMinutes ?? 0).toLocaleString('en-US')}`],
           ].map(([k, v]) => (
             <div key={k}><dt style={{ fontSize: 11, color: MUTED }}>{k}</dt><dd style={{ marginTop: 2, fontFamily: SERIF, fontSize: 22 }}>{v}</dd></div>

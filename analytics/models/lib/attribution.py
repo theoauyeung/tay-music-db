@@ -293,6 +293,7 @@ def attribute_listens(listens: list[dict], cat: Catalogue, cfg: dict) -> list[di
 _INFO = "raw_data->track_metadata->additional_info"
 LISTEN_COLUMNS = (
     "id,listened_at,track_name,artist_name,album_name,artist_mbid,recording_mbid,release_group_mbid,source,duration_ms,"
+    f"client:{_INFO}->>submission_client,measured_ts:raw_data->spotify_history->>ts,measured_ms:raw_data->spotify_history->ms,"
     f"sp_names:{_INFO}->artist_names,sp_ids:{_INFO}->spotify_artist_ids,sp_release:{_INFO}->release_artist_names"
 )
 

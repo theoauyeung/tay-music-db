@@ -27,6 +27,15 @@ describe('importBatch', () => {
     expect(db.rows('listens').find(l => l.id === 'lb-10')).toMatchObject({ duration_ms: 60_000, source: 'listenbrainz' })
   })
 
+  it("keeps Spotify's time when ListenBrainz sends the play again", async () => {
+    const lb = { listened_at: Date.parse(at(10)) / 1000, recording_msid: 'm', track_metadata: { track_name: 'A', artist_name: 'Lead', additional_info: { duration_ms: 240_000 } } }
+    await ingestBatch(db as never, [lb] as never)
+    await importBatch([stream(10, 'A', 60_000)])
+    await ingestBatch(db as never, [lb] as never)
+    expect(db.rows('listens')).toHaveLength(1)
+    expect(db.rows('listens')[0]).toMatchObject({ duration_ms: 60_000, raw_data: { spotify_history: { ts: at(10), ms: 60_000 }, track_metadata: { track_name: 'A' } } })
+  })
+
   it('adds nothing the second time', async () => {
     db.tables.listens = [stored(10, 'A')]
     const batch = [stream(10, 'A'), stream(15, 'C')]

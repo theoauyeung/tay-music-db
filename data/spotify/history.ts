@@ -50,13 +50,19 @@ export interface TimedStream { ts: string; ms: number; track: string; trackId: s
 
 /** Clocks of the two sources may differ by this much. */
 export const TOLERANCE_S = 10
+/** Last.fm sometimes logs the start of a play this much too early (60 and 73 s seen in December 2026). */
+export const EARLY_START_S = 120
+const COUNTS_MS = 30_000
 
 /**
  * Pair streams with plays already stored: same track, and the play was logged
  * when the stream ended (ListenBrainz's Spotify importer) or started (scrobblers).
- * One to one, best match first. Returns stream index → stored play.
+ * A start logged too early is matched last, and only to a stream long enough to
+ * count: skipping through songs leaves many short streams of the same track.
+ * `early` false leaves these out. One to one, best match first. Returns stream
+ * index → stored play.
  */
-export function matchStreams(streams: TimedStream[], stored: StoredPlay[]): Map<number, StoredPlay> {
+export function matchStreams(streams: TimedStream[], stored: StoredPlay[], early = true): Map<number, StoredPlay> {
   const byTime = stored.map(p => ({ p, at: Date.parse(p.listened_at) / 1000, title: songTitle(p.track_name) })).sort((a, b) => a.at - b.at)
   const firstAt = (t: number) => {
     let lo = 0, hi = byTime.length
@@ -66,9 +72,11 @@ export function matchStreams(streams: TimedStream[], stored: StoredPlay[]): Map<
   const found: Array<{ i: number; p: StoredPlay; rank: number }> = []
   streams.forEach((s, i) => {
     const end = Date.parse(s.ts) / 1000, title = songTitle(s.track)
-    const moments = [end, end - s.ms / 1000]
-    moments.forEach((t, kind) => {
-      for (let k = firstAt(t - TOLERANCE_S); k < byTime.length && byTime[k].at <= t + TOLERANCE_S; k++) {
+    const start = end - s.ms / 1000
+    const moments = [{ t: end, before: TOLERANCE_S }, { t: start, before: TOLERANCE_S }]
+    if (early && s.ms >= COUNTS_MS) moments.push({ t: start, before: EARLY_START_S })
+    moments.forEach(({ t, before }, kind) => {
+      for (let k = firstAt(t - before); k < byTime.length && byTime[k].at <= t + TOLERANCE_S; k++) {
         const c = byTime[k]
         if ((s.trackId && c.p.spotify_track_id === s.trackId) || c.title === title) {
           found.push({ i, p: c.p, rank: kind * 1000 + Math.abs(c.at - t) })

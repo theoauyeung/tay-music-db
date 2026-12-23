@@ -99,8 +99,9 @@ Save 2 and 3 now, as screenshots or typed into `wrapped.json` (format in the
 script): Wrapped is seasonal. If Receipts shows a figure per artist as well as a
 rank, record it. Figures would settle this far faster than orderings.
 
-Item 4 is filled after the history is imported: the daily pipeline looks each track
-up in MusicBrainz, most-played first (about 2,500 tracks a day). Spotify's own API
+Item 4 is filled in one of two ways. After an import, the daily pipeline looks each
+track up in MusicBrainz, most-played first (about 2,500 tracks a day). Without an
+import, `data/jobs/history-credits.ts` does the same into a local file for `--credits`. Spotify's own API
 would be more exact, but its terms do not allow keeping the data. The script
 refuses to fit until credits are known for 95% of streams. MusicBrainz sometimes
 names session players that Spotify does not; the title's "(feat. …)" list removes

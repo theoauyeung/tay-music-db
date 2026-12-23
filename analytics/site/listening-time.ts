@@ -1,16 +1,23 @@
+import { songTitle } from './song-title'
+
+
 /**
  * Estimated listening time.
  *
- * We never observe actual playback time for ListenBrainz listens, only that a
- * track was played and when playback ended (listened_at marks the END of
- * playback for Spotify-sourced listens; verified against the data on
- * 2026-12-17). The estimate per listen is:
+ * What a play's time means depends on where it came from (checked against
+ * Spotify's own export on 2026-12-22):
  *
- *   1. its duration: listens.duration_ms (from the submission), else
- *      tracks.duration_ms (MusicBrainz), else the period's average known
- *      duration (imputed), else DEFAULT_TRACK_MS;
- *   2. capped at the time since the previous listen ended, because a track
- *      cannot have played longer than that. This catches skips and restarts.
+ *   - Spotify's connection logs a play when it ENDS. It ran its track length,
+ *     capped at the time since the previous play ended.
+ *   - Last.fm logs it when it STARTS. It ran its track length, capped at the
+ *     time until the next play began.
+ *   - A play found in an imported Spotify history has Spotify's own end and
+ *     playing time. Those are used as they are.
+ *
+ * Track length is listens.duration_ms (from the submission), else
+ * tracks.duration_ms (MusicBrainz), else the archive's average known length
+ * (imputed), else DEFAULT_TRACK_MS. Many plays arrive through both connections;
+ * the second copy is a double and runs 0 ms, so it is left out like a skip.
  *
  * `coverage` is the share of listens with a known duration; `imputedMs` is
  * the part of the total that came from imputation.
@@ -22,6 +29,7 @@
  * Shorter pauses are left out of the figure, which keeps it to the clear case.
  */
 
+
 export const DEFAULT_TRACK_MS = 210_000
 /** Idle time before a play that makes it the first after a break. */
 export const UNMEASURED_IDLE_MS = 60 * 60_000
@@ -31,7 +39,18 @@ export interface DurationListen {
   listened_at: string
   duration_ms: number | null
   recording_mbid: string | null
+  track_name?: string
+  /** What submitted the play to ListenBrainz. */
+  client?: string | null
+  /** End and playing time from an imported Spotify history. */
+  measured_ts?: string | null
+  measured_ms?: number | null
 }
+
+/** Select list for what the estimate reads. */
+export const DURATION_COLUMNS = 'id, listened_at, duration_ms, recording_mbid, track_name, '
+  + 'client:raw_data->track_metadata->additional_info->>submission_client, '
+  + 'measured_ts:raw_data->spotify_history->>ts, measured_ms:raw_data->spotify_history->ms'
 
 export interface ListenDuration { ms: number; known: boolean; capped: boolean; unmeasured: boolean }
 
@@ -44,50 +63,97 @@ export interface DurationEstimate {
   unmeasuredMs: number   // minutes that may not have been played (see above)
 }
 
+/** Clocks of the two connections may differ by this much. */
+const CLOCK_MS = 10_000
+/** Last.fm sometimes logs a start this much too early (see data/spotify/history.ts). */
+const EARLY_START_MS = 120_000
+
+const viaLastfm = (l: DurationListen) => /lastfm/i.test(l.client ?? '')
+const measuredMs = (l: DurationListen) => (l.measured_ts && l.measured_ms != null ? Number(l.measured_ms) : null)
+
+interface Span { l: DurationListen; start: number; end: number; ms: number; known: boolean; kind: 'measured' | 'start' | 'end' }
+
+/**
+ * Plays stored twice, once per connection: Last.fm logged the start, Spotify's
+ * connection the end. Paired one to one, closest first, so a replay stays a
+ * play. The copy Spotify measured is kept, else the one from Spotify.
+ */
+function findDoubles(spans: Span[]): Set<string> {
+  const others = new Map<string, Span[]>()
+  for (const s of spans) {
+    if (viaLastfm(s.l) || !s.l.track_name) continue
+    const title = songTitle(s.l.track_name)
+    others.set(title, [...(others.get(title) ?? []), s])
+  }
+  const pairs: Array<{ a: Span; b: Span; off: number }> = []
+  for (const a of spans) {
+    if (!viaLastfm(a.l) || !a.l.track_name) continue
+    const at = new Date(a.l.listened_at).getTime()
+    for (const b of others.get(songTitle(a.l.track_name)) ?? []) {
+      if (a.kind === 'measured' && b.kind === 'measured') continue
+      // A Last.fm play Spotify measured is compared by its real start
+      const from = a.kind === 'measured' ? a.start : at
+      if (from >= b.start - EARLY_START_MS && from <= Math.max(b.end - CLOCK_MS, b.start + CLOCK_MS)) pairs.push({ a, b, off: Math.abs(from - b.start) })
+    }
+  }
+  const paired = new Set<string>(), doubles = new Set<string>()
+  for (const { a, b } of pairs.sort((x, y) => x.off - y.off || (x.a.l.id < y.a.l.id ? -1 : 1))) {
+    if (paired.has(a.l.id) || paired.has(b.l.id)) continue
+    paired.add(a.l.id).add(b.l.id)
+    doubles.add(a.kind === 'measured' ? b.l.id : a.l.id)
+  }
+  return doubles
+}
+
 export function estimateListenDurations(
   listens: DurationListen[],
   trackDurations: Record<string, number | null | undefined>,
   previousListenedAt: string | null,
 ): DurationEstimate {
-  const sorted = [...listens].sort((a, b) => a.listened_at.localeCompare(b.listened_at))
   const knownOf = (l: DurationListen) => {
     const d = (l.duration_ms && l.duration_ms > 0 ? l.duration_ms : null)
       ?? (l.recording_mbid ? trackDurations[l.recording_mbid] : null)
     return d && d > 0 ? d : null
   }
 
+  // A measured play holds the time it ran, which says nothing about track lengths
   let knownSum = 0, knownCount = 0
-  for (const l of sorted) { const d = knownOf(l); if (d) { knownSum += d; knownCount++ } }
+  for (const l of listens) { const d = measuredMs(l) == null ? knownOf(l) : null; if (d) { knownSum += d; knownCount++ } }
   const fallback = knownCount > 0 ? Math.round(knownSum / knownCount) : DEFAULT_TRACK_MS
 
-  const byId = new Map<string, ListenDuration>()
-  let totalMs = 0, imputedMs = 0, cappedListens = 0, unmeasuredMs = 0
-  let prev = previousListenedAt ? new Date(previousListenedAt).getTime() : null
-  for (const l of sorted) {
-    const known = knownOf(l)
-    let ms = known ?? fallback
-    const end = new Date(l.listened_at).getTime()
-    let capped = false, unmeasured = prev == null
-    if (prev != null) {
-      const gap = end - prev
-      if (gap >= 0 && gap < ms) { ms = gap; capped = true; cappedListens++ }
-      else if (gap - ms > UNMEASURED_IDLE_MS) unmeasured = true
-    }
-    prev = end
-    byId.set(l.id, { ms, known: known != null, capped, unmeasured })
-    totalMs += ms
-    if (known == null) imputedMs += ms
-    if (unmeasured) unmeasuredMs += ms
-  }
+  const spans = listens.map((l): Span => {
+    const real = measuredMs(l), known = knownOf(l), ms = real ?? known ?? fallback
+    const at = new Date(real != null ? l.measured_ts! : l.listened_at).getTime()
+    return real == null && viaLastfm(l)
+      ? { l, start: at, end: at + ms, ms, known: known != null, kind: 'start' }
+      : { l, start: at - ms, end: at, ms, known: real != null || known != null, kind: real != null ? 'measured' : 'end' }
+  })
+  const doubles = findDoubles(spans)
+  // A start goes after an end logged in the same moments: that play came before it
+  const order = (s: Span) => (s.kind === 'start' ? s.start + CLOCK_MS : s.end)
+  const sorted = spans.filter(s => !doubles.has(s.l.id)).sort((a, b) => order(a) - order(b))
 
-  return {
-    byId,
-    totalMs,
-    imputedMs,
-    coverage: sorted.length ? knownCount / sorted.length : 0,
-    cappedListens,
-    unmeasuredMs,
-  }
+  const byId = new Map<string, ListenDuration>()
+  let prev = previousListenedAt ? new Date(previousListenedAt).getTime() : null
+  sorted.forEach((s, i) => {
+    let ms = s.ms, end = s.end
+    if (s.kind === 'start') {
+      // It ran until the next play began, or at the latest until that one ended
+      const next = sorted[i + 1]
+      const until = next ? (next.start >= s.start ? next.start : next.end) : Infinity
+      ms = Math.min(ms, Math.max(0, until - s.start))
+      end = s.start + ms
+    } else if (s.kind === 'end' && prev != null) {
+      ms = Math.min(ms, Math.max(0, s.end - prev))
+    }
+    const capped = ms < s.ms
+    const idle = prev == null ? Infinity : (s.kind === 'start' ? s.start : s.end - ms) - prev
+    byId.set(s.l.id, { ms, known: s.known, capped, unmeasured: s.kind !== 'measured' && !capped && idle > UNMEASURED_IDLE_MS })
+    prev = Math.max(prev ?? end, end)
+  })
+  for (const s of spans) if (doubles.has(s.l.id)) byId.set(s.l.id, { ms: 0, known: s.known, capped: true, unmeasured: false })
+
+  return summarise(byId)
 }
 
 // ─── Skips ───────────────────────────────────────────────────────────────────
@@ -97,7 +163,8 @@ export function estimateListenDurations(
  * above, as in Spotify Wrapped ("a song counts once you've played it for more
  * than 30 seconds"). Shorter plays are skips: left out of plays, minutes,
  * rankings and rotation, but kept in the database, and still used as the end of
- * the previous play when the next one is measured. A play that cannot be
+ * the previous play when the next one is measured. Doubles are left out the same
+ * way, but mark nothing. A play that cannot be
  * measured (the first after a break) counts. Mirrored in
  * analytics/models/lib/listening_time.py; analytics/tests/fixtures/skip-cases.json
  * is run against both.
@@ -114,13 +181,13 @@ export function findSkips(
   trackDurations: Record<string, number | null | undefined>,
   minMs = MIN_LISTEN_MS,
 ): Set<string> {
-  const { byId } = estimateListenDurations(listens, trackDurations, null)
-  return new Set([...byId].filter(([, d]) => d.ms < minMs).map(([id]) => id))
+  return skipsIn(estimateListenDurations(listens, trackDurations, null), minMs)
 }
 
-/** The estimate restricted to the plays not in `drop`, with totals, coverage and caps recomputed. */
-export function withoutPlays(estimate: DurationEstimate, drop: Set<string>): DurationEstimate {
-  const byId = new Map([...estimate.byId].filter(([id]) => !drop.has(id)))
+export const skipsIn = (estimate: DurationEstimate, minMs: number) =>
+  new Set([...estimate.byId].filter(([, d]) => d.ms < minMs).map(([id]) => id))
+
+function summarise(byId: Map<string, ListenDuration>): DurationEstimate {
   let totalMs = 0, imputedMs = 0, known = 0, cappedListens = 0, unmeasuredMs = 0
   for (const d of byId.values()) {
     totalMs += d.ms
@@ -130,3 +197,14 @@ export function withoutPlays(estimate: DurationEstimate, drop: Set<string>): Dur
   }
   return { byId, totalMs, imputedMs, coverage: byId.size ? known / byId.size : 0, cappedListens, unmeasuredMs }
 }
+
+/** The estimate restricted to these plays, with totals, coverage and caps recomputed. */
+export function forPlays(estimate: DurationEstimate, ids: Iterable<string>): DurationEstimate {
+  const byId = new Map<string, ListenDuration>()
+  for (const id of ids) { const d = estimate.byId.get(id); if (d) byId.set(id, d) }
+  return summarise(byId)
+}
+
+/** The estimate restricted to the plays not in `drop`. */
+export const withoutPlays = (estimate: DurationEstimate, drop: Set<string>): DurationEstimate =>
+  forPlays(estimate, [...estimate.byId.keys()].filter(id => !drop.has(id)))
