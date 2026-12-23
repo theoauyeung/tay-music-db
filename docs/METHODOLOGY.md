@@ -140,6 +140,10 @@ on the admin page to set by hand.
   heard in the same stretch of 20 plays more often than a bipartite configuration model
   expects. The cut-off keeps links made by chance under 15%. Groups come from the Leiden
   algorithm. It is published only when all five of its checks pass.
+- **Listening States** (`analytics/models/observatory/listening_states.py`) describes every
+  full week by eight habits and fits a Gaussian hidden Markov model. The number of states
+  is chosen on hidden weeks. Names are written by hand in `NAMES`, by state ID; an ID
+  follows its state from run to run. Published only when all six checks pass.
 - **Wrapped Forecast** (`analytics/models/observatory/wrapped_forecast.py`) is remade every
   week. Month-end forecasts are kept as first published; those of January to November
   2026 were worked out afterwards from what was known on each date.

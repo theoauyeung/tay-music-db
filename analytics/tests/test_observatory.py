@@ -32,11 +32,6 @@ def test_mistakes_are_found():
         assert expected in found
 
 
-@pytest.mark.parametrize("feature", [f for f in FEATURES if f not in ("obsession_analysis", "wrapped_forecast", "musical_universe")])
-def test_placeholders_refuse_to_run(feature):
-    module = importlib.import_module(f"observatory.{feature}")
-    assert module.FEATURE == feature and minimums(feature)
-    for heading in ("OBJECTIVE", "INPUT", "CANDIDATE FEATURES", "CANDIDATE METHODS", "OUTPUT", "VALIDATION", "DATA MATURITY"):
-        assert heading in module.__doc__
-    with pytest.raises(NotImplementedError):
-        module.run()
+@pytest.mark.parametrize("feature", FEATURES)
+def test_every_study_has_a_model_and_minimums(feature):
+    assert importlib.import_module(f"observatory.{feature}").FEATURE == feature and minimums(feature)

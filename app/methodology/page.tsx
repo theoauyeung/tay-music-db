@@ -1,10 +1,11 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { loadEvaluations } from '@/analytics/site/observatory/evaluations'
+import { loadResult } from '@/analytics/site/observatory/store'
 import { Masthead } from '@/app/components/Masthead'
 import { ResearchNote } from './ResearchNote'
 import { NOTES, STATUS } from './notes'
-import { buildResults } from './results'
+import { buildResults, statesResults } from './results'
 import s from './methodology.module.css'
 
 export const metadata: Metadata = {
@@ -15,7 +16,8 @@ export const metadata: Metadata = {
 export const revalidate = 3600
 
 export default async function MethodologyPage() {
-  const results = buildResults(await loadEvaluations())
+  const [evaluations, states] = await Promise.all([loadEvaluations(), loadResult('listening_states')])
+  const results = { ...buildResults(evaluations), states: statesResults(states) }
   return (
     <div className="ed-wrap">
       <Masthead current="methodology" issue="RESEARCH & METHODOLOGY" />

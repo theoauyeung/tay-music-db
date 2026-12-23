@@ -25,9 +25,9 @@ export function StatesView({ result: r }: { result: StatesResult }) {
   return (
     <>
       <div className={s.current}>
-        <p className={s.label}>NOW, MOST LIKELY</p>
+        <p className={s.label}>MOST RECENTLY</p>
         <p className={s.currentName}>{name(now.state_id)}</p>
-        <p>{now.description} {pct(r.current.probability)} likely this week; in this state since {day(r.current.since, { day: 'numeric', month: 'long' })}.</p>
+        <p>{now.description} {pct(r.current.probability)} likely in the last full week, and in this state since {day(r.current.since, { day: 'numeric', month: 'long' })}.</p>
       </div>
       <Figure caption="WEEK BY WEEK" minWidth={720}
         note={w ? <>Week of {day(w.week)}: <strong>{name(w.state_id)}</strong>, {pct(w.probability)} likely</> : 'Paler weeks are less certain'}>

@@ -114,6 +114,7 @@ export interface ListeningState {
   state_id: string
   /** Written by hand after review; null until then. */
   label: string | null
+  /** Written by hand, or what stands out in the profile. */
   description: string | null
   share_of_weeks: number
   average_weeks: number

@@ -2,7 +2,7 @@
 
 import type { Evaluations } from '@/analytics/site/observatory/evaluations'
 import { Plot, type LegendItem } from '@/app/research/Plot'
-import { CATEGORICAL, MUTED, ROLE, THEME } from '@/app/research/theme'
+import { BACKGROUND, CATEGORICAL, INK, MUTED, ROLE, SEQUENTIAL, THEME } from '@/app/research/theme'
 
 const path = (points: Array<[number, number]>) => points.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join('')
 const pct = (v: number) => `${Math.round(v * 100)}%`
@@ -50,6 +50,51 @@ export function BacktestFigure({ months }: { months: Evaluations['forecast']['mo
           {months.map(m => <circle key={m.month} cx={s.x(m.month)} cy={s.y(m[key])} r={THEME.marker / 2} fill={color} stroke={THEME.background} strokeWidth={1}><title>{`${label}, ${name(m.month)}: ${(m[key] * 100).toFixed(1)}%`}</title></circle>)}
         </g>
       ))}
+    </Plot>
+  )
+}
+
+/** The colour of an amount from 0 to 1, between the steps of the theme's scale. */
+function shade(v: number): string {
+  const at = Math.min(Math.max(v, 0), 1) * (SEQUENTIAL.length - 1), i = Math.min(Math.floor(at), SEQUENTIAL.length - 2)
+  const part = (hex: string, k: number) => parseInt(hex.slice(1 + 2 * k, 3 + 2 * k), 16)
+  return `rgb(${[0, 1, 2].map(k => Math.round(part(SEQUENTIAL[i], k) + (part(SEQUENTIAL[i + 1], k) - part(SEQUENTIAL[i], k)) * (at - i))).join(' ')})`
+}
+
+/** Chances of moving between states. Outlined: staying put. */
+export function TransitionFigure({ names, transitions }: { names: string[]; transitions: number[][] }) {
+  const n = names.length, TOP = 48, KEY = 56
+  const side = (width: number) => (width < 520 ? 78 : 130)
+  const row = (width: number) => Math.min((width - side(width)) / n, 104)
+  return (
+    <Plot kicker="Figure 6 / Hidden Markov model" title="What kind of week comes next?" bare height={w => TOP + n * row(w) + KEY}
+      summary={names.map((a, i) => `After a week of ${a}: ${names.map((b, j) => `${b} ${pct(transitions[i][j])}`).join(', ')}`).join('. ') + '.'}
+      x={{ domain: [0, 1], ticks: [], label: '' }} y={{ domain: [0, 1], ticks: [], label: 'Estimated chance of each state in the week after. Read across; each row adds up to 100%.' }}>
+      {({ width }) => {
+        const left = side(width), cell = (width - left) / n, h = row(width), narrow = width < 520
+        const text = { fontSize: THEME.size.label, fill: INK }, key = Math.min(200, width - left - 100), from = left + (width - left - key) / 2, bottom = TOP + n * h + 34
+        return (
+          <>
+            <text x={left + (width - left) / 2} y={14} textAnchor="middle" {...text} fill={MUTED}>Next week</text>
+            <text x={0} y={TOP - 12} {...text} fill={MUTED}>This week</text>
+            {names.map((b, j) => <text key={b} x={left + (j + 0.5) * cell} y={TOP - 12} textAnchor="middle" {...text}>{b}</text>)}
+            {names.map((a, i) => (
+              <g key={a}>
+                <text x={left - 10} y={TOP + (i + 0.5) * h + 4} textAnchor="end" {...text}>{a}</text>
+                {transitions[i].map((p, j) => (
+                  <g key={j}>
+                    <rect x={left + j * cell + 1.5} y={TOP + i * h + 1.5} width={cell - 3} height={h - 3} fill={shade(p)} stroke={i === j ? INK : 'none'} strokeWidth={THEME.line.baseline} />
+                    <text x={left + (j + 0.5) * cell} y={TOP + (i + 0.5) * h + (narrow ? 6 : 9)} textAnchor="middle" fontFamily="var(--serif)" fontSize={narrow ? 18 : 26} fill={p >= 0.65 ? BACKGROUND : INK}>{pct(p)}</text>
+                  </g>
+                ))}
+              </g>
+            ))}
+            {Array.from({ length: 10 }, (_, i) => <rect key={i} x={from + i * key / 10} y={bottom - 10} width={key / 10 + 0.5} height={10} fill={shade((i + 0.5) / 10)} />)}
+            <text x={from - 8} y={bottom} textAnchor="end" {...text} fill={MUTED}>0%</text>
+            <text x={from + key + 8} y={bottom} {...text} fill={MUTED}>100%</text>
+          </>
+        )
+      }}
     </Plot>
   )
 }

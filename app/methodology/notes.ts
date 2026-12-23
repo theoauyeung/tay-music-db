@@ -193,29 +193,29 @@ export const NOTES: Note[] = [
     limitations: 'A few years of history are too little to learn seasons, and new releases cannot be foreseen, so ranges are wide early in the year. It forecasts this archive’s year, not Spotify’s own Wrapped, which counts differently.',
   },
   {
-    id: 'states', title: 'Listening States', status: 'proposed',
+    id: 'states', title: 'Listening States', status: 'live',
     source: ['analytics/models/observatory/listening_states.py'],
     feature: { href: '/observatory#states', name: 'Listening States' },
     question: 'Does listening keep returning to a few recognisable modes?',
     type: 'Gaussian hidden Markov model',
     method: [
-      'Each week would be described by how music was heard rather than who was playing: the amount, variety, repetition, share of new artists, albums played in order, and the length and time of sittings.',
-      'The model would assume that every week belongs to one of a few hidden states, and that the state of one week affects the next. Two to five states would be tried, and the number chosen by how well unseen weeks are described. States would be named by hand, and only afterwards.',
+      'Each full week is described by how music was heard rather than who was playing: total time, variety of artists, repeated songs, new artists, albums played in order, length of sittings, late nights and mornings. A sitting ends after 30 minutes of silence. The first four weeks only teach the model which artists are already known, because in a new archive every artist is new.',
+      'The model assumes that every week belongs to one of a few hidden states, and that the state of one week affects the next. Two to five states are tried. Those that hold up in the tests are compared on weeks the model has not seen, and the best number is kept; last week’s number stays unless another is clearly better. States are named by hand, and only after they are found.',
     ],
     steps: ['Describe each week', 'Standardise', 'Infer hidden states', 'Name by hand'],
     equations: [
       {
         tex: String.raw`z_{tj} = \frac{x_{tj} - \bar{x}_j}{s_j}`,
-        meaning: 'Every feature would be put on the same scale: its distance from the archive’s own average, in standard deviations.',
+        meaning: 'Every feature is put on the same scale: its distance from the archive’s own average, in standard deviations. Amounts are logarithms first and small shares square roots, so that one extreme week weighs less.',
         where: [['x_{tj}', 'feature j in week t'], [String.raw`\bar{x}_j,\ s_j`, 'its average and standard deviation']],
       },
       {
-        tex: String.raw`p(\mathbf{z}, S) = \pi_{S_1} \prod_{t=2}^{T} A_{S_{t-1} S_t} \prod_{t=1}^{T} \mathcal{N}\bigl(\mathbf{z}_t \mid \boldsymbol{\mu}_{S_t}, \boldsymbol{\Sigma}_{S_t}\bigr)`,
-        meaning: 'The chance of a whole sequence of weeks: where it starts, how states follow one another, and how typical each week is of its state.',
-        where: [['S_t', 'the hidden state in week t'], [String.raw`\pi`, 'chances of the first state'], ['A_{ij}', 'chance that state i is followed by state j'], [String.raw`\boldsymbol{\mu}_i,\ \boldsymbol{\Sigma}_i`, 'the average and spread of weeks in state i']],
+        tex: String.raw`p(\mathbf{z}, S) = \pi_{S_1} \prod_{t=2}^{T} A_{S_{t-1} S_t} \prod_{t=1}^{T} \mathcal{N}\bigl(\mathbf{z}_t \mid \boldsymbol{\mu}_{S_t}, \operatorname{diag}(\boldsymbol{\sigma}^2_{S_t})\bigr)`,
+        meaning: 'The chance of a whole sequence of weeks: where it starts, how states follow one another, and how typical each week is of its state. Expectation-maximisation looks for the values that make the real weeks most likely, from 12 random starting points.',
+        where: [['S_t', 'the hidden state in week t'], [String.raw`\pi`, 'chances of the first state'], ['A_{ij}', 'chance that state i is followed by state j'], [String.raw`\boldsymbol{\mu}_i,\ \boldsymbol{\sigma}^2_i`, 'the average and spread of weeks in state i']],
       },
     ],
-    validation: 'The same states would have to come back from many random starting points, with an adjusted Rand index of at least 0.7. Unseen weeks would have to be described better than by a single average state, and better than by a Gaussian mixture, which ignores the order of weeks. The model should also recover known states from simulated weeks.',
-    limitations: 'One week is a single observation, so a state must return several times before it can be trusted. The features decide which states can be found at all.',
+    validation: 'The same states must come back from other random starting points, with an adjusted Rand index of at least 0.7, and with an eighth of the weeks left out, with at least 0.6. Hidden weeks must be described better than by a single average state, and better than by a Gaussian mixture, which ignores the order of weeks. The model must recover known states from simulated weeks, and every state must have been visited at least three separate times. Results reach the site only if every check passes.',
+    limitations: 'One week is a single observation, so a state seen on few occasions is uncertain, and so are the chances of leaving it. One imaginary move of every kind is added to the real ones, so that no change is called impossible; the smallest chances owe much to that. The features decide which states can be found at all, and the names are only descriptions. The number of states is chosen on the same hidden weeks that measure the model, which flatters it a little. Weeks also blend into each other: the Observatory shows how sure the model is of each one.',
   },
 ]

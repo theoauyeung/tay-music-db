@@ -5,4 +5,4 @@
 import theme from './theme.json'
 
 export const THEME = theme
-export const { background: BACKGROUND, ink: INK, muted: MUTED, rule: RULE, roles: ROLE, categorical: CATEGORICAL } = theme
+export const { background: BACKGROUND, ink: INK, muted: MUTED, rule: RULE, roles: ROLE, categorical: CATEGORICAL, sequential: SEQUENTIAL } = theme

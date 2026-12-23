@@ -8,7 +8,7 @@ export const BUCKET = 'observatory'
 export const fileOf = (feature: Feature) => `${feature}.json`
 
 /** Models that publish. Add the next one here. */
-export const LIVE = ['obsession_analysis', 'musical_universe', 'wrapped_forecast'] as const
+export const LIVE = ['obsession_analysis', 'musical_universe', 'wrapped_forecast', 'listening_states'] as const
 
 const saved = unstable_cache(
   async (feature: Feature) => readJson<unknown>(createServerClient(), BUCKET, fileOf(feature)),
@@ -25,14 +25,16 @@ async function local(folder: string, feature: Feature): Promise<Envelope | null>
   return e && { ...e, validation: draft.validation }
 }
 
+/** One published result, or null when there is none or it cannot be read. */
+export async function loadResult<F extends Feature>(feature: F): Promise<Envelope<F> | null> {
+  const folder = process.env.OBSERVATORY_LOCAL
+  try {
+    return (folder ? await local(folder, feature) : publishable(feature, await saved(feature))) as Envelope<F> | null
+  } catch (err) { console.error(`Observatory result ${feature} could not be read`, err); return null }
+}
+
 /** Results for the Observatory page. One that cannot be read is left out, and its study shows as still collecting. */
 export async function loadResults(): Promise<Results> {
-  const folder = process.env.OBSERVATORY_LOCAL
-  const found = await Promise.all(LIVE.map(async feature => {
-    try {
-      const e = folder ? await local(folder, feature) : publishable(feature, await saved(feature))
-      return e ? { [feature]: e } : {}
-    } catch (err) { console.error(`Observatory result ${feature} could not be read`, err); return {} }
-  }))
-  return Object.assign({}, ...found) as Results
+  const found = await Promise.all(LIVE.map(async feature => [feature, await loadResult(feature)] as const))
+  return Object.fromEntries(found.filter(([, e]) => e)) as Results
 }

@@ -1,10 +1,12 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
+import type { Envelope } from '@/analytics/site/observatory/schemas'
 import { readable, type Evaluations } from '@/analytics/site/observatory/evaluations'
 import MethodologyPage from '@/app/methodology/page'
 import { NOTES, STATUS, WITHOUT_RESULTS } from '@/app/methodology/notes'
-import { buildResults } from '@/app/methodology/results'
+import { buildResults, statesResults } from '@/app/methodology/results'
+import { SAMPLE } from '@/app/observatory/preview/sample'
 import { COMMUNITY_COLORS } from '@/app/observatory/parts'
 import { STUDIES } from '@/app/observatory/studies'
 import Home from '@/app/page'
@@ -21,7 +23,10 @@ const evaluations: Evaluations = {
 }
 const file = vi.hoisted(() => ({ now: null as unknown }))
 vi.mock('@/analytics/site/observatory/evaluations', async load => ({ ...await load<object>(), loadEvaluations: async () => file.now }))
-const RESULTS = buildResults(evaluations)
+vi.mock('@/analytics/site/observatory/store', async load => ({ ...await load<object>(), loadResult: async () => file.now && states }))
+const states = vi.hoisted(() => ({}) as Envelope<'listening_states'>)
+Object.assign(states, SAMPLE.listening_states, { validation: { passed: true, checks: [['Same states from other starting points', 0.8], ['Unseen weeks: gain over one average state', 0.7], ['Unseen weeks: gain over ignoring their order', 0.3], ['Separate stays of the rarest state', 3]].map(([name, value]) => ({ name, value, required: 0, passed: true })) } })
+const RESULTS = { ...buildResults(evaluations), states: statesResults(states) }
 const render = async (e: Evaluations | null) => { file.now = e; return renderToStaticMarkup(await MethodologyPage()) }
 const html = await render(evaluations)
 
@@ -70,6 +75,19 @@ describe('the methodology page', () => {
     const text = buildResults(worse)
     expect(text.obsession!.interpretation).toMatch(/^Not better/)
     expect(text.forecast!.interpretation).toMatch(/^The model does not beat the last eight weeks/)
+  })
+
+  it('shows how states follow each other, with the chances of the published model', () => {
+    const section = html.split('<section id="states"')[1].split('</section>')[0]
+    const { transitions } = states.result
+    for (const p of transitions.flat()) expect(section).toContain(`>${Math.round(p * 100)}%</text>`)
+    expect(section).toContain('What kind of week comes next?')
+    expect(section).toContain('+0.40')
+    const worse = structuredClone(states)
+    worse.validation.checks[2].value = -0.1
+    expect(statesResults(worse)!.interpretation).toContain('does not help')
+    expect(statesResults({ ...states, validation: { passed: true, checks: [] } })).toBeUndefined()
+    expect(statesResults(null)).toBeUndefined()
   })
 
   it('is reached from the homepage, between the flowchart and the footer, but not from the navigation', () => {

@@ -1,10 +1,12 @@
 import type { Evaluations } from '@/analytics/site/observatory/evaluations'
+import type { Envelope } from '@/analytics/site/observatory/schemas'
 import type { ResearchResults } from '@/app/research/Results'
-import { BacktestFigure, DeclineFigure } from './figures'
+import { BacktestFigure, DeclineFigure, TransitionFigure } from './figures'
 import type { NoteId } from './notes'
 
 const pct = (v: number, digits = 0) => `${(v * 100).toFixed(digits)}%`
 const day = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+const dated = (moment: string) => new Date(moment).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Los_Angeles' })
 const month = (d: string) => new Date(d).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })
 export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
@@ -19,7 +21,7 @@ const list = (x: string[]) => (x.length < 2 ? x.join('') : `${x.slice(0, -1).joi
 export function buildResults(e: Evaluations | null): Partial<Record<NoteId, ResearchResults>> {
   if (!e) return {}
   const { obsession: o, forecast: f } = e
-  const model = { version: '1', updated: new Date(e.generated_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Los_Angeles' }) }
+  const model = { version: '1', updated: dated(e.generated_at) }
 
   const lead = 1 - o.errors.model / o.errors['half of last week']
   const hidden = o.weeks.slice(o.seen_weeks)
@@ -66,5 +68,38 @@ export function buildResults(e: Evaluations | null): Partial<Record<NoteId, Rese
       evaluation: { data: 'total minutes, forecast on the first of each month from February', period: `${f.years[0]} and ${f.years[1]}, the latter up to ${day(f.until)}` },
       model: { ...model, version: '2' }, // 2: songs in plays; the total is forecast as before
     },
+  }
+}
+
+/** Listening States brings its own evaluation: the checks its published result had to pass. */
+export function statesResults(e: Envelope<'listening_states'> | null | undefined): ResearchResults | undefined {
+  const value = (name: string) => e?.validation.checks.find(c => c.name === name)?.value
+  const average = value('Unseen weeks: gain over one average state'), order = value('Unseen weeks: gain over ignoring their order')
+  const restarts = value('Same states from other starting points'), fewest = value('Separate stays of the rarest state')
+  if (!e || average == null || order == null || restarts == null || fewest == null || e.result.states.length < 2) return undefined
+  const { states, transitions, timeline } = e.result
+  const names = states.map((s, i) => s.label ?? `State ${String.fromCharCode(65 + i)}`)
+  const at = transitions.map((row, i) => row[i])
+  const firmest = at.indexOf(Math.max(...at)), loosest = at.indexOf(Math.min(...at))
+  const move = transitions.flatMap((row, i) => row.map((p, j) => ({ p, i, j }))).filter(m => m.i !== m.j).reduce((a, b) => (b.p > a.p ? b : a))
+  const signed = (v: number) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(2)}`
+  return {
+    figure: <TransitionFigure names={names} transitions={transitions} />,
+    metrics: [
+      { label: `${names[firmest]} persistence`, value: pct(at[firmest]), note: 'the state most likely to continue for another week' },
+      { label: `${names[move.i]} to ${names[move.j]}`, value: pct(move.p), note: 'the most likely change' },
+      { label: `Expected length of ${names[firmest]}`, value: `${(1 / (1 - at[firmest])).toFixed(1)} weeks`, note: 'if every week has the same chance of ending it' },
+    ],
+    comparison: {
+      measure: 'How well hidden weeks are described, as the gain in log-likelihood per week over one average state. Higher is better.', columns: ['Gain'],
+      rows: [
+        { name: 'Hidden Markov model', values: [signed(average)], model: true },
+        { name: 'Gaussian mixture, which ignores order', values: [signed(average - order)] },
+        { name: 'One average state', values: [signed(0)] },
+      ],
+    },
+    interpretation: `${Math.min(...at) > 0.5 ? 'Every state is more likely to continue than to change.' : 'Not every state is more likely to continue than to change.'} ${names[firmest]} holds on longest, and ${names[loosest]} gives way most easily. ${order > 0 ? 'Knowing the week before helps: the model describes hidden weeks better than one that ignores their order.' : 'Knowing the week before does not help to describe hidden weeks.'} Other random starting points lead to ${restarts >= 0.9 ? 'nearly the same' : 'much the same, though not identical,'} states (agreement ${restarts.toFixed(2)}, where 1 is identical). The rarest state has been visited only ${fewest} separate times, so its chances are the least certain.`,
+    evaluation: { data: `${timeline.length} full weeks, an eighth of them hidden at a time`, period: `${month(timeline[0].week)} to ${month(timeline[timeline.length - 1].week)}` },
+    model: { version: e.model.version, updated: dated(e.generated_at) },
   }
 }

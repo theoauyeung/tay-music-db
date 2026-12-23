@@ -12,6 +12,8 @@ on:
     - cron: '23 10 * * 1'
     # Observatory, weekly. On Tuesday, when the last hour of Sunday has surely arrived.
     - cron: '23 10 * * 2'
+    # And every day of the first week of January, so the forecast moves to the new year at once (00:23 Pacific).
+    - cron: '23 8 1-7 1 *'
   workflow_dispatch:   # Allow manual trigger from GitHub UI
 
 jobs:
@@ -83,7 +85,7 @@ jobs:
   observatory:
     name: Observatory
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && github.event.schedule == '23 10 * * 2')
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && contains(fromJSON('["23 10 * * 2", "23 8 1-7 1 *"]'), github.event.schedule))
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -138,6 +140,16 @@ jobs:
       - name: Publish the forecast
         if: ${{ !cancelled() }}
         run: npx tsx --tsconfig tsconfig.workers.json data/jobs/observatory.ts --file="$RUNNER_TEMP/forecast.json"
+
+      - name: Find the listening states
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: python -m observatory.listening_states "$RUNNER_TEMP/states.json" | grep -E '^(PASS|FAIL)'
+        working-directory: analytics/models
+
+      - name: Publish the listening states
+        if: ${{ !cancelled() }}
+        run: npx tsx --tsconfig tsconfig.workers.json data/jobs/observatory.ts --file="$RUNNER_TEMP/states.json"
 
       - name: Measure the results for the methodology page
         if: ${{ !cancelled() }}

@@ -166,3 +166,19 @@ def test_songs_are_ranked_by_plays():
     songs = w.forecast({**days, "artists": year_of_listening(as_of)["artists"], "albums": year_of_listening(as_of)["albums"]}, NO_SCORES, as_of)["rankings"]["songs"]
     assert [x["name"] for x in songs] == ["short", "long"]
     assert songs[0]["projected_plays"]["estimate"] > 1.5 * songs[1]["projected_plays"]["estimate"]
+
+
+def test_the_new_year_opens_on_the_first_of_january():
+    """On 1 January 2026 the last finished day is 31 December 2025, and the forecast is already for 2026."""
+    as_of = datetime.date(2025, 12, 31)
+    result = w.forecast(year_of_listening(as_of), NO_SCORES, as_of, 2026)
+    assert problems(result, ForecastResult) == []
+    assert (result["year"], result["as_of"], result["observed_minutes"]) == (2026, "2026-01-01", 0)
+    assert all(p["observed"] is None for p in result["trajectory"])
+    assert result["trajectory"][0]["date"] == "2026-01-07" and result["trajectory"][-1]["date"] == "2026-12-31"
+    assert result["projected_minutes"]["low"] > 0
+    for ranked in result["rankings"].values():
+        assert len(ranked) >= 4 and all(x["observed_rank"] is None for x in ranked)
+    # The day after, one day of the new year has been heard
+    later = w.forecast(year_of_listening(as_of + DAY), NO_SCORES, as_of + DAY, 2026)
+    assert later["observed_minutes"] > 0 and later["trajectory"][0] == {"date": "2026-01-01", "observed": later["observed_minutes"], "projected": None}

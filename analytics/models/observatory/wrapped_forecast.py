@@ -301,11 +301,15 @@ def ranking(table: dict, columns: np.ndarray, final: np.ndarray, first: int, now
     } for i, j in enumerate(np.argsort(-np.median(known, axis=0))[:10])]
 
 
-def forecast(days: dict, scores: dict, as_of: datetime.date) -> ForecastResult:
-    """The whole result for the year of `as_of`, using nothing later than that day."""
+def forecast(days: dict, scores: dict, as_of: datetime.date, year: int | None = None) -> ForecastResult:
+    """The whole result, using nothing later than `as_of`. `year`: its year unless said otherwise.
+
+    On 1 January the last finished day belongs to the old year: the new one then opens with nothing heard yet."""
+    year = year or as_of.year
+    new_year = datetime.date(year, 1, 1)
     rng = np.random.default_rng(as_of.toordinal())
-    first, now = position(datetime.date(as_of.year, 1, 1)), position(as_of) + 1
-    days_left = (datetime.date(as_of.year, 12, 31) - as_of).days
+    first, now = position(new_year), position(as_of) + 1
+    days_left = (datetime.date(year, 12, 31) - as_of).days
     weeks = simulate_total(days["total"], now, days_left, supported(LEVELS, scores["total"], now), draws, rng)
     observed = float(days["total"][first:now].sum())
     # Songs have futures of their own, counted in plays
@@ -314,7 +318,7 @@ def forecast(days: dict, scores: dict, as_of: datetime.date) -> ForecastResult:
               for kind in ("artists", "songs", "albums")}
 
     so_far = np.cumsum(days["total"][first:now])
-    seen = sorted({*range(0, len(so_far), 7), len(so_far) - 1})
+    seen = sorted({*range(0, len(so_far), 7), len(so_far) - 1}) if len(so_far) else []
     trajectory = [{"date": (start + datetime.timedelta(days=first + i)).isoformat(), "observed": round(float(so_far[i])), "projected": None} for i in seen]
     running = observed + np.cumsum(weeks, axis=1)
     for i in range(weeks.shape[1]):
@@ -327,7 +331,7 @@ def forecast(days: dict, scores: dict, as_of: datetime.date) -> ForecastResult:
     first_place = [{"artist_id": names[columns[j]]["key"], "name": names[columns[j]]["name"], "image_url": None, "probability": round(float(chance[j]), 3)}
                    for j in np.argsort(-chance[:len(columns)])[:5] if chance[j] >= 0.005]
     return {
-        "year": as_of.year, "as_of": as_of.isoformat(), "observed_minutes": round(observed),
+        "year": year, "as_of": max(as_of, new_year).isoformat(), "observed_minutes": round(observed),
         "projected_minutes": interval(observed + weeks.sum(axis=1)), "trajectory": trajectory, "number_one": first_place,
         "rankings": {kind: ranking(days[kind], *finals[kind], first, now, "projected_plays" if kind == "songs" else "projected_minutes") for kind in finals}, "snapshots": [],
     }
@@ -346,13 +350,14 @@ def run() -> dict:
 
     timezone = archive_timezone()
     now = datetime.datetime.now(datetime.timezone.utc)
-    as_of = now.astimezone(ZoneInfo(timezone)).date() - datetime.timedelta(days=1)
+    today = now.astimezone(ZoneInfo(timezone)).date()
+    as_of = today - datetime.timedelta(days=1)
     listens, credits = load_archive()
     days = daily_minutes(identify(listens, credits), credits, timezone, as_of)
     scores = score_options(days)
-    result = forecast(days, scores, as_of)
+    result = forecast(days, scores, as_of, today.year)  # from 1 January, the new year
     # What it would have said at the end of each earlier month this year
-    month_ends = [datetime.date(as_of.year, m, 1) - datetime.timedelta(days=1) for m in range(2, as_of.month + 1)]
+    month_ends = [d for m in range(2, 13) if (d := datetime.date(today.year, m, 1) - datetime.timedelta(days=1)) < as_of]
     result["snapshots"] = [snapshot(forecast(days, scores, d)) for d in month_ends] + [snapshot(result)]
     envelope = {
         "schema_version": 1, "feature": FEATURE, "simulated": False,

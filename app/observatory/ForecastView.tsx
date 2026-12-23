@@ -96,7 +96,7 @@ export function ForecastView({ result: f }: { result: ForecastResult }) {
         <div className={s.observed}>
           <p className={s.label}>OBSERVED SO FAR</p>
           <p className={s.heroSmall}>{num(f.observed_minutes)}</p>
-          <p>minutes by {day(f.as_of, { day: 'numeric', month: 'long' })}. Already counted, not a forecast.</p>
+          <p>{f.trajectory.some(p => p.observed != null) ? <>minutes by {day(f.as_of, { day: 'numeric', month: 'long' })}. Already counted, not a forecast.</> : 'minutes: the year has only just begun.'}</p>
         </div>
       </div>
       <Trajectory f={f} />

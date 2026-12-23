@@ -4,7 +4,7 @@
  * pictures, and store it as one file. Reads the listening tables only; writes to the
  * "observatory" storage bucket. A result that failed is not stored, so the last good one stays.
  *
- * First, in analytics/models:  python -m observatory.obsession_analysis result.json  (or musical_universe, wrapped_forecast)
+ * First, in analytics/models:  python -m observatory.obsession_analysis result.json  (or musical_universe, wrapped_forecast, listening_states)
  * Then: npx tsx --tsconfig tsconfig.workers.json data/jobs/observatory.ts --file=result.json [--local=folder]
  *   --local   keep the file in a folder instead: for a preview, nothing is uploaded
  */
@@ -24,6 +24,13 @@ type Result = NonNullable<Results[(typeof LIVE)[number]]>
 /** Everything in a result that wants a picture. */
 function pictured(r: Result): Pictured[] {
   if (r.feature === 'obsession_analysis') return (r as Envelope<'obsession_analysis'>).result.episodes
+  if (r.feature === 'listening_states') {
+    const picture = (type: 'artist' | 'album', x: { name: string; image_url: string | null }, artist: string): Pictured => ({
+      entity_type: type, entity_id: `${artist}|${x.name}`, name: x.name, artist_name: artist,
+      get image_url() { return x.image_url }, set image_url(url) { x.image_url = url ?? null },
+    })
+    return (r as Envelope<'listening_states'>).result.states.flatMap(s => [...s.artists.map(a => picture('artist', a, a.name)), ...s.albums.map(a => picture('album', a, a.artist_name))])
+  }
   const artists: Array<{ artist_id: string; name: string; image_url: string | null }> = r.feature === 'wrapped_forecast'
     ? (r as Envelope<'wrapped_forecast'>).result.number_one : (r as Envelope<'musical_universe'>).result.artists
   return artists.map(a => ({

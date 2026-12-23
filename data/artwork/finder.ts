@@ -11,7 +11,7 @@ import { fetchAll } from '@/data/database/fetch-all'
 import { findDeezerAlbum, findDeezerArtistByName, findDeezerSongCover, isDeezerPlaceholder } from './deezer'
 import { getItunesAlbumArt } from './itunes'
 
-export interface Pictured { entity_type: 'track' | 'artist' | string; entity_id: string; name: string; artist_name: string; image_url?: string | null }
+export interface Pictured { entity_type: 'track' | 'artist' | 'album' | string; entity_id: string; name: string; artist_name: string; image_url?: string | null }
 interface Album { name: string; rg: string | null; plays: number }
 
 const songKey = (artist: string, title: string) => `${normName(artist)}|${normName(title)}`
@@ -41,6 +41,11 @@ export async function addPictures(db: any, items: Pictured[], before: Pictured[]
     const k = normName(x.name)
     return photos.get(k) ?? meta?.artists[k]?.photo ?? known.get(id(x)) ?? (await findDeezerArtistByName(x.name))?.photoUrl ?? null
   }
+  async function sleeve(x: Pictured): Promise<string | null> {
+    const rg = listens.find(l => l.release_group_mbid && l.album_name === x.name && normName(l.artist_name) === normName(x.artist_name))?.release_group_mbid
+    return (rg && own.get(rg)) || meta?.covers[coverKey(x.artist_name, x.name)] || known.get(id(x))
+      || (await findDeezerAlbum(x.artist_name, x.name))?.cover || (await getItunesAlbumArt(x.artist_name, x.name))?.artworkUrl || null
+  }
   /** The cover of the album the song is played from most; another of its albums when that one has none. */
   async function cover(x: Pictured): Promise<string | null> {
     const from = [...(albums.get(songKey(x.artist_name, x.name))?.values() ?? [])].sort((a, b) => b.plays - a.plays).slice(0, 3)
@@ -58,7 +63,7 @@ export async function addPictures(db: any, items: Pictured[], before: Pictured[]
   await Promise.all([1, 2, 3, 4].map(async () => {
     while (next < todo.length) {
       const [k, x] = todo[next++]
-      found.set(k, x.entity_type === 'artist' ? await portrait(x) : await cover(x))
+      found.set(k, x.entity_type === 'artist' ? await portrait(x) : x.entity_type === 'album' ? await sleeve(x) : await cover(x))
     }
   }))
   // Deezer answers "nothing" when it is asked too fast, so artists without a picture are asked for once more, slowly

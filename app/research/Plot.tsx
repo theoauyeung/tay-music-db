@@ -15,17 +15,22 @@ const LEFT = 44, RIGHT = 12, TOP = 10, BOTTOM = 26
  * site's theme. It redraws at the width it gets, so text stays readable on a phone.
  * The chart itself is `children`, drawn with the scales it is given.
  */
-export function Plot({ kicker, title, summary, x, y, legend = [], height = THEME.height, children }: {
+export function Plot({ kicker, title, summary, x, y, legend = [], height: tall = THEME.height, bare, children }: {
   /** Number and kind of figure, above the title. */
   kicker?: string
   title: string
   /** What the chart shows, in words, for anyone who cannot see it. */
   summary: string
-  x: Axis; y: Axis; legend?: LegendItem[]; height?: number
+  x: Axis; y: Axis; legend?: LegendItem[]
+  /** A number, or a height for the width available. */
+  height?: number | ((width: number) => number)
+  /** No baseline: for tables and maps, which have none. */
+  bare?: boolean
   children: (scales: Scales) => ReactNode
 }) {
   const box = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(THEME.width.full)
+  const height = typeof tall === 'number' ? tall : tall(width)
   useEffect(() => {
     const el = box.current!
     const ro = new ResizeObserver(() => setWidth(Math.max(260, el.clientWidth)))
@@ -55,7 +60,7 @@ export function Plot({ kicker, title, summary, x, y, legend = [], height = THEME
             </g>
           ))}
           {children({ x: px, y: py, width, height })}
-          <line x1={LEFT} x2={width - RIGHT} y1={height - BOTTOM} y2={height - BOTTOM} stroke={THEME.ink} strokeWidth={THEME.line.axis} />
+          {!bare && <line x1={LEFT} x2={width - RIGHT} y1={height - BOTTOM} y2={height - BOTTOM} stroke={THEME.ink} strokeWidth={THEME.line.axis} />}
           {x.ticks.map((v, i) => i % every === 0 && <text key={v} x={Math.min(px(v), width - half(v))} y={height - 8} textAnchor="middle" {...text}>{name(v)}</text>)}
         </svg>
       </div>

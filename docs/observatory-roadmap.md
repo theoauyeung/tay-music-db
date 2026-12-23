@@ -1,8 +1,8 @@
 # The Observatory: roadmap
 
-The Observatory has a page, a design, schemas and three models: Anatomy of an Obsession,
-Musical Universe and Wrapped Forecast, whose month-end forecasts are kept in
-`forecast_snapshots.json` as first published. Listening States is a documented placeholder. This is the order to build them in, and what each needs first.
+The Observatory has a page, a design, schemas and four models: Anatomy of an Obsession,
+Musical Universe, Listening States and Wrapped Forecast, whose month-end forecasts are kept in
+`forecast_snapshots.json` as first published. This was the order to build them in, and what each needed first.
 
 ## What exists
 
@@ -12,7 +12,7 @@ Musical Universe and Wrapped Forecast, whose month-end forecasts are kept in
 | Design preview, invented data only | `app/observatory/preview/` |
 | Result schemas, TypeScript and Python | `analytics/site/observatory/schemas.ts`, `analytics/models/observatory/contracts.py` |
 | Data minimums, read by both | `analytics/models/observatory/readiness.json` |
-| Placeholder scripts with each model's design | `analytics/models/observatory/*.py` |
+| The models | `analytics/models/observatory/*.py` |
 
 Both pages draw results with the same components, so a finished model needs no new
 design. Both languages' schemas are tested against one sample file.
@@ -57,7 +57,7 @@ least 0.6). Artist links must come from stored credits, never from album credits
 
 **3. Listening States.** Needs about 40 weeks, since a week is one observation.
 Start: Gaussian mixture on weekly features. Then: hidden Markov model, kept only if it
-beats the mixture on unseen weeks.
+beats the mixture on unseen weeks. Built: the hidden Markov model, which beats the mixture.
 Passes when: random restarts agree (adjusted Rand index of at least 0.7) and each state
 has occurred at least three times. Names are written by hand after that.
 
