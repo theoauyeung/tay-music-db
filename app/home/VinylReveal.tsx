@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Artwork } from '@/app/components/Artwork'
 import { CAPTION, COLLECTION, type CollectionRecord } from './collection'
-import { DURATION, advance, skip, start, wrap } from './playback'
+import { DURATION, advance, shuffle, skip, start, wrap } from './playback'
 import { Vinyl } from './Vinyl'
 import s from './home.module.css'
 
@@ -15,7 +15,8 @@ const AHEAD = 3
 /** Records from the collection, one at a time. Runs only while it is on screen. */
 export function VinylReveal() {
   const [show, setShow] = useState(() => start(COUNT))
-  // The page is built ahead of time, so the first record is drawn at random once it opens
+  // The page is built ahead of time, so the records are shuffled once it opens. The rest counts places in this order.
+  const [order, setOrder] = useState(() => COLLECTION.map((_, i) => i))
   const [started, setStarted] = useState(false)
   const [playing, setPlaying] = useState(true)
   const [visible, setVisible] = useState(false)
@@ -26,7 +27,7 @@ export function VinylReveal() {
   const touch = useRef<{ x: number; y: number } | null>(null)
 
   useEffect(() => {
-    setShow(start(COUNT, Math.floor(Math.random() * COUNT)))
+    setOrder(shuffle(COLLECTION.map(r => r.artist)))
     setStarted(true)
   }, [])
 
@@ -69,7 +70,7 @@ export function VinylReveal() {
     || (ready.has(show.at) && (i === show.next || wrap(i - show.at, COUNT) <= AHEAD)))
 
   const move = (by: 1 | -1) => setShow(p => skip(p, by, COUNT))
-  const current = COLLECTION[show.at]
+  const current = COLLECTION[order[show.at]]
 
   return (
     <section className={s.reveal} style={{ backgroundColor: started ? current.wash : undefined }} aria-label={CAPTION}>
@@ -89,10 +90,11 @@ export function VinylReveal() {
           if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(e.clientY - from.y)) move(dx < 0 ? 1 : -1)
         }}
       >
-        {COLLECTION.map((record, i) => {
+        {order.map((id, i) => {
+          const record = COLLECTION[id]
           const phase = !started ? 'idle' : i === show.at ? show.phase : i === show.leaving ? 'leave' : 'idle'
           return (
-            <div key={record.cover} className={s.record} data-record={i} data-phase={phase} aria-hidden={i !== show.at}>
+            <div key={record.cover} className={s.record} data-record={id} data-phase={phase} aria-hidden={i !== show.at}>
               <div className={s.pair}>
                 <Vinyl record={record} />
                 <div className={s.sleeve} style={record.blur ? { backgroundImage: `url(${record.blur})` } : undefined}>

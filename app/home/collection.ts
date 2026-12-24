@@ -1,5 +1,5 @@
 /**
- * The records on the homepage, in the order they appear. Chosen by hand: nothing
+ * The records on the homepage, shuffled on every visit. Chosen by hand: nothing
  * here comes from the listening statistics.
  *
  * To change the selection, edit this list. Any length works, as covers load just ahead

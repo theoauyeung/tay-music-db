@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import Home from '@/app/page'
 import { Masthead } from '@/app/components/Masthead'
 import { COLLECTION } from '@/app/home/collection'
-import { DURATION, advance, skip, start, type Playback } from '@/app/home/playback'
+import { DURATION, advance, shuffle, skip, start, type Playback } from '@/app/home/playback'
 import { STAGES } from '@/app/home/stages'
 import { isOptimizableImageUrl } from '@/data/artwork/hosts'
 
@@ -35,6 +35,28 @@ describe('the records', () => {
     const total = DURATION.enter + DURATION.open + DURATION.close
     expect(total).toBeGreaterThanOrEqual(2800)
     expect(total).toBeLessThanOrEqual(3300)
+  })
+})
+
+describe('the shuffle', () => {
+  const artists = COLLECTION.map(r => r.artist)
+
+  it('has every record once and never the same artist twice running', () => {
+    for (let n = 0; n < 500; n++) {
+      const order = shuffle(artists)
+      expect([...order].sort((a, b) => a - b)).toEqual([...COLLECTION.keys()])
+      order.forEach((r, i) => expect(artists[r]).not.toBe(artists[order[(i + 1) % N]]))
+    }
+  })
+
+  it('differs between visits and can start on any record', () => {
+    const orders = Array.from({ length: 1000 }, () => shuffle(artists))
+    expect(new Set(orders.map(String)).size).toBeGreaterThan(990)
+    expect(new Set(orders.map(o => o[0])).size).toBe(N)
+  })
+
+  it('keeps the order of the list when no other will do', () => {
+    expect(shuffle(['A', 'A', 'A'])).toEqual([0, 1, 2])
   })
 })
 

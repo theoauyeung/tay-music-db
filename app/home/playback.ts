@@ -8,7 +8,7 @@
 export type Phase = 'enter' | 'open' | 'close'
 
 export interface Playback {
-  /** The album on show. */
+  /** The album on show, as its place in the order of this visit. */
   at: number
   /** The album on its way out, while the next one enters. */
   leaving: number | null
@@ -23,6 +23,23 @@ export interface Playback {
 export const DURATION: Record<Phase, number> = { enter: 600, open: 1950, close: 500 }
 
 export const wrap = (i: number, count: number) => ((i % count) + count) % count
+
+/**
+ * A random order of the records, by index, in which no artist follows themselves, also not
+ * where the loop starts again. Every such order is equally likely. Falls back to the order of
+ * the list if none turns up.
+ */
+export function shuffle(artists: string[], random: () => number = Math.random): number[] {
+  const order = artists.map((_, i) => i)
+  for (let tries = 0; tries < 1000; tries++) {
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]]
+    }
+    if (order.every((r, i) => artists[r] !== artists[order[wrap(i + 1, order.length)]])) return order
+  }
+  return artists.map((_, i) => i)
+}
 
 export const start = (count: number, at = 0): Playback =>
   ({ at, leaving: null, phase: 'enter', next: wrap(at + 1, count), direction: 1 })
