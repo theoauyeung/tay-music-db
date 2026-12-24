@@ -18,6 +18,7 @@ describe('the records', () => {
       'The Queen Is Dead 1986', 'We Will Always Love You 2020', 'Ants From Up There 2022',
       '(What’s the Story) Morning Glory? 1995', 'Let’s Start Here. 2023', 'Luv(sic) Hexalogy 2015',
       'The New Abnormal 2020', 'hopefully ! 2025', 'In Rainbows 2007',
+      'Shore 2020', 'Rubber Soul 1965', 'OK Computer 1997', 'No Bad Memories 2026',
     ])
     expect(new Set(COLLECTION.map(r => r.cover)).size).toBe(N)
     for (const r of COLLECTION) {

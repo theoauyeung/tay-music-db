@@ -140,4 +140,28 @@ export const COLLECTION: CollectionRecord[] = [
     label: '#D08A2E', labelInk: '#22170F', wash: '#F2EBDC',
     blur: 'data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAAAwAgCdASoOAA4AAwBSJbACdAD+csPQGmrBUAD+8R4I0ES/HHcu8oDGTxGJiCjfiZUmisILF3V4EUhfjPubK//P+4ubQ9HJBm08EN0XsPuLTgI5PINoUqXsDnreRmqFm88/Xd1/UGwMbEZSkmqEFR3EvotY20ZriPlt+PjtAAA=',
   },
+  {
+    title: 'Shore', artist: 'Fleet Foxes', year: 2020,
+    cover: apple('Music125/v4/29/1a/72/291a72d8-d951-2de7-eec4-1492f718c4e7/0045778844463.png'),
+    label: '#5F5C5A', labelInk: '#F3EADD', wash: '#EEEAE4',
+    blur: 'data:image/webp;base64,UklGRkYAAABXRUJQVlA4IDoAAADQAQCdASoOAA4AA4BaJZQAAsedr6h8AADiXT+zuynsqyGNy01issS0jY+MSk4G/mhVC76xgludsAAA',
+  },
+  {
+    title: 'Rubber Soul', artist: 'The Beatles', year: 1965,
+    cover: apple('Music221/v4/f4/d7/89/f4d78985-3e01-130c-feea-a7713987eb8d/13UMGIM63866.rgb.jpg'),
+    label: '#C4622A', labelInk: '#FBF0E2', wash: '#E8ECE4',
+    blur: 'data:image/webp;base64,UklGRoAAAABXRUJQVlA4IHQAAAAQAgCdASoOAA4AA4BaJagCdADpK5OamuMAAP7AbbfdyCNmoYV1P6r5cjSUGJXqn5+czMQia9HdVFuKeBVp1pmCIt1FDoEgStDdHJVIi9Lvgii0N2L7c4TL5g9UnY9TC+hB92N07Q65S73jJZpTe8hGKRsgAA==',
+  },
+  {
+    title: 'OK Computer', artist: 'Radiohead', year: 1997,
+    cover: apple('Music116/v4/07/60/ba/0760ba0f-148c-b18f-d0ff-169ee96f3af5/634904078164.png'),
+    label: '#98B9CA', labelInk: '#17212A', wash: '#E8EEF0',
+    blur: 'data:image/webp;base64,UklGRmYAAABXRUJQVlA4IFoAAADwAQCdASoOAA4AA4BaJQBOgBbKvz84l6AA/vcXMM2VTE3ZZ/tBRjm6mVSV1MSh+l+sXDEn8xr6k1Bdi/mYEPKfGBcxS01y52ONFQCls8YwTMRnILQNkeHkAAA=',
+  },
+  {
+    title: 'No Bad Memories', artist: 'The Avalanches', year: 2026,
+    cover: apple('Music221/v4/ba/f2/3c/baf23ce1-3ebc-f950-024e-52d9b38e62e1/26UMGIM98135.rgb.jpg'),
+    label: '#4A58A8', labelInk: '#F2F2F2', wash: '#EDEDEC',
+    blur: 'data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAAAQAgCdASoOAA4AA4BaJZQAAueJVWaBg7AAAP73DzFp5nU4k+9pJQdK1vZEsmu/rdI2/UY3LtVBfIZNCRnu2u3/EDGLRk6jtC3kJUAA',
+  },
 ]
