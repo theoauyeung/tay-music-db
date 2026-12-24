@@ -1,0 +1,45 @@
+name: History Lookup
+
+# Finds the full artist credits of imported Spotify history, a few hours after the
+# daily pipeline so that neither waits for the other. It continues where the last
+# run stopped and ends at once when nothing is waiting, so a new import needs no
+# setup: wait for the next run, or start one by hand.
+on:
+  schedule:
+    - cron: '23 21 * * *'   # 21:23 UTC daily
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: 'Stop after this many minutes'
+        required: false
+        default: '300'
+
+concurrency:
+  group: history-lookup
+  cancel-in-progress: false
+
+jobs:
+  lookup:
+    name: History Lookup
+    runs-on: ubuntu-latest
+    timeout-minutes: 330   # the lookup stops by itself before this
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Look up artist credits
+        run: npx tsx --tsconfig tsconfig.workers.json data/jobs/match-history.ts --max=20000 --minutes="$MINUTES"
+        env:
+          MINUTES: ${{ github.event.inputs.minutes || '300' }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}

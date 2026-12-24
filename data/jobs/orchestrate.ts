@@ -7,7 +7,8 @@
  *   2. Reconcile — verify completeness, recover missing events
  *   3. Enrich    — process metadata jobs (MB, CAA, TheAudioDB)
  *   4. Ingest and reconcile once more, if either failed
- *   5. History   — artists of imported Spotify plays, within a time limit
+ *
+ * Artists of imported Spotify history are looked up by a job of their own (history.yml).
  *
  * A stage failure does NOT abort subsequent stages unless explicitly noted.
  * Ingestion and reconciliation failures ARE logged and surfaced.
@@ -81,10 +82,6 @@ async function main() {
     reconcileResult = runStage('Reconciliation, again', 'reconcile.ts', ['--mode=auto'])
     results.push(reconcileResult)
   }
-
-  // Track artists for imported Spotify history (non-critical; resumes where it stopped).
-  // Last and with a time limit, so that it never holds up new plays and their details.
-  results.push(runStage('History lookup', 'match-history.ts', ['--max=2500', '--minutes=45']))
 
   // ── Summary ───────────────────────────────────────────────────────────────
   const totalMs = Date.now() - workflowStart

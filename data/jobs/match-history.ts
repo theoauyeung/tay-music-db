@@ -5,8 +5,9 @@
  * Spotify's export names only the album artist, so guests are invisible. This
  * looks each track up in MusicBrainz (free to store, 1 request a second),
  * most-played tracks first, and records the credits. Tracks the archive already
- * knows from ListenBrainz need no lookup. Runs daily until nothing is left, and
- * stops after --minutes: a busy MusicBrainz can take 15 seconds a track.
+ * knows from ListenBrainz need no lookup. Runs daily in a workflow of its own
+ * (.github/workflows/history.yml) until nothing is left, and stops after
+ * --minutes: a busy MusicBrainz can take 15 seconds a track.
  *
  * Usage: npx tsx --tsconfig tsconfig.workers.json data/jobs/match-history.ts [--max=2500] [--minutes=45] [--dry-run]
  */

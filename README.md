@@ -160,6 +160,8 @@ curl -X POST https://<your-domain>/api/sync/spotify-import \
 
 With at least 3 months of history, rotation and eras work at once instead of after a waiting period.
 
+Spotify's files name only the main artist. The [History Lookup](.github/workflows/history.yml) finds the guests in MusicBrainz, a song at a time: daily until nothing is left, or at once when started by hand under Actions.
+
 </details>
 
 <details>

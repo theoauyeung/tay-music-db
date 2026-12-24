@@ -15,6 +15,7 @@ async function mbFetchStrict<T>(url: string): Promise<T | null> {
     try {
       const res = await fetch(url, {
         headers: { 'User-Agent': UA, 'Accept': 'application/json' },
+        signal: AbortSignal.timeout(30_000), // a busy MusicBrainz may never answer
       })
       if (res.status === 404) return null
       if (res.status === 503 || res.status === 429) {
