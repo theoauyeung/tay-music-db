@@ -158,7 +158,7 @@ export default function DashboardPage() {
       const res = await adminPost('/api/sync/run', 'sync')
       if (!res) return
       const data = await res.json()
-      setSyncMsg(res.ok ? `Synced — ${data.imported ?? 0} new listens` : (data.error ?? 'Sync failed'))
+      setSyncMsg(res.ok ? data.imported ? `Synced — ${plural(data.imported, 'new play')}` : 'Synced — no new plays' : (data.error ?? 'Sync failed'))
       if (res.ok) fetchStats(period, offset)
     } catch {
       setSyncMsg('Network error')

@@ -26,7 +26,9 @@ function keepMeasured(incoming: Json, stored: unknown): Json {
 
 export interface IngestBatchResult {
   rawEntriesUpserted: number
+  /** Plays that were not stored before. */
   canonicalEventsCreated: number
+  /** Stored plays fetched again, as in the 7-day overlap of every sync. */
   canonicalEventsUpdated: number
   enrichmentJobsEnqueued: number
   errors: string[]
@@ -255,7 +257,11 @@ export async function ingestBatch(
       if (error) errors.push(error.message)
     }
     if (errors.length) result.errors.push(`listens upsert: ${errors.join('; ')}`)
-    else result.canonicalEventsCreated += allReps.length
+    else {
+      const again = keys.filter(k => storedByKey.has(k)).length
+      result.canonicalEventsCreated += keys.length - again
+      result.canonicalEventsUpdated += again
+    }
   }
 
   // ── Step 5: Link raw entries → canonical events ───────────────────────────

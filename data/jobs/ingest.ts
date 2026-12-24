@@ -122,7 +122,7 @@ async function main() {
         console.warn(`  Warnings: ${batchResult.errors.join(', ')}`)
       }
 
-      console.log(`  Raw upserted: ${batchResult.rawEntriesUpserted}, Canonical: ${batchResult.canonicalEventsCreated}, Jobs: ${batchResult.enrichmentJobsEnqueued}`)
+      console.log(`  Raw upserted: ${batchResult.rawEntriesUpserted}, New plays: ${batchResult.canonicalEventsCreated}, Already stored: ${batchResult.canonicalEventsUpdated}, Jobs: ${batchResult.enrichmentJobsEnqueued}`)
 
       // Track max timestamp seen (for cursor advancement)
       const pageMax = Math.max(...listens.map(l => l.listened_at))
@@ -142,7 +142,7 @@ async function main() {
     }
 
     console.log(`\nIngestion complete in ${((Date.now() - syncStart) / 1000).toFixed(1)}s`)
-    console.log(`Total: raw=${totalRaw}, canonical=${totalCanonical}, errors=${totalErrors}`)
+    console.log(`Total: raw=${totalRaw}, new=${totalCanonical}, errors=${totalErrors}`)
 
   } catch (err) {
     errorMessage = err instanceof Error ? err.message : String(err)

@@ -75,6 +75,14 @@ describe('ingest across runs', () => {
     expect(db.rows('lb_raw_entries').every(e => e.listen_id === rows[0].id)).toBe(true)
   })
 
+  it('counts only plays that were not stored before as new', async () => {
+    const first = [sub('spotify', 0, 'One', 'a'), sub('spotify', 300, 'Two', 'b')]
+    expect(await ingestBatch(db as never, first)).toMatchObject({ canonicalEventsCreated: 2, canonicalEventsUpdated: 0 })
+    expect(await ingestBatch(db as never, first)).toMatchObject({ canonicalEventsCreated: 0, canonicalEventsUpdated: 2 })
+    expect(await ingestBatch(db as never, [...first, sub('spotify', 600, 'Three', 'c')])).toMatchObject({ canonicalEventsCreated: 1, canonicalEventsUpdated: 2 })
+    expect(db.rows('listens')).toHaveLength(3)
+  })
+
   it('still stores a replay a few seconds later', async () => {
     await ingestBatch(db as never, [sub('spotify', 0, undefined, 'rec')])
     await ingestBatch(db as never, [sub('spotify', 11, undefined, 'rec')])

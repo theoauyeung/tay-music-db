@@ -84,8 +84,9 @@ export async function POST(req: Request) {
     }).eq('id', logId)
   }
 
-  // Invalidate Next.js route cache so the dashboard reflects new data immediately
-  if (!errorMessage && totalCanonical > 0) {
+  // Invalidate Next.js route cache so the dashboard reflects new data immediately.
+  // Also without new plays: a stored one may have been matched to its recording.
+  if (!errorMessage && totalRaw > 0) {
     revalidatePath('/', 'layout')
   }
 
