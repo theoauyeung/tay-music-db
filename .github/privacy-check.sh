@@ -14,4 +14,10 @@ if [ -n "$blocked" ]; then
   echo "$blocked" >&2
   exit 1
 fi
+# A notebook that has been run holds figures and tables (see report/strip_outputs.py)
+if ran=$(git grep --cached -l -E '"(output_type|image/[a-z+]+)"[[:space:]]*:|"execution_count"[[:space:]]*:[[:space:]]*[0-9]' -- '*.ipynb'); then
+  echo "Privacy check failed: notebooks are tracked with their outputs:" >&2
+  echo "$ran" >&2
+  exit 1
+fi
 echo "Privacy check passed."
