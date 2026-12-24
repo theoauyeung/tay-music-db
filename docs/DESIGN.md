@@ -72,11 +72,11 @@ The yearly view adds to this structure: see The Annual Edition below.
 
 ### New in Rotation
 
-Editorial gallery of recently discovered music. Square album artwork, song title, artist name, play count, first recorded listening date. On the weekly and monthly pages (`app/components/Rotation.tsx`), beside Back in Rotation, between the rankings and the Listening Calendar. Songs only, six before "Show all"; artists follow in one line of text.
+Editorial gallery of recently discovered music. Square album artwork, song title, artist name, play count, first recorded listening date. On the weekly and monthly pages (`app/components/Rotation.tsx`), beside Back in Rotation, between the rankings and the Listening Calendar. Six songs before "Show all". Artists follow under a smaller heading as a row of upright portraits, three before "Show all"; without any, the heading is left out.
 
 ### Back in Rotation
 
-Vertically arranged editorial list. Album artwork on the left; track information, inactivity duration, and renewed listening activity on the right.
+Vertically arranged editorial list. Album artwork on the left; track information, inactivity duration, and renewed listening activity on the right. Artists follow as in New in Rotation, with the length of the break.
 
 ### Musical Eras
 
