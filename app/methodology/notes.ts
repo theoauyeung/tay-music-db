@@ -76,7 +76,7 @@ export const NOTES: Note[] = [
     type: 'Descriptive comparison of distributions, using Jensen–Shannon divergence',
     method: [
       'The archive is divided into calendar quarters. Each one is reduced to two sets of shares: how its listening time was divided among artists, and among eight families of genre.',
-      'Each quarter is then compared with the one before. The result is a shift score from 0 to 100, given only when both quarters hold at least five hours of listening. The genre version also needs a known genre for 60% of the time in each. Chapter titles follow fixed rules that look for what stands out from the rest of the archive.',
+      'Each quarter is then compared with the one before. The result is a shift score from 0 to 100, given only when both quarters hold at least five hours of listening. The genre version also needs a known genre for 60% of the time in each. Chapter titles follow fixed rules that look for what stands out from the rest of the archive. An artist can be left out of the names and lists by choice, and the listening still counts in every total and score.',
     ],
     steps: ['Group by quarter', 'Compute shares', 'Compare neighbours', 'Score the shift'],
     equations: [

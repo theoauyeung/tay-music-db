@@ -4,6 +4,9 @@
  * A title needs a clear reason: a subgenre, family or artist well above its
  * usual place in the archive, and enough genre coverage to say so. Without one,
  * the chapter is named by its dates. No title is used twice.
+ *
+ * Some artists are never named (HIDE in build.ts), so no sentence may claim that
+ * an artist was the most played.
  */
 import { BROAD, familyName, UNCLASSIFIED, type FamilyId } from './taxonomy'
 import { quarterOf } from './quarters'
@@ -61,7 +64,7 @@ export function titles(chapters: Untitled[]): Array<{ title: string; basis: stri
     }
     // Nothing but the two leading artists: weaker than any theme, better than a date
     if (lead && second && lead.share + second.share >= 0.1) {
-      ideas.push({ at: i, theme: [lead.key, second.key].sort().join('|'), title: `${lead.name} and ${second.name}`, strength: 0, basis: `they were the two most-played artists, with ${pct(lead.share + second.share)} of listening time between them` })
+      ideas.push({ at: i, theme: [lead.key, second.key].sort().join('|'), title: `${lead.name} and ${second.name}`, strength: 0, basis: `they were two of the most-played artists, with ${pct(lead.share + second.share)} of listening time between them` })
     }
     const past = chapters.map((_, j) => j).filter(j => j < i && usable[j])
     for (const [sub, share] of mixes[i].subs) {
@@ -100,8 +103,8 @@ export function describe(c: Untitled, previous: Untitled | null): string {
   } else if (known < MIN_COVERAGE) out.push('Too little of this listening has genre metadata to describe its sound.')
   const lead = [...c.artists].sort((a, b) => b.ms - a.ms)[0], before = previous && [...previous.artists].sort((a, b) => b.ms - a.ms)[0]
   if (lead) {
-    out.push(before && before.key !== lead.key ? `${lead.name} took over from ${before.name} as the most-played artist, with ${pct(lead.share)} of the time.`
-      : before ? `${lead.name} stayed the most-played artist, with ${pct(lead.share)} of the time.` : `${lead.name} was the most-played artist, with ${pct(lead.share)} of the time.`)
+    out.push(before && before.key !== lead.key ? `${lead.name} came to the fore after ${before.name}, with ${pct(lead.share)} of the time.`
+      : before ? `${lead.name} stayed at the fore, with ${pct(lead.share)} of the time.` : `${lead.name} was at the fore, with ${pct(lead.share)} of the time.`)
   }
   return tidy(out.join(' '))
 }
@@ -113,7 +116,7 @@ export function genreNote(c: Untitled, change: Change | null): string {
   if (!up && !down) return 'The balance of genres hardly moved: no family changed by two points or more.'
   const carriers = up ? c.genres.find(g => g.id === up.id)?.artists.slice(0, 2) ?? [] : []
   const parts: string[] = []
-  if (up) parts.push(`${familyName(up.id)} gained the most, up ${Math.round(up.points)} points${carriers.length ? `; its most-played artists were ${list(carriers)}` : ''}.`)
+  if (up) parts.push(`${familyName(up.id)} gained the most, up ${Math.round(up.points)} points${carriers.length ? `; its most-played artists included ${list(carriers)}` : ''}.`)
   if (down) parts.push(`${familyName(down.id)} fell the furthest, down ${Math.round(-down.points)} points.`)
   return tidy(parts.join(' '))
 }

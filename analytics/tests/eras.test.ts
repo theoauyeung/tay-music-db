@@ -112,6 +112,19 @@ describe('buildEras', () => {
     expect(new Set(chapters.map(c => c.title)).size).toBe(chapters.length)
   })
 
+  it('never names a hidden artist, but still counts the listening', () => {
+    const plays = [...spell('2024-01-05', 'Taylor Swift', 5), ...spell('2024-01-05', 'Oasis', 20), ...spell('2024-04-05', 'Taylor Swift', 30, 'Hit'), ...spell('2024-04-05', 'Oasis', 10), ...spell('2024-04-05', 'Nujabes', 8, 'Beat')]
+    const tagged = meta({ taylorswift: [['pop', 5]], oasis: [['britpop', 10]], nujabes: [['jazz rap', 5]] })
+    const archive = buildEras(plays, solo(plays), tagged, TZ, now)
+    expect(JSON.stringify(archive)).not.toMatch(/taylor swift/i)
+    const c = archive.chapters[1]
+    expect(c.artists.map(a => a.name)).toEqual(['Oasis', 'Nujabes'])
+    expect(c.definingAlbum?.artist).toBe('Oasis')
+    expect(c.ms).toBe(48 * 3_600_000)
+    expect(c.artists[0].share).toBeCloseTo(10 / 48)
+    expect(c.genres.find(g => g.id === 'pop')!.share).toBeCloseTo(30 / 48)
+  })
+
   it('merges editions of a record and remasters of a song', () => {
     expect(albumTitle('Definitely Maybe (Deluxe Edition Remastered)')).toBe('Definitely Maybe')
     expect(albumTitle("(What's The Story) Morning Glory? (Remastered)")).toBe("(What's The Story) Morning Glory?")

@@ -33,6 +33,9 @@ export interface EraPlay {
 }
 
 export const TOP = 25
+/** Artists never named on the page, nor their songs and records; the next in line takes the place. Totals, genres and shift scores still count them. Same list as HIDE in obsession_analysis.py. */
+const HIDE = new Set(['Taylor Swift'].map(normName))
+const shown = (artist: string) => !HIDE.has(normName(artist))
 /** Less listening than this is too little to compare. */
 const COMPARABLE_MS = 5 * 3_600_000
 const COMPARABLE_COVERAGE = 0.6
@@ -119,10 +122,10 @@ export function buildEras(plays: EraPlay[], credits: CreditRow[], meta: EraMeta,
     const genres: EraGenre[] = [...FAMILIES.map(f => f.id), UNCLASSIFIED].map((g): EraGenre => ({
       id: g as GenreId, ms: Math.round(genreMs.get(g) ?? 0), share: ms ? (genreMs.get(g) ?? 0) / ms : 0,
       subs: topKeys(subMs.get(g), 6).map(([name, x]) => ({ name, share: ms ? x / ms : 0 })),
-      artists: topKeys(carriers.get(g), 3).map(([name]) => name),
+      artists: topKeys(carriers.get(g), 3 + HIDE.size).map(([name]) => name).filter(shown).slice(0, 3),
     })).sort((a, b) => Number(a.id === UNCLASSIFIED) - Number(b.id === UNCLASSIFIED) || b.ms - a.ms)
 
-    const albumRows = [...albums].map(([key, r]): EraAlbum => { const artist = commonest(r.artists), title = commonest(r.titles); return { key, title, artist, plays: r.plays, ms: r.ms, tracks: r.songs.size, cover: cover(artist, title) } })
+    const albumRows = [...albums].map(([key, r]): EraAlbum => { const artist = commonest(r.artists), title = commonest(r.titles); return { key, title, artist, plays: r.plays, ms: r.ms, tracks: r.songs.size, cover: cover(artist, title) } }).filter(a => shown(a.artist))
     const first = new Map<string, string>(), last = new Map<string, string>()
     for (const p of rows) for (const c of byListen.get(p.id) ?? []) {
       if (!first.has(c.artist_key)) first.set(c.artist_key, dayOf.get(p.id)!)
@@ -136,8 +139,8 @@ export function buildEras(plays: EraPlay[], credits: CreditRow[], meta: EraMeta,
         status: rows.length === 0 ? 'empty' : q.end >= today ? 'current' : i === 0 && from > q.start ? 'partial' : 'complete',
         ms: Math.round(ms), plays: rows.length, measured: ms ? rows.reduce((s, p) => s + (p.measured ? p.ms : 0), 0) / ms : 0,
         artistCount: aggregates.filter(a => a.primaryListens > 0).length, songCount: songs.size, albumCount: albums.size,
-        artists: both(aggregates.map((a): EraArtist => ({ key: a.key, name: a.name, plays: a.listens, ms: a.shareMs, share: ms ? a.shareMs / ms : 0, photo: meta.artists[normName(a.name)]?.photo ?? null }))).map(round),
-        songs: both([...songs].map(([key, r]): EraSong => { const artist = commonest(r.artists), album = r.albums.size ? commonest(r.albums) : null; return { key, title: commonest(r.titles), artist, album: album && albumTitle(album), plays: r.plays, ms: r.ms, cover: cover(artist, album) } })).map(round),
+        artists: both(aggregates.map((a): EraArtist => ({ key: a.key, name: a.name, plays: a.listens, ms: a.shareMs, share: ms ? a.shareMs / ms : 0, photo: meta.artists[normName(a.name)]?.photo ?? null })).filter(a => shown(a.name))).map(round),
+        songs: both([...songs].map(([key, r]): EraSong => { const artist = commonest(r.artists), album = r.albums.size ? commonest(r.albums) : null; return { key, title: commonest(r.titles), artist, album: album && albumTitle(album), plays: r.plays, ms: r.ms, cover: cover(artist, album) } }).filter(x => shown(x.artist))).map(round),
         albums: both(albumRows).map(round),
         definingAlbum: albumRows.filter(a => a.tracks >= 4).sort((a, b) => b.ms - a.ms).map(round)[0] ?? null,
         genres,
@@ -172,7 +175,7 @@ function compare(work: Work[]): Array<Change | null> {
       const enough = w.untitled.ms >= COMPARABLE_MS && prev.untitled.ms >= COMPARABLE_MS
       const g = classified(w), h = classified(prev)
       const move = (k: string): Mover => ({ name: w.names.get(k) ?? prev.names.get(k)!, before: then.get(k) ?? 0, after: now.get(k) ?? 0 })
-      const moves = [...new Set([...now.keys(), ...then.keys()])].map(k => ({ k, ...move(k) }))
+      const moves = [...new Set([...now.keys(), ...then.keys()])].map(k => ({ k, ...move(k) })).filter(m => shown(m.name))
       const strip = ({ name, before, after }: Mover): Mover => ({ name, before, after })
       const arrivals = [...w.first].map(([k, day]) => ({ k, name: w.names.get(k)!, plays: w.plays.get(k) ?? 0, ms: Math.round(w.artistMs.get(k) ?? 0), share: now.get(k) ?? 0, away: seen.has(k) ? daysBetween(seen.get(k)!, day) : null }))
         .sort((a, b) => b.ms - a.ms)
@@ -185,8 +188,8 @@ function compare(work: Work[]): Array<Change | null> {
         genres: FAMILIES.map(f => ({ id: f.id, points: ((g.get(f.id) ?? 0) - (h.get(f.id) ?? 0)) * 100 })).sort((a, b) => Math.abs(b.points) - Math.abs(a.points)),
         rising: moves.filter(m => m.after - m.before >= 0.005).sort((a, b) => (b.after - b.before) - (a.after - a.before)).slice(0, 5).map(strip),
         falling: moves.filter(m => m.before >= 0.01 && m.after <= m.before / 3).sort((a, b) => (a.after - a.before) - (b.after - b.before)).slice(0, 5).map(strip),
-        firstTime: fresh.slice(0, 5).map(({ name, plays, ms, share }): Newcomer => ({ name, plays, ms, share })),
-        returning: arrivals.filter(a => a.away != null && a.away >= 90 && a.plays >= 3).slice(0, 5).map(({ name, plays, ms, share, away }) => ({ name, plays, ms, share, away: away! })),
+        firstTime: fresh.filter(a => shown(a.name)).slice(0, 5).map(({ name, plays, ms, share }): Newcomer => ({ name, plays, ms, share })),
+        returning: arrivals.filter(a => a.away != null && a.away >= 90 && a.plays >= 3 && shown(a.name)).slice(0, 5).map(({ name, plays, ms, share, away }) => ({ name, plays, ms, share, away: away! })),
         newShare: fresh.reduce((s, a) => s + a.share, 0), newArtists: fresh.length,
         variety: { before: effectiveCount(then), after: effectiveCount(now) }, topTen: { before: topShare(then, 10), after: topShare(now, 10) },
       }

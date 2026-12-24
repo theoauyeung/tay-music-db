@@ -142,6 +142,9 @@ on the admin page to set by hand.
   that, so the weekly page asks for 3 plays on 2 days.
   A song found on Saturday and played on into the next week is on the month's list, not on
   either week's. A finished week keeps its list.
+- **Musical Eras** (`analytics/site/eras/build.ts`) never names the artists in `HIDE`, nor
+  their songs and records; the next in line takes the place. Totals, genres and shift
+  scores still count them.
 - **Obsessions** (`analytics/models/observatory/obsession_analysis.py`) are weeks in
   which a song reached at least 8 plays, or an artist 25, and four times its own
   weekly average; one ends after four weeks under 15% of its peak. At most five plays

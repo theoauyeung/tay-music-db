@@ -51,7 +51,7 @@ export function ChapterView({ archive, chapter: c, metric, onMetric, onSelect }:
         {lead && (
           <figure className={s.portrait}>
             <div><Picture px={1000} src={lead.photo} alt={lead.name} kind="artist" sizes="(max-width: 900px) 100vw, 620px" objectPosition="center 25%" /></div>
-            <figcaption>{lead.name}, the most-played artist of the chapter</figcaption>
+            <figcaption>{lead.name}, a defining artist of the chapter</figcaption>
           </figure>
         )}
         {c.status !== 'empty' && (
