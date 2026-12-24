@@ -6,7 +6,8 @@
  *   1. Ingest    — fetch and store all new LB listening events
  *   2. Reconcile — verify completeness, recover missing events
  *   3. Enrich    — process metadata jobs (MB, CAA, TheAudioDB)
- *   4. Health    — generate health report and write to DB
+ *   4. Ingest and reconcile once more, if either failed
+ *   5. History   — artists of imported Spotify plays, within a time limit
  *
  * A stage failure does NOT abort subsequent stages unless explicitly noted.
  * Ingestion and reconciliation failures ARE logged and surfaced.
@@ -60,19 +61,30 @@ async function main() {
   const results: StageResult[] = []
 
   // Stage 1: Ingest (critical — abort remaining if catastrophic failure)
-  const ingestResult = runStage('Ingestion', 'ingest.ts')
+  let ingestResult = runStage('Ingestion', 'ingest.ts')
   results.push(ingestResult)
 
   // Stage 2: Reconcile (critical — identifies completeness)
-  const reconcileResult = runStage('Reconciliation', 'reconcile.ts', ['--mode=auto'])
+  let reconcileResult = runStage('Reconciliation', 'reconcile.ts', ['--mode=auto'])
   results.push(reconcileResult)
 
-  // Track artists for imported Spotify history (non-critical; resumes where it stopped)
-  results.push(runStage('History lookup', 'match-history.ts', ['--max=2500']))
-
   // Stage 3: Enrich (non-critical — artwork/metadata can be retried)
-  const enrichResult = runStage('Enrichment', 'enrich.ts', ['--max-jobs=200'])
+  const enrichResult = runStage('Enrichment', 'enrich.ts', ['--max-jobs=200', '--minutes=90'])
   results.push(enrichResult)
+
+  // ListenBrainz may be back by now: without this, an outage costs a whole day
+  if (!ingestResult.success) {
+    ingestResult = runStage('Ingestion, again', 'ingest.ts')
+    results.push(ingestResult)
+  }
+  if (!reconcileResult.success) {
+    reconcileResult = runStage('Reconciliation, again', 'reconcile.ts', ['--mode=auto'])
+    results.push(reconcileResult)
+  }
+
+  // Track artists for imported Spotify history (non-critical; resumes where it stopped).
+  // Last and with a time limit, so that it never holds up new plays and their details.
+  results.push(runStage('History lookup', 'match-history.ts', ['--max=2500', '--minutes=45']))
 
   // ── Summary ───────────────────────────────────────────────────────────────
   const totalMs = Date.now() - workflowStart

@@ -5,9 +5,10 @@
  * Spotify's export names only the album artist, so guests are invisible. This
  * looks each track up in MusicBrainz (free to store, 1 request a second),
  * most-played tracks first, and records the credits. Tracks the archive already
- * knows from ListenBrainz need no lookup. Runs daily until nothing is left.
+ * knows from ListenBrainz need no lookup. Runs daily until nothing is left, and
+ * stops after --minutes: a busy MusicBrainz can take 15 seconds a track.
  *
- * Usage: npx tsx --tsconfig tsconfig.workers.json data/jobs/match-history.ts [--max=2500] [--dry-run]
+ * Usage: npx tsx --tsconfig tsconfig.workers.json data/jobs/match-history.ts [--max=2500] [--minutes=45] [--dry-run]
  */
 import { normName } from '@/analytics/site/attribution'
 import { loadAttribution } from '@/analytics/site/attribution-data'
@@ -19,6 +20,7 @@ import { createServerClient } from '@/data/database/server'
 
 const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace('--', '').split('=')))
 const MAX = parseInt(args.max ?? '2500')
+const DEADLINE = Date.now() + parseFloat(args.minutes ?? '45') * 60_000
 const DRY = 'dry-run' in args
 /** Artists and albums played less than this are not worth a photo or cover lookup. */
 const ARTWORK_MIN_PLAYS = 10
@@ -84,7 +86,7 @@ async function main() {
   let skipped = 0, looked = 0, matched = 0, failed = 0, inARow = 0, guests = 0
   for (const g of queue) {
     if (known(g)) { await mark(g.ids, { attribution_confidence: 'inferred' }); skipped++; continue }
-    if (looked >= MAX) continue
+    if (looked >= MAX || Date.now() >= DEADLINE) continue
     looked++
     const found = await searchRecordings(searchQuery(g))
     if (found === null) { // the service did not answer: leave the track for the next run

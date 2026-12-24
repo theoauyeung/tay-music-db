@@ -71,7 +71,7 @@ export async function pollExportUntilReady(exportId: string): Promise<LBExportSt
 }
 
 const PAGE_SIZE = 1000
-const MAX_RETRIES = 5
+const MAX_RETRIES = 8 // about 8 minutes of waiting in all: outages outlast one (24 December 2026)
 const RETRY_BASE_MS = 2000
 
 /**
@@ -101,7 +101,10 @@ export async function fetchListensPage(minTs: number, maxTs?: number, retryBaseM
     } catch (err) {
       if (attempt >= MAX_RETRIES) throw err
       const wait = retryBaseMs * 2 ** attempt
-      console.log(`  Retry ${attempt + 1}/${MAX_RETRIES} after ${wait}ms: ${(err as Error).message}`)
+      // "fetch failed" says nothing on its own; the reason is in its cause
+      const cause = (err as { cause?: { code?: string; message?: string } }).cause
+      const reason = cause?.code ?? cause?.message
+      console.log(`  Retry ${attempt + 1}/${MAX_RETRIES} after ${wait}ms: ${(err as Error).message}${reason ? ` (${reason})` : ''}`)
       await delay(wait)
     }
   }

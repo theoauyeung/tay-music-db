@@ -28,6 +28,6 @@ describe('fetchListensPage', () => {
     const fetch = vi.fn().mockImplementation(dropped)
     vi.stubGlobal('fetch', fetch)
     await expect(fetchListensPage(1, 2, 1)).rejects.toThrow('fetch failed')
-    expect(fetch).toHaveBeenCalledTimes(6)
+    expect(fetch).toHaveBeenCalledTimes(9)
   })
 })

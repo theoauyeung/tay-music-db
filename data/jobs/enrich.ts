@@ -10,7 +10,7 @@
  *   5. Marks jobs completed; failed jobs retry with backoff (max 5 attempts)
  *   6. Unclaimed jobs remain available if worker times out
  *
- * Usage: npx tsx data/jobs/enrich.ts [--batch-size=50] [--max-jobs=500]
+ * Usage: npx tsx data/jobs/enrich.ts [--batch-size=50] [--max-jobs=500] [--minutes=90]
  */
 
 import { createHash } from 'crypto'
@@ -29,6 +29,9 @@ const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY!
 const args = Object.fromEntries(process.argv.slice(2).map(a => a.replace('--', '').split('=')))
 const BATCH_SIZE = parseInt(args['batch-size'] ?? '30')
 const MAX_JOBS = parseInt(args['max-jobs'] ?? '500')
+
+// No new batch starts after this: a busy MusicBrainz must not use up the whole run
+const DEADLINE = Date.now() + parseFloat(args.minutes ?? '90') * 60_000
 
 const MB_BASE = 'https://musicbrainz.org/ws/2'
 const CAA_BASE = 'https://coverartarchive.org'
@@ -624,7 +627,7 @@ async function main() {
 
   let processed = 0, succeeded = 0, failed = 0
 
-  while (processed < MAX_JOBS) {
+  while (processed < MAX_JOBS && Date.now() < DEADLINE) {
     // Claim a batch of pending jobs
     const { data: jobs } = await db
       .from('enrichment_jobs')
