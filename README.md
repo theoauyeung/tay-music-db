@@ -4,10 +4,6 @@ Every song I play, collected daily from Spotify through ListenBrainz and Last.fm
 
 **[Read the archive](https://tay-music-db.vercel.app)** &nbsp;/&nbsp; [This month](https://tay-music-db.vercel.app/monthly) &nbsp;/&nbsp; [Musical Eras](https://tay-music-db.vercel.app/eras) &nbsp;/&nbsp; [The Observatory](https://tay-music-db.vercel.app/observatory) &nbsp;/&nbsp; [Methodology](https://tay-music-db.vercel.app/methodology)
 
-<img src="docs/readme/records.gif" alt="Recording of the homepage: album sleeves arrive one after another, and a record slides out of each and turns." width="100%">
-
-<sub>THE HOMEPAGE. Records chosen by hand, not by the statistics.</sub>
-
 ## In this issue
 
 | | | |
