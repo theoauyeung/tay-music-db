@@ -145,7 +145,7 @@ export function calendarLink(unit: CalendarUnit, b: { state: BucketState; start:
 async function computeCalendar(db: DB, period: Period, listens: Listen[], credits: CreditRow[], msByListen: Map<string, number>, timezone: string, now: Date): Promise<ListeningCalendar | null> {
   if (period.type === 'range') return null
   const firstDay = localDate(period.start, timezone)
-  const lastDay = localDate(new Date(period.end.getTime() - 1), timezone)
+  const lastDay = localDate(new Date((period.calendarEnd ?? period.end).getTime() - 1), timezone)
   const today = localDate(now, timezone)
   // Calendar date the archive began; periods only carry it when it falls inside them
   const trackingStart = (period.trackingStartDate ?? TRACKING_START).toISOString().slice(0, 10)

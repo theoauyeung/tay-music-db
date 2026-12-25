@@ -25,7 +25,7 @@ describe('the annual page', () => {
   it('adds the race and comparisons as the year goes on', async () => {
     const data = await load('july')
     const html = renderToStaticMarkup(<AnnualEdition data={data} newest={2027} />)
-    for (const text of ['The Race to Number One', 'June averaged', 'A Few Memorable Moments', '>Open July →<']) expect(html).toContain(text)
+    for (const text of ['The Race to Number One', 'June averaged', 'A Few Memorable Moments', 'Added when the month is over', 'Next update after July ends', '30 June 2027']) expect(html).toContain(text)
     // Every artist drawn together has a colour of its own
     const colors = raceColors(data.race!)
     for (const metric of ['plays', 'minutes'] as const) expect(new Set(data.race!.field[metric].map(k => colors.get(k))).size).toBe(data.race!.field[metric].length)

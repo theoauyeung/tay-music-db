@@ -2,15 +2,18 @@
  * Everything the annual page shows, from one load of the year's plays.
  *
  * The figures come from the same engine as the weekly and monthly pages; only the
- * race, the moments and the number one's details are added here. Nothing is stored,
- * so late plays and corrected metadata reach finished editions too.
+ * race, the moments and the number one's details are added here.
+ *
+ * An open edition ends with the last finished month: a new month joins it on the
+ * 1st, all at once, and the days in between change nothing. Nothing is stored, so
+ * late plays and corrected metadata still reach the months it covers.
  */
 import { heardInHistory } from '@/data/spotify/first-heard'
 import { normalizeImageUrl } from '@/data/artwork/hosts'
 import { fetchIn } from '@/data/database/fetch-all'
-import { localDate } from '../calendar'
+import { addDays, localDate } from '../calendar'
 import { albumMeta, artistsHeardBefore, loadPeriodPlays, statsFor, type PeriodPlays } from '../engine'
-import { getCurrentYear, TRACKING_START } from '../periods'
+import { getCurrentMonth, getCurrentYear, TRACKING_START } from '../periods'
 import { aggregateArtists, rankArtists, toMinutes, type RankMetric } from '../rankings'
 import type { CalendarBucket, StatsResponse } from '../types'
 import { editionAt, monthStatus, MONTHS_FOR_RACE, type Edition, type MonthStatus } from './edition'
@@ -77,7 +80,7 @@ function leadDetails(plays: PeriodPlays, metric: RankMetric, months: AnnualMonth
     m.plays++
     m.ms += (plays.msByListen.get(l.id) ?? 0) * c.credit
   }
-  const known = (i: number) => months[i].status === 'complete' || months[i].status === 'current'
+  const known = (i: number) => months[i].status === 'complete'
   return {
     days: days.size,
     tracks: tracks.size,
@@ -95,12 +98,14 @@ export async function loadAnnualEdition(db: any, year: number, timezone: string,
   const edition = editionAt(year, now, timezone)
   const period = getCurrentYear(timezone, new Date(Date.UTC(year, 6, 1)))
   period.isPartial = edition.stage !== 'complete'
+  // The month in progress waits until it is over
+  if (period.isPartial) period.end = new Date(getCurrentMonth(timezone, now).start.getTime() - 1)
 
   const [loaded, lastSync] = await Promise.all([loadPeriodPlays(db, period), lastSyncAt(db)])
   const stats = await statsFor(db, period, loaded, { timezone, topN: ANNUAL_TOP_N, includeComparison: false, now })
   const { plays } = loaded
 
-  const lastDay = `${year}-12-31`
+  const lastDay = period.isPartial ? addDays(`${edition.today.slice(0, 7)}-01`, -1) : `${year}-12-31`
   const syncedThrough = lastSync ? localDate(lastSync, timezone) : edition.today
   const lastPlay = plays ? localDate(plays.listens[plays.listens.length - 1].listened_at, timezone) : `${year}-01-01`
   const covered = syncedThrough > lastPlay ? syncedThrough : lastPlay

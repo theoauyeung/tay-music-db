@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPeriodStats } from '@/analytics/site/saved'
-import { cacheUntilMidnight, getCurrentYear, getCurrentMonth, getCurrentWeek, isYearlyComingSoon, navigatePeriod } from '@/analytics/site/periods'
+import { cacheUntilMidnight, getCurrentYear, getCurrentMonth, getCurrentWeek, isYearlyComingSoon, navigatePeriod, upToLastWeek } from '@/analytics/site/periods'
 import { getTimezone } from '@/data/database/settings'
 
 export async function GET(
@@ -34,7 +34,8 @@ export async function GET(
     period = navigatePeriod(period, offset < 0 ? 'prev' : 'next', timezone)
   }
 
-  const stats = await getPeriodStats(period, timezone)
+  // Weeks join the current month when they are over
+  const stats = await getPeriodStats(upToLastWeek(period, timezone), timezone)
 
   return NextResponse.json(stats, {
     headers: { 'Cache-Control': cacheUntilMidnight(timezone) }

@@ -2,7 +2,7 @@
  * The life of an annual edition. Pure and safe in the browser.
  *
  * Each edition covers one calendar year in the archive timezone. It opens on
- * 1 February, once a full month has been heard, grows until 31 December, and is
+ * 1 February, once a full month has been heard, grows by a month on the 1st, and is
  * complete from 1 January of the next year. During January the previous edition
  * stays the one on show. December 2026 was before the first edition: it has its
  * weekly and monthly pages, and no annual one.

@@ -5,6 +5,7 @@ import { localDate } from '@/analytics/site/calendar'
 import { MOCK_TIMEZONE as TZ, mockDb, STAGES } from '@/app/yearly/preview/mock'
 import type { FakeDb } from '@/data/database/memory'
 
+const LAST_DAY = { february: '2027-01-31', july: '2027-06-30', december: '2027-12-31' }
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
 
 describe.each(['february', 'july', 'december'] as const)('the edition in %s', stage => {
@@ -20,7 +21,7 @@ describe.each(['february', 'july', 'december'] as const)('the edition in %s', st
     expect(sum(e.stats.temporal.byDate.map(d => d.listens))).toBe(o.totalListens)
     expect(sum(e.stats.temporal.byHour)).toBe(o.totalListens)
     expect(e.daysWithMusic).toBe(e.stats.temporal.byDate.length)
-    expect(o.totalListens + o.skippedListens).toBe(db.rows('listens').filter(l => localDate(l.listened_at, TZ) <= '2027-12-31').length)
+    expect(o.totalListens + o.skippedListens).toBe(db.rows('listens').filter(l => localDate(l.listened_at, TZ) <= LAST_DAY[stage]).length)
   })
   it('counts artists, tracks and albums once a year, not once a month', () => {
     const o = e.stats.overview
@@ -32,8 +33,8 @@ describe.each(['february', 'july', 'december'] as const)('the edition in %s', st
       expect(o.uniqueAlbums).toBeLessThan(sum(active.map(m => m.uniqueAlbums)))
     } else expect(o.uniqueTracks).toBe(active[0].uniqueTracks)
   })
-  it('averages over the days elapsed', () => {
-    const days = stage === 'december' ? 365 : (now.getTime() - Date.parse('2027-01-01T08:00:00Z')) / 86_400_000
+  it('averages over the days of the finished months', () => {
+    const days = { february: 31, july: 181, december: 365 }[stage]
     expect(e.stats.overview.avgDailyMinutes).toBeCloseTo(e.stats.overview.estimatedMinutes! / days, 0)
   })
   it('ranks up to 25 and describes the number one', () => {
@@ -61,7 +62,7 @@ describe.each(['february', 'july', 'december'] as const)('the edition in %s', st
   it('ends the race on the ranking itself, at the last day with data', () => {
     if (!e.race) return
     expect(e.race.days.at(-1)).toBe(e.through)
-    expect(e.through).toBe(stage === 'december' ? '2027-12-31' : localDate(now, TZ))
+    expect(e.through).toBe(LAST_DAY[stage])
     for (const metric of ['plays', 'minutes'] as const) {
       expect(e.race.field[metric].length).toBeLessThanOrEqual(RACE_LINES)
       const ranking = e.stats.rankings.artists[metric]

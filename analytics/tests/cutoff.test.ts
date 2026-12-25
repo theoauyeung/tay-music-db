@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { loadPeriodPlays } from '@/analytics/site/engine'
-import { cacheUntilMidnight, getCurrentMonth, getCurrentWeek, type Period } from '@/analytics/site/periods'
+import { loadPeriodPlays, statsFor } from '@/analytics/site/engine'
+import { cacheUntilMidnight, getCurrentMonth, getCurrentWeek, upToLastWeek, type Period } from '@/analytics/site/periods'
 import { FakeDb } from '@/data/database/memory'
 
 const TZ = 'America/Los_Angeles'
@@ -29,6 +29,25 @@ describe('the cutoff, in Pacific time', () => {
     expect(periodAt(TZ, new Date(last)).start).toEqual(period.start) // still the current one
     expect(periodAt(TZ, new Date(next)).start).toEqual(new Date(next)) // the new one has opened
     expect(await count(periodAt(TZ, new Date(next)), last, next)).toBe(1)
+  })
+})
+
+describe('the current month', () => {
+  const month = (now: string) => upToLastWeek(getCurrentMonth(TZ, new Date(now)), TZ, new Date(now))
+  it('gains a week when the week is over', async () => {
+    const plays = ['2027-01-03T20:00:00Z', '2027-01-10T20:00:00Z', '2027-01-12T20:00:00Z', '2027-01-31T20:00:00Z']
+    expect(month('2027-01-02T20:00:00Z').end).toEqual(month('2027-01-02T20:00:00Z').start) // Saturday: no week has ended
+    expect(await count(month('2027-01-02T20:00:00Z'), ...plays)).toBe(0)
+    expect(await count(month('2027-01-04T08:00:00Z'), ...plays)).toBe(1) // the first Monday
+    expect(await count(month('2027-01-17T20:00:00Z'), ...plays)).toBe(2) // Sunday: the week of the 11th is still going
+    expect(await count(month('2027-01-18T08:00:00Z'), ...plays)).toBe(3)
+    const january = getCurrentMonth(TZ, new Date('2027-01-15T20:00:00Z'))
+    expect(await count(upToLastWeek(january, TZ, new Date('2027-02-01T08:00:00Z')), ...plays)).toBe(4) // whole, though the 1st is a Monday or not
+  })
+  it('keeps every week in its calendar', async () => {
+    const now = new Date('2027-01-13T20:00:00Z'), db = new FakeDb(), period = month(now.toISOString())
+    const { calendar } = await statsFor(db, period, await loadPeriodPlays(db, period), { timezone: TZ, topN: 10, now })
+    expect(calendar!.buckets.map(b => [b.start.slice(8), b.isCurrent])).toEqual([['01', false], ['04', false], ['11', true], ['18', false], ['25', false]])
   })
 })
 

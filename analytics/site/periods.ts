@@ -11,6 +11,8 @@ export interface Period {
   label: string
   isPartial: boolean
   trackingStartDate: Date | null
+  /** The last moment the calendar shows, when the figures stop before it. */
+  calendarEnd?: Date
 }
 
 /** Tracking began at midnight on Monday 14 Dec 2026 in the archive timezone (America/Los_Angeles, UTC−8). */
@@ -75,6 +77,17 @@ export function getCurrentWeek(timezone: string, referenceDate = new Date()): Pe
     isPartial: start < TRACKING_START || end > new Date(),
     trackingStartDate: start < TRACKING_START ? TRACKING_START : null,
   }
+}
+
+/**
+ * The current month as its page shows it: up to the last finished week, so a week
+ * joins on the Monday after it. Before the first one ends there is nothing yet, and
+ * `end` equals `start`. The month's own last day closes it, whatever weekday that is.
+ */
+export function upToLastWeek(month: Period, timezone: string, now = new Date()): Period {
+  if (month.type !== 'month' || month.start > now || month.end < now) return month
+  const monday = getCurrentWeek(timezone, now).start
+  return { ...month, end: monday > month.start ? new Date(monday.getTime() - 1) : month.start, calendarEnd: month.end }
 }
 
 export function navigatePeriod(period: Period, direction: 'prev' | 'next', timezone: string): Period {

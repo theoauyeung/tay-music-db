@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { Artwork } from '@/app/components/Artwork'
-import { PhotoCredits } from '@/app/components/PhotoCredits'
 import { Masthead } from '@/app/components/Masthead'
 import { ListeningCalendar } from '@/app/components/ListeningCalendar'
 import { Rotation } from '@/app/components/Rotation'
@@ -49,10 +48,13 @@ function issueLabel(stats: StatsResponse, period: PeriodType) {
   return `THE MONTHLY EDIT · ${String(n).padStart(3, '0')}`
 }
 
+/** The month still has weeks to come. */
+const inProgress = (stats: StatsResponse) => !!stats.calendar?.buckets.some(b => b.isCurrent || b.state === 'future')
+
 function kicker(stats: StatsResponse, period: PeriodType) {
   const tz = stats.timezone
   const parts = [period === 'weekly' ? `WEEK OF ${fmt(stats.period.start, tz, { day: 'numeric', month: 'long', year: 'numeric' })}` : periodLabel(stats, period)]
-  parts.push(stats.period.isPartial ? 'IN PROGRESS' : 'COMPLETE')
+  parts.push(stats.period.isPartial && Date.parse(stats.period.end) > Date.now() ? 'IN PROGRESS' : period === 'monthly' && inProgress(stats) ? `THROUGH ${fmt(stats.period.end, tz, { day: 'numeric', month: 'long' })}` : 'COMPLETE')
   const tracked = stats.period.trackingStartDate
   if (tracked && Date.parse(tracked) > Date.parse(stats.period.start)) {
     parts.push(`TRACKED SINCE ${fmt(tracked, 'UTC', { day: 'numeric', month: 'short' })}`)
@@ -237,7 +239,7 @@ export default function DashboardPage() {
 
         {ready && stats.overview.totalListens === 0 && (
           <>
-            <p style={{ fontFamily: SERIF, fontSize: 28, padding: '48px 0 40px', borderBottom: `1px solid ${RULE}` }}>Nothing has been played this {unit.toLowerCase()} yet.</p>
+            <p style={{ fontFamily: SERIF, fontSize: 28, padding: '48px 0 40px', borderBottom: `1px solid ${RULE}` }}>{period === 'monthly' && Date.parse(stats.period.end) <= Date.parse(stats.period.start) ? 'The first week of the month appears here once it is over.' : `Nothing has been played this ${unit.toLowerCase()} yet.`}</p>
             {stats.calendar && <ListeningCalendar calendar={stats.calendar} />}
           </>
         )}
@@ -356,11 +358,10 @@ export default function DashboardPage() {
         {/* ── Footer ─────────────────────────────────────────────────────── */}
         <footer style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 10, paddingTop: 16, fontSize: 12, color: MUTED }}>
           <span>
-            Tay Music DB · synced daily from ListenBrainz
+            Tay Music DB · {period === 'monthly' ? 'a new week every Monday' : 'synced daily from ListenBrainz'}
             {lastSync && ` · last sync ${new Date(lastSync).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`}
           </span>
           <span>Metadata: MusicBrainz · Artwork: Cover Art Archive, Deezer, iTunes</span>
-          <PhotoCredits />
         </footer>
         <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap', marginTop: 14, fontSize: 12 }}>
           <button type="button" onClick={triggerSync} disabled={syncing} style={utilBtn}>{syncing ? 'Syncing…' : 'Sync now'}</button>

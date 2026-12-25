@@ -78,7 +78,7 @@ export function AnnualEdition({ data, newest }: { data: Data; newest?: number })
         {!empty && <Methodology overview={stats.overview} />}
       </main>
       <footer className={s.foot}>
-        <span>Tay Music DB · synced daily from ListenBrainz</span>
+        <span>Tay Music DB · updated at the end of each month</span>
         {newest && <Link href="/yearly/preview" className={s.link} style={{ padding: 0, fontSize: 12 }}>Design preview with sample data</Link>}
         <span>Metadata: MusicBrainz · Artwork: Cover Art Archive, Deezer, iTunes</span>
       </footer>
@@ -108,7 +108,7 @@ function Opening({ data }: { data: Data }) {
             <span>{complete ? 'Twelve months, complete' : `${edition.monthsComplete} of 12 months complete`}</span>
             <span>{period}</span>
           </div>
-          <div className={s.synced}>{data.lastSync ? `Last synced ${fmt(data.lastSync, tz, { day: 'numeric', month: 'long', year: 'numeric' })}` : 'No sync recorded yet'}</div>
+          <div className={s.synced}>{!complete ? `Next update after ${fmtDay(data.edition.today, { month: 'long' })} ends` : data.lastSync ? `Last synced ${fmt(data.lastSync, tz, { day: 'numeric', month: 'long', year: 'numeric' })}` : 'No sync recorded yet'}</div>
         </div>
       </section>
       <section style={{ display: 'flex', flexWrap: 'wrap', gap: '32px 56px', alignItems: 'flex-end', padding: '32px 0', borderBottom: `1px solid ${RULE}` }}>

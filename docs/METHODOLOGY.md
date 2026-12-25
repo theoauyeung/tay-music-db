@@ -185,15 +185,16 @@ Keep the two in agreement.
 ## The annual edition
 
 The yearly page uses the same estimate, skips, attribution and rankings as the
-other pages, computed from one load of every play since 1 January. Nothing is
-stored, so late plays and corrected albums change past editions too (within an
-hour, the time a page is cached).
+other pages, computed from one load of the year's plays. While the year is going,
+it ends with the last finished month: a month joins the edition on the 1st, and
+the days in between change nothing. Nothing is stored, so late plays and corrected
+albums still change the months it covers (within an hour, the time a page is cached).
 
 - **Artists, tracks and albums** are counted once over the year. They are not the
   sum of the monthly counts.
 - **Months add up** exactly to the year's plays and minutes. Each play is
   measured once, over the whole archive, so a month agrees with its own page.
-- **Averages** use the days elapsed, not 365. Months are compared by the day.
+- **Averages** use the days of the finished months, not 365. Months are compared by the day.
 - **The race** plots actual plays, or weighted minutes, at the end of each day. The
   rank beside them uses weighted credit, as in the rankings. An artist who led for
   at least three days can keep a line after dropping out of the top.
@@ -252,7 +253,9 @@ arrives with Monday's sync still belongs to the week that has just closed.
 
 ## When figures are worked out again
 
-The current week and month are worked out from the plays, at most once an hour.
+The current week is worked out from the plays, at most once an hour. The current
+month ends with its last finished week: a week joins it on the Monday after, and a
+month is whole from the 1st of the next.
 A finished week, month or year is saved and reused until something it is made of
 changes: a late or removed play, an album or credit, a track length, a picture, a
 setting, or earlier history. It is then worked out again on the next visit, and in

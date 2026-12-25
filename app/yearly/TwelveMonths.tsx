@@ -17,19 +17,16 @@ const href = (m: AnnualMonth) => (m.link ? `/${m.link.period}${m.link.offset ? `
 export function monthNote(m: AnnualMonth): string | null {
   if (m.status === 'future') return 'Still to come'
   if (m.status === 'untracked') return 'Before tracking began'
+  if (m.status === 'current') return 'Added when the month is over'
   if (m.status === 'no-data') return 'Waiting for the first sync'
-  if (m.plays === 0) return m.partial ? 'Nothing recorded; only partly tracked' : m.status === 'current' ? 'Nothing played yet' : 'A month without music'
+  if (m.plays === 0) return m.partial ? 'Nothing recorded; only partly tracked' : 'A month without music'
   return m.partial ? 'Only partly tracked' : null
 }
 
 export function TwelveMonths({ months, comparison }: { months: AnnualMonth[]; comparison: AnnualEdition['comparison'] }) {
   const router = useRouter()
   const canHover = useCanHover()
-  const [active, setActive] = useState(() => {
-    const now = months.findIndex(m => m.status === 'current' && m.plays > 0)
-    if (now >= 0) return now
-    return months.reduce((best, m, i) => (m.minutes > months[best].minutes ? i : best), 0)
-  })
+  const [active, setActive] = useState(() => months.reduce((best, m, i) => (m.minutes > months[best].minutes ? i : best), 0))
   const [touched, setTouched] = useState(false)
   const max = Math.max(...months.map(m => m.minutes), 1)
   const sel = months[active]

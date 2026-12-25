@@ -30,7 +30,11 @@ function panelTitle(b: CalendarBucket, unit: Calendar['unit']) {
   return b.start === b.end ? f(b.start, { day: 'numeric', month: 'long' }) : `${f(b.start, { day: 'numeric' })}–${f(b.end, { day: 'numeric', month: 'long' })}`
 }
 
-function stateNote(b: CalendarBucket) {
+/** A week joins its month when it is over (upToLastWeek in analytics/site/periods.ts). */
+const isWaiting = (b: CalendarBucket, unit: Calendar['unit']) => unit === 'week' && b.isCurrent
+
+function stateNote(b: CalendarBucket, unit: Calendar['unit']) {
+  if (isWaiting(b, unit)) return 'Added when the week is over'
   if (b.state === 'future') return 'Still to come'
   if (b.state === 'before-tracking') return 'Before tracking began'
   if (b.plays === 0) return 'No listening'
@@ -87,9 +91,10 @@ export function ListeningCalendar({ calendar }: { calendar: Calendar }) {
 
       <ol className={`cal-grid cal-${unit}`} style={{ listStyle: 'none', display: 'grid', gridTemplateColumns: `repeat(${buckets.length}, minmax(0, 1fr))`, borderTop: `1px solid ${INK}` }}>
         {buckets.map((b, i) => {
-          const note = stateNote(b)
+          const note = stateNote(b, unit)
           const isSel = i === active
-          const dim = b.state !== 'active'
+          const waiting = isWaiting(b, unit)
+          const dim = b.state !== 'active' || waiting
           return (
             <li key={b.key} style={{ minWidth: 0, borderRight: i < buckets.length - 1 ? `1px solid ${ROW}` : 'none' }}>
               <button type="button"
@@ -104,13 +109,13 @@ export function ListeningCalendar({ calendar }: { calendar: Calendar }) {
                 <span style={{ fontSize: 11, letterSpacing: '0.06em', color: dim ? FAINT : MUTED, whiteSpace: 'nowrap' }}>
                   {cellLabel(b, unit)}{b.isCurrent && <><span className="cal-dot"> · </span><span className="cal-now" style={{ color: INK }}>NOW</span></>}
                 </span>
-                {b.state === 'active' ? (
+                {!dim ? (
                   <>
                     <span className="cal-num" style={{ fontFamily: SERIF, fontSize: 30, lineHeight: 1.1, marginTop: 6, color: b.plays ? INK : FAINT }}>{b.minutes.toLocaleString()}</span>
                     <span style={{ fontSize: 11, color: MUTED }}>min · {b.plays.toLocaleString()} {b.plays === 1 ? 'play' : 'plays'}</span>
                   </>
                 ) : (
-                  <span style={{ fontSize: 12, fontStyle: 'italic', fontFamily: SERIF, marginTop: 8, lineHeight: 1.3 }}>{b.state === 'future' ? 'To come' : 'Before tracking'}</span>
+                  <span style={{ fontSize: 12, fontStyle: 'italic', fontFamily: SERIF, marginTop: 8, lineHeight: 1.3 }}>{waiting ? 'In progress' : b.state === 'future' ? 'To come' : 'Before tracking'}</span>
                 )}
                 <span aria-hidden style={{ marginTop: 'auto', height: 44, display: 'flex', alignItems: 'flex-end', paddingBottom: 0 }}>
                   <span style={{
@@ -129,8 +134,8 @@ export function ListeningCalendar({ calendar }: { calendar: Calendar }) {
       <div aria-live="polite" style={{ display: 'flex', flexWrap: 'wrap', gap: '16px 40px', alignItems: 'flex-start', padding: '18px 0 0', borderTop: `1px solid ${INK}`, minHeight: 132 }}>
         <div style={{ flex: '1 1 220px', minWidth: 0 }}>
           <div style={{ fontFamily: SERIF, fontSize: 22, lineHeight: 1.2 }}>{panelTitle(sel, unit)}</div>
-          {stateNote(sel) && sel.plays === 0 ? (
-            <div style={{ fontSize: 13, color: MUTED, marginTop: 6 }}>{stateNote(sel)}</div>
+          {stateNote(sel, unit) && sel.plays === 0 ? (
+            <div style={{ fontSize: 13, color: MUTED, marginTop: 6 }}>{stateNote(sel, unit)}</div>
           ) : (
             <>
               <div style={{ marginTop: 6 }}>

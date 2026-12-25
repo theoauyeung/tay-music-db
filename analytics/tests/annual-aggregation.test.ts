@@ -21,7 +21,7 @@ describe('annual aggregation', () => {
     const at = STAGES.july.now
     const db = mockDb(at)
     const e = await loadAnnualEdition(db, 2027, TZ, at)
-    for (const i of [0, 3, 6]) {
+    for (const i of [0, 3, 5]) {
       const period = getCurrentMonth(TZ, new Date(Date.UTC(2027, i, 10)))
       const month = await statsFor(db, period, await loadPeriodPlays(db, period), { timezone: TZ, topN: 10, includeComparison: false, now: at })
       expect(month.overview.totalListens).toBe(e.months[i].plays)
@@ -30,6 +30,19 @@ describe('annual aggregation', () => {
       expect(e.months[i].link!.period).toBe('monthly')
       expect(e.months[i].link!.offset + 0).toBe(i - 6)
     }
+  }, 60_000)
+
+  it('leaves the month in progress out until it is over', async () => {
+    const figures = async (iso: string) => {
+      const now = new Date(iso), e = await loadAnnualEdition(mockDb(now), 2027, TZ, now)
+      return { through: e.through, plays: e.stats.overview.totalListens, perDay: e.stats.overview.avgDailyMinutes, march: e.months[2].plays, top: e.stats.topArtists.map(a => [a.name, a.listens]) }
+    }
+    const [early, late, over] = await Promise.all(['2027-03-02T20:00:00Z', '2027-03-31T20:00:00Z', '2027-04-01T20:00:00Z'].map(figures))
+    expect(early).toEqual(late)
+    expect(early).toMatchObject({ through: '2027-02-28', march: 0 })
+    expect(over.through).toBe('2027-03-31')
+    expect(over.plays).toBe(early.plays + over.march)
+    expect(over.march).toBeGreaterThan(0)
   }, 60_000)
 
   it('takes in late plays and corrected albums of a finished year', async () => {
