@@ -57,7 +57,7 @@ export const NOTES: Note[] = [
       {
         tex: String.raw`w_{ia} = \begin{cases} (1-\varphi)/P_i & a \text{ is a main artist} \\ \varphi/G_i & a \text{ is a guest} \end{cases}`,
         meaning: 'Main artists share most of a play equally and guests share the rest, so the parts always add up to one play. An artist’s minutes are these parts multiplied by playing time.',
-        where: [['w_{ia}', 'artist a’s part of play i'], [String.raw`\varphi`, 'the guests’ share: 0.2, or 0 when there are none'], ['P_i,\\ G_i', 'number of main artists and of guests']],
+        where: [['w_{ia}', 'artist a’s part of play i'], [String.raw`\varphi`, 'the guests’ share: 0.1, or 0 when there are none'], ['P_i,\\ G_i', 'number of main artists and of guests']],
       },
       {
         tex: String.raw`g_{af} = \frac{\sum_{t \in f} b_t v_t}{\sum_{t} b_t v_t}`,
@@ -65,8 +65,8 @@ export const NOTES: Note[] = [
         where: [['g_{af}', 'part of artist a’s time that goes to genre family f'], ['v_t', 'votes for tag t'], ['b_t', '½ for a broad tag such as “rock” beside a narrower one, otherwise 1']],
       },
     ],
-    validation: 'Estimated playing times are compared with the times in Spotify’s own export, play by play. The baseline is to count every track at full length, and the estimate is useful if its total and its individual plays come closer to Spotify’s. The split between main artists and guests will be tested against the artist order in Spotify Wrapped.',
-    limitations: 'Pauses cannot be detected, and the first play after a long break counts in full because nothing before it can shorten it. The 80/20 split is provisional: Spotify does not publish its own. Genres describe artists, not individual recordings.',
+    validation: 'Estimated playing times are compared with the times in Spotify’s own export, play by play. The baseline is to count every track at full length, and the estimate is useful if its total and its individual plays come closer to Spotify’s. The split between main artists and guests was compared with the top five artists in this listener’s Spotify Wrapped of 2026: guest shares from 0% to about 15% give the same five in the same order, and 20% does not.',
+    limitations: 'Pauses cannot be detected, and the first play after a long break counts in full because nothing before it can shorten it. The 90/10 split is provisional: Spotify does not publish its own, and five artists from one listener only narrow it to a range. If Spotify gives guests extra credit without taking any from the main artist, larger guest credits fit as well. Genres describe artists, not individual recordings.',
   },
   {
     id: 'eras', title: 'Musical Eras', status: 'live',

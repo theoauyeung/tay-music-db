@@ -38,4 +38,4 @@ def test_era_stats_count_plays_once_and_weight_artists():
     df["weight"] = df["share"]
     stats = compute_era_stats(df, df["date"].min(), None, None)
     assert stats["total_listens"] == 10
-    assert [(a["artist_name"], a["count"], a["listen_share"]) for a in stats["dominant_artists"]] == [("Lead", 10, 0.8), ("Guest", 10, 0.2)]
+    assert [(a["artist_name"], a["count"], a["listen_share"]) for a in stats["dominant_artists"]] == [("Lead", 10, 0.9), ("Guest", 10, 0.1)]

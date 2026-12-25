@@ -30,10 +30,10 @@ export interface AttributionConfig {
   independent: { primary: number; coPrimary: number; featured: number }
 }
 
-/** Provisional weights: Spotify does not publish its own. See docs/attribution-weights-research.md. */
+/** Provisional weights, chosen to agree with one Spotify Wrapped top five: Spotify does not publish its own. See docs/attribution-weights-research.md. */
 export const DEFAULT_ATTRIBUTION: AttributionConfig = {
   scheme: 'normalized',
-  featuredShare: 0.2,
+  featuredShare: 0.1,
   independent: { primary: 1, coPrimary: 1, featured: 0.25 },
 }
 

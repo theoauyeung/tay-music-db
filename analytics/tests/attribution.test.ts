@@ -49,7 +49,7 @@ describe('attributeListens', () => {
     ], [credit('r1', 1, 'mk', 'Maker', ' feat. '), credit('r1', 2, 'gu', 'Guest', ', '), credit('r1', 3, 'kb', 'Keys')])
     const of = (id: string) => rows.filter(r => r.listen_id === id).map(r => [r.artist_key, r.role, r.credit])
     expect(of('bare')).toEqual(of('full'))
-    expect(of('bare')).toEqual([['mk', 'primary', 0.8], ['gu', 'featured', 0.2], ['kb', 'contributor', 0]])
+    expect(of('bare')).toEqual([['mk', 'primary', 0.9], ['gu', 'featured', 0.1], ['kb', 'contributor', 0]])
   })
 
   it('counts one artist once: unmapped plays and duplicate MusicBrainz IDs join up', () => {

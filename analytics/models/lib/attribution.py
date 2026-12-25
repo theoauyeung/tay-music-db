@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 DEFAULT_CONFIG = {
     "scheme": "normalized",
-    "featuredShare": 0.2,
+    "featuredShare": 0.1,
     "independent": {"primary": 1.0, "coPrimary": 1.0, "featured": 0.25},
 }
 CONFIG_KEY = "attribution.weights"

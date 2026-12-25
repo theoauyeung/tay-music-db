@@ -1,7 +1,30 @@
 # Estimating Spotify's artist weights
 
-**Status:** design and skeleton (`analytics/models/fit_attribution.py`). Waiting for data.
-The dashboard uses provisional weights (80% main artists, 20% guests) until then.
+**Status:** first comparison with a real Wrapped made on 24 December 2026; a full fit
+(`analytics/models/fit_attribution.py`) still waits for longer rankings.
+The dashboard uses provisional weights: 90% main artists, 10% guests (80/20 before that date).
+
+## First result: one top five
+
+One listener's history for the Wrapped window of 2026 was scored under each guest
+share and compared with the five artists Wrapped listed. Credits were known for 93%
+of the streams; the others counted for the album artist alone.
+
+| Rule | Guest shares or credits that give the same five, in order |
+| --- | --- |
+| `grouped` (ours) | 0 to 0.165 |
+| `lead_split` | 0 to 0.16 |
+| `lead_fixed` | 0 to 0.495 |
+
+- 0.2, the earlier setting, puts two of the five in the wrong order. 0.1 was chosen
+  because it lies inside the range. It is a calibration, not an estimate.
+- With 1% to 10% of the streams removed at random (40 draws at each of four levels),
+  0.2 fitted in 5 of 160 draws under `grouped`.
+- If every unmatched track of the deciding artist had a guest, the limit falls to 0.15.
+- The limit rests on one pair of artists. The top five cannot tell a shared credit
+  (`grouped`) from a bonus for guests (`lead_fixed`).
+- This does not meet the conditions under "When to adopt a result", which are for
+  calling a weight estimated.
 
 ## Question
 
@@ -122,13 +145,13 @@ All of:
 - 90% interval no wider than 0.15 for each weight;
 - at least 20 informative pairs;
 - the winning family leads by 3 or more in log evidence;
-- held-out months are ordered at least as well as under 80/20.
+- held-out months are ordered at least as well as under 90/10.
 
-Otherwise keep 80/20 and say so. `grouped` is set through the
+Otherwise keep the provisional split and say so. `grouped` is set through the
 `attribution.weights` key in `analytics_config`:
 
 ```json
-{"scheme": "normalized", "featuredShare": 0.2,
+{"scheme": "normalized", "featuredShare": 0.1,
  "independent": {"primary": 1, "coPrimary": 1, "featured": 0.25}}
 ```
 
