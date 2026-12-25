@@ -50,9 +50,10 @@ FEATURE = "listening_states"
 # State ID: (name, description). Written by hand.
 NAMES: dict[str, tuple[str, str | None]] = {
     "s1": ("Obsession", "A few artists and a lot of repeats, often late at night."),
-    "s2": ("Quiet", "Less music, in shorter sittings, with fewer repeats."),
+    "s2": ("After Hours", "A wider mix of artists, more late nights and few mornings."),
     "s3": ("Routine", "Many different artists, more mornings and few late nights."),
     "s4": ("Discovery", "Albums played in order, and more artists heard for the first time."),
+    "s5": ("Quiet", "The least music, in short sittings."),
 }
 
 FEATURES = ["Listening time", "Variety of artists", "Repeated songs", "New artists", "Albums in order", "Length of sittings", "Late nights", "Mornings"]
