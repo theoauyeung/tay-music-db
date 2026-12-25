@@ -175,13 +175,13 @@ export const NOTES: Note[] = [
     equations: [
       {
         tex: String.raw`T = y + \sum_{h=1}^{H} W_h \, \exp\Bigl(\sum_{j=1}^{h} \varepsilon_j\Bigr), \qquad \varepsilon_j \sim \mathcal{N}(0, \sigma^2)`,
-        meaning: 'The year’s total is what has been heard so far plus the weeks still to come. Each is a real past week, scaled up or down by a level that wanders.',
-        where: [['y', 'minutes so far this year'], ['W_h', String.raw`a past week drawn at random; a week’s chance halves with every few weeks of age`], [String.raw`\sigma`, 'how far the level can move in a week'], ['H', 'weeks left in the year']],
+        meaning: 'The year’s total is what has been heard so far plus the weeks still to come. Each of those copies a real past week, then makes it a little bigger or smaller, because habits change. The changes add up from week to week, which makes the level a random walk and the forecast less certain further ahead.',
+        where: [['y', 'minutes so far this year'], ['W_h', String.raw`a past week drawn at random; a week’s chance halves with every few weeks of age`], [String.raw`\varepsilon_j`, 'a random change in how much is played in week j: +0.07 is about 7% more, −0.05 about 5% less'], [String.raw`\sigma`, 'the typical size of that change, from 0.05 to 0.15'], ['H', 'weeks left in the year']],
       },
       {
         tex: String.raw`s_{a,h} = \frac{u_a e^{z_{a,h}}}{o + \sum_b u_b e^{z_{b,h}}}, \qquad z_{a,h} = \rho\, z_{a,h-1} + \eta_{a,h}`,
-        meaning: 'Each artist’s share moves around its usual level. Obsessions tend to fade back to normal while random pushes let others grow. Albums work the same way, and so do songs, with plays instead of minutes.',
-        where: [['s_{a,h}', 'artist a’s share of week h'], ['u_a', 'their usual share'], ['z_{a,h}', 'how far above or below usual they are'], [String.raw`\rho`, 'how much of that gap is left a week later'], [String.raw`\eta_{a,h}`, 'a normally distributed random push'], ['o', 'the share of everyone not simulated one by one']],
+        meaning: 'Each artist’s share moves around its usual level. The gap from usual shrinks a little every week, so an obsession fades, and also changes at random, because a new album or a new favourite cannot be foreseen. Dividing by the sum makes the shares add up to 100%. Albums work the same way, and so do songs, with plays instead of minutes.',
+        where: [['s_{a,h}', 'artist a’s share of week h'], ['u_a', 'their usual share'], ['z_{a,h}', 'the gap between their share now and the usual one, as a logarithm: 0 is as usual, above 0 is more'], [String.raw`\rho`, 'how much of that gap is left a week later: at 0.9, a tenth of it goes every week'], [String.raw`\eta_{a,h}`, 'the week’s surprise: a random change to the gap, drawn from a normal distribution'], ['o', 'the share of everyone not simulated one by one']],
       },
       {
         tex: String.raw`\text{CRPS} = \mathbb{E}\,|X - x| \;-\; \tfrac{1}{2}\,\mathbb{E}\,|X - X'|`,
