@@ -5,7 +5,10 @@
 #   source(here::here("report", "theme.R"))
 #   p <- ggplot(...) + ... + theme_tay()
 #   fig <- figure(p, title = "...", y_label = "...", legend = list(key("Model", ROLE$model)))
-#   save_figure(fig, "era", "shifts")      # report/era/figures/shifts.svg
+#   save_figure(fig, "era", "shifts", alt = "...")      # report/plots/era_shifts.svg
+#
+# Every plot of every notebook ends up in report/plots/: a ggplot that is only shown is
+# saved too (see the end of this file).
 
 suppressPackageStartupMessages({
   library(ggplot2)
@@ -116,13 +119,18 @@ figure <- function(plot, title, kicker = NULL, y_label = "", x_label = "", legen
   whole
 }
 
-# Written as SVG, whose text stays text, and shown in the notebook. The figures folder
+# All plots, of all notebooks, in one folder: <notebook>_<name>.svg
+plot_file <- function(model, name) {
+  folder <- here::here("report", "plots")
+  dir.create(folder, showWarnings = FALSE)
+  file.path(folder, paste0(model, "_", name, ".svg"))
+}
+
+# Written as SVG, whose text stays text, and shown in the notebook. The plots folder
 # is ignored by git. `alt` says what the figure shows, for anyone who cannot see it.
 save_figure <- function(figure, model, name, alt) {
-  folder <- here::here("report", model, "figures")
-  dir.create(folder, showWarnings = FALSE, recursive = TRUE)
   size <- attr(figure, "inches")
-  file <- file.path(folder, paste0(name, ".svg"))
+  file <- plot_file(model, name)
   ggsave(file, figure, device = svglite::svglite, width = size[1], height = size[2], bg = THEME$background)
   for (sign in list(c("&", "&amp;"), c("<", "&lt;"), c("'", "&apos;"))) alt <- gsub(sign[1], sign[2], alt, fixed = TRUE)
   svg <- paste(readLines(file, encoding = "UTF-8"), collapse = "\n")
@@ -131,6 +139,32 @@ save_figure <- function(figure, model, name, alt) {
   writeLines(svg, file, useBytes = TRUE)
   IRdisplay::display_svg(svg)
 }
+
+# A ggplot shown without save_figure() is saved as well, named after the notebook's folder
+# and its title, or else numbered in the order shown. Plots made with base R are not.
+local({
+  shown <- 0
+  last <- NULL
+  saving <- FALSE    # ggsave() prints the plot itself
+  show_plot <- getOption("tay.show_plot", getS3method("print", "ggplot2::ggplot"))    # the original, also when this file is sourced again
+  options(tay.show_plot = show_plot)
+  registerS3method("print", "ggplot2::ggplot", function(x, ...) {
+    if (!saving && !identical(x, last)) {    # the notebook prints one plot several times
+      saving <<- TRUE
+      on.exit(saving <<- FALSE)
+      last <<- x
+      title <- x$labels$title
+      if (!is.character(title)) {
+        shown <<- shown + 1
+        title <- paste("plot", shown)
+      }
+      name <- gsub("^-|-$", "", gsub("[^a-z0-9]+", "-", tolower(title[1])))
+      ggsave(plot_file(basename(getwd()), name), x, device = svglite::svglite, width = THEME$width$full / 96, height = 4.5, bg = THEME$background)
+      saving <<- FALSE
+    }
+    show_plot(x, ...)
+  }, envir = asNamespace("base"))
+})
 
 # ─── The data ────────────────────────────────────────────────────────────────
 

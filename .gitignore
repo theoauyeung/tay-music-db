@@ -77,7 +77,8 @@ tsconfig.tsbuildinfo
 # Report: the inputs and everything drawn from them stay local. Notebooks are
 # committed without their outputs (report/strip_outputs.py).
 report/data/*.json
-report/**/figures/
+report/plots/
+report/**/tables/
 report/**/.ipynb_checkpoints/
 .Rhistory
 .RData
