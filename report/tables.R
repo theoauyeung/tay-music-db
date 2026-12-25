@@ -1,5 +1,5 @@
 # Tables for the paper, in the usual academic form: three horizontal rules, no vertical
-# ones, a caption above and notes below. LaTeX sets each one, and a picture of it is saved
+# ones, and notes below. LaTeX sets each one, and a picture of it is saved
 # with the plots and shown in the notebook. This needs a LaTeX installation (MacTeX).
 # The LaTeX itself is kept too, for Overleaf: \input{variables.tex}. The preamble needs:
 #
@@ -29,15 +29,17 @@ program <- function(name) {
   if (length(found)) found[[1]] else stop(name, " is not installed: it is needed to draw the tables")
 }
 
-# Sets a LaTeX file as on a page of a paper, and saves it as a picture without the margins
-picture_of <- function(tex, file, number) {
+# Sets a LaTeX file as on a page of a paper, and saves it as a picture without the margins.
+# The picture has no title: the paper gives it one with \caption
+picture_of <- function(tex, file) {
+  table <- grep("^\\\\(caption|label)\\{", readLines(tex, encoding = "UTF-8"), value = TRUE, invert = TRUE)
   folder <- tempfile("table")
   dir.create(folder)
   on.exit(unlink(folder, recursive = TRUE))
   writeLines(c(
     "\\documentclass[11pt]{article}", "\\usepackage[paperwidth=8.5in, paperheight=22in, margin=1in]{geometry}", "\\usepackage[T1]{fontenc}",
     "\\usepackage{lmodern, booktabs, tabularx, threeparttable}", "\\pagestyle{empty}", "\\begin{document}",
-    paste0("\\setcounter{table}{", number - 1, "}"), readLines(tex, encoding = "UTF-8"), "\\end{document}"
+    table, "\\end{document}"
   ), file.path(folder, "page.tex"), useBytes = TRUE)
   log <- suppressWarnings(system2(program("pdflatex"), c("-interaction=nonstopmode", "-halt-on-error", "-output-directory", shQuote(folder), shQuote(file.path(folder, "page.tex"))), stdout = TRUE, stderr = TRUE))
   if (!file.exists(file.path(folder, "page.pdf"))) stop("LaTeX could not set the table:\n", paste(tail(log, 15), collapse = "\n"))
@@ -81,6 +83,6 @@ academic_table <- function(rows, model, name, caption, note, align, groups = NUL
 
   # ── The picture ──
   file <- plot_file(model, name)
-  width <- picture_of(tex_file, file, number)
+  width <- picture_of(tex_file, file)
   show_png(file, width * 0.45, alt = paste0("Table ", number, ": ", caption, ". ", note))
 }
