@@ -91,6 +91,14 @@ describe('checkImageUrl', () => {
     const result = await checkImageUrl('https://example.com/image.jpg')
     expect(result).toBe('broken')
   })
+
+  it('returns "broken" when Deezer sends its silhouette instead', async () => {
+    const at = (hash: string) => `https://cdn-images.dzcdn.net/images/artist/${hash}/1000x1000-000000-80-0-0.jpg`
+    globalThis.fetch = vi.fn().mockResolvedValueOnce({ status: 200, url: at('d41d8cd98f00b204e9800998ecf8427e') } as Response)
+    expect(await checkImageUrl(at('abc'))).toBe('broken')
+    globalThis.fetch = vi.fn().mockResolvedValueOnce({ status: 200, url: at('abc') } as Response)
+    expect(await checkImageUrl(at('abc'))).toBe('ok')
+  })
 })
 
 describe('itunes', () => {

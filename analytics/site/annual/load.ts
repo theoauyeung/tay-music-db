@@ -139,7 +139,7 @@ async function loadMilestones(db: any, plays: PeriodPlays, stats: StatsResponse,
   const [albums, photos] = await Promise.all([
     albumMeta(db, groups),
     fetchIn<{ artist_mbid: string; photo_url: string | null }>(artists,
-      chunk => db.from('artists').select('artist_mbid, photo_url').in('artist_mbid', chunk).order('artist_mbid')),
+      chunk => db.from('artists').select('artist_mbid, photo_url').eq('image_broken', false).in('artist_mbid', chunk).order('artist_mbid')),
   ])
   const photo = new Map(photos.map(p => [p.artist_mbid, p.photo_url]))
   return found.map(({ image, ...m }) => 'artistMbid' in image

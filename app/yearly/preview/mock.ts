@@ -72,7 +72,7 @@ export function mockDb(now: Date, { from = '2027-01-01', skipMonths = [] as numb
   const db = new FakeDb()
   const rnd = random(2027)
   ARTISTS.forEach((_, i) => {
-    db.rows('artists').push({ artist_mbid: uuid(1, i), photo_url: `${IMAGE}artist/${i}` })
+    db.rows('artists').push({ artist_mbid: uuid(1, i), image_broken: false, photo_url: `${IMAGE}artist/${i}` })
     for (const k of [0, 1]) db.rows('albums').push({ release_group_mbid: uuid(2, i * 2 + k), artwork_url: `${IMAGE}album/${i * 2 + k}`, mb_title: null, spotify_release_name: null, display_name_override: null })
   })
   const album = (i: number, k: number) => `${FIRST[(i * 5 + k * 3) % 12]} ${LAST[(i * 7 + k * 5) % 12]}`

@@ -15,7 +15,8 @@
 
 import { createHash } from 'crypto'
 import { createWorkerClient } from '@/data/listenbrainz/ingest'
-import { getDeezerArtistPhoto } from '@/data/artwork/deezer'
+import { getDeezerArtistPhoto, isDeezerPlaceholder } from '@/data/artwork/deezer'
+import { fetchAll } from '@/data/database/fetch-all'
 import { getItunesAlbumArt } from '@/data/artwork/itunes'
 import { normalizeImageUrl } from '@/data/artwork/hosts'
 import { fileAlbums } from '@/data/musicbrainz/file-albums'
@@ -455,6 +456,7 @@ export async function checkImageUrl(url: string): Promise<'ok' | 'broken' | 'tem
       })
     }
     if (res.status === 404 || res.status === 410) return 'broken'
+    if (isDeezerPlaceholder(res.url ?? '')) return 'broken' // sent on to the grey silhouette
     if (res.status >= 500) return 'temporary'
     return 'ok'
   } catch {
@@ -466,6 +468,32 @@ export async function checkImageUrl(url: string): Promise<'ok' | 'broken' | 'tem
 async function isUrlBroken(url: string): Promise<boolean> {
   const result = await checkImageUrl(url)
   return result === 'broken'
+}
+
+/**
+ * Deezer now and then shows its grey silhouette for an artist who has a photo.
+ * Every Deezer photo is checked on every run: one that fails three times is hidden
+ * (the site shows the artist's initial), and it returns as soon as it loads again.
+ */
+async function checkDeezerPhotos(db: DB): Promise<void> {
+  const photos = await fetchAll<{ artist_mbid: string; photo_url: string; image_broken: boolean }>(() => db.from('artists')
+    .select('artist_mbid, photo_url, image_broken').eq('photo_source', 'deezer').not('photo_url', 'is', null).order('artist_mbid'))
+  let hidden = 0, back = 0, next = 0
+  await Promise.all(Array.from({ length: 8 }, async () => {
+    while (next < photos.length) {
+      const p = photos[next++]
+      let state = await checkImageUrl(p.photo_url)
+      for (let i = 0; i < 2 && state === 'broken'; i++) {
+        await new Promise(r => setTimeout(r, 2000))
+        state = await checkImageUrl(p.photo_url)
+      }
+      if (state === 'temporary' || (state === 'broken') === p.image_broken) continue
+      const { error } = await db.from('artists').update({ image_broken: state === 'broken', image_last_checked_at: new Date().toISOString() }).eq('artist_mbid', p.artist_mbid)
+      if (error) throw new Error(`Saving a photo check failed: ${error.message}`)
+      if (state === 'broken') hidden++; else back++
+    }
+  }))
+  console.log(`Deezer photos: ${photos.length} checked, ${hidden} newly hidden, ${back} back`)
 }
 
 /**
@@ -693,6 +721,7 @@ async function main() {
   console.log(`\nEnrichment complete: ${succeeded} succeeded, ${failed} failed`)
 
   await checkBrokenImages(db)
+  await checkDeezerPhotos(db)
   await printCoverageReport(db)
 }
 

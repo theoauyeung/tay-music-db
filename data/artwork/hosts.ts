@@ -37,6 +37,17 @@ export function normalizeImageUrl(url: string | null | undefined): string | null
   }
 }
 
+/**
+ * Deezer photos come straight from Deezer, never through the image optimizer:
+ * Deezer sometimes answers with its grey silhouette, and the optimizer would keep
+ * that for months. Deezer has these sizes ready.
+ */
+export const isDeezerImage = (url: string) => /^https:\/\/[\w-]+\.dzcdn\.net\/.*\/\d+x\d+-/.test(url)
+export const deezerLoader = ({ src, width }: { src: string; width: number }) => {
+  const px = width <= 250 ? 250 : width <= 500 ? 500 : 1000
+  return src.replace(/\/\d+x\d+-/, `/${px}x${px}-`)
+}
+
 function hostMatches(pattern: string, host: string): boolean {
   if (pattern.startsWith('**.')) return host.endsWith(pattern.slice(2))
   if (pattern.startsWith('*.')) {

@@ -61,7 +61,7 @@ export async function fingerprint(db: any, period: Period): Promise<string> {
       .select('release_group_mbid, artwork_url, mb_title, spotify_release_name, display_name_override').in('release_group_mbid', ids).order('release_group_mbid')),
   ])
   const artists = await fetchIn(credits.map(c => c.artist_mbid).filter(Boolean) as string[],
-    ids => db.from('artists').select('artist_mbid, photo_url').in('artist_mbid', ids).order('artist_mbid'))
+    ids => db.from('artists').select('artist_mbid, photo_url').eq('image_broken', false).in('artist_mbid', ids).order('artist_mbid'))
 
   return createHash('sha256').update(JSON.stringify([plays, earlier.count, settings.data, tracks, credits, albums, artists])).digest('hex')
 }

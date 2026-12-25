@@ -2,13 +2,14 @@
 
 import Image from 'next/image'
 import { useEffect, useState, type CSSProperties } from 'react'
-import { isOptimizableImageUrl, normalizeImageUrl } from '@/data/artwork/hosts'
+import { deezerLoader, isDeezerImage, isOptimizableImageUrl, normalizeImageUrl } from '@/data/artwork/hosts'
 
 /**
  * Every artist photo, album cover and track thumbnail renders through here.
  *
  * Load ladder — a broken-image icon is never shown:
- *   1. Next image optimizer (when the host is allowlisted in data/artwork/hosts.ts)
+ *   1. Next image optimizer (when the host is allowlisted in data/artwork/hosts.ts),
+ *      or for Deezer the nearest size Deezer has
  *   2. The original source URL, unoptimized (covers optimizer 4xx/quota errors
  *      and hosts we have not allowlisted yet)
  *   3. Editorial placeholder: artist monogram, or record glyph for releases
@@ -46,6 +47,7 @@ export function Artwork({ src, alt, kind, size, sizes, objectPosition = 'center'
     src: url!,
     alt,
     unoptimized: effective === 1,
+    loader: effective === 0 && isDeezerImage(url!) ? deezerLoader : undefined,
     priority,
     onError: () => setStage(effective === 0 ? 1 : 2),
     style: { objectFit: 'cover' as const, objectPosition, display: 'block' },

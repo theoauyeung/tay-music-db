@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { normalizeImageUrl, isOptimizableImageUrl, IMAGE_REMOTE_PATTERNS } from '@/data/artwork/hosts'
+import { deezerLoader, isDeezerImage, normalizeImageUrl, isOptimizableImageUrl, IMAGE_REMOTE_PATTERNS } from '@/data/artwork/hosts'
 import nextConfig from '@/next.config'
 
 // Real URL shapes produced by each provider in the catalog.
@@ -24,6 +24,14 @@ describe('normalizeImageUrl', () => {
     expect(normalizeImageUrl(null)).toBeNull()
     expect(normalizeImageUrl('')).toBeNull()
     expect(normalizeImageUrl('not a url')).toBeNull()
+  })
+})
+
+describe('Deezer photos', () => {
+  it('are asked for in a size Deezer has, not through the optimizer', () => {
+    expect(isDeezerImage(PROVIDER_SAMPLES.deezer) && isDeezerImage(PROVIDER_SAMPLES.deezerAlt)).toBe(true)
+    expect(isDeezerImage(PROVIDER_SAMPLES.itunes)).toBe(false)
+    expect([96, 384, 1920].map(width => deezerLoader({ src: PROVIDER_SAMPLES.deezer, width }).match(/\/(\d+x\d+)-/)![1])).toEqual(['250x250', '500x500', '1000x1000'])
   })
 })
 

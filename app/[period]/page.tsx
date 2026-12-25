@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { Artwork } from '@/app/components/Artwork'
+import { PhotoCredits } from '@/app/components/PhotoCredits'
 import { Masthead } from '@/app/components/Masthead'
 import { ListeningCalendar } from '@/app/components/ListeningCalendar'
 import { Rotation } from '@/app/components/Rotation'
@@ -359,6 +360,7 @@ export default function DashboardPage() {
             {lastSync && ` · last sync ${new Date(lastSync).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`}
           </span>
           <span>Metadata: MusicBrainz · Artwork: Cover Art Archive, Deezer, iTunes</span>
+          <PhotoCredits />
         </footer>
         <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap', marginTop: 14, fontSize: 12 }}>
           <button type="button" onClick={triggerSync} disabled={syncing} style={utilBtn}>{syncing ? 'Syncing…' : 'Sync now'}</button>

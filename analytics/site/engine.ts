@@ -156,7 +156,7 @@ async function computeCalendar(db: DB, period: Period, listens: Listen[], credit
   const rgMbids = buckets.flatMap(b => [b.topTrack?.rgMbid, b.topAlbum?.rgMbid]).filter(Boolean) as string[]
   const [artistRows, meta] = await Promise.all([
     fetchIn<{ artist_mbid: string; photo_url: string | null }>([...new Set(artistMbids)],
-      chunk => db.from('artists').select('artist_mbid, photo_url').in('artist_mbid', chunk).order('artist_mbid')),
+      chunk => db.from('artists').select('artist_mbid, photo_url').eq('image_broken', false).in('artist_mbid', chunk).order('artist_mbid')),
     albumMeta(db, [...new Set(rgMbids)]),
   ])
   const photo = new Map(artistRows.map(a => [a.artist_mbid, normalizeImageUrl(a.photo_url)]))
@@ -266,7 +266,7 @@ async function computeTopArtists(db: DB, credits: CreditRow[], msByListen: Map<s
 
   const mbids = [...byMinutes, ...byPlays].map(a => a.mbid).filter(Boolean) as string[]
   const artistRows = await fetchIn<{ artist_mbid: string; photo_url: string | null }>(mbids,
-    chunk => db.from('artists').select('artist_mbid, photo_url').in('artist_mbid', chunk).order('artist_mbid'))
+    chunk => db.from('artists').select('artist_mbid, photo_url').eq('image_broken', false).in('artist_mbid', chunk).order('artist_mbid'))
   const photoMap: Record<string, string | null> = {}
   for (const a of artistRows) photoMap[a.artist_mbid] = normalizeImageUrl(a.photo_url)
 

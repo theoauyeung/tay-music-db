@@ -42,7 +42,7 @@ describe('the fingerprint of a finished week', () => {
     const rec = 'rec-x'
     playsIn(db)[0].recording_mbid = rec
     const seen = [await fingerprint(db, week)]
-    const track = { recording_mbid: rec, duration_ms: 1000 as number | null }, artist = { artist_mbid: 'art-x', photo_url: 'a' }
+    const track = { recording_mbid: rec, duration_ms: 1000 as number | null }, artist = { artist_mbid: 'art-x', image_broken: false, photo_url: 'a' }
     const steps = [() => db.rows('tracks').push(track), () => { track.duration_ms = 2000 },
       () => db.rows('artist_credits').push({ id: 'c', entity_type: 'recording', entity_mbid: rec, artist_mbid: 'art-x', credited_name: 'X', join_phrase: '', position: 0 }),
       () => db.rows('artists').push(artist), () => { artist.photo_url = 'b' }]

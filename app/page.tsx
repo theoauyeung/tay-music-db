@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { BrandMark, Masthead } from '@/app/components/Masthead'
+import { PhotoCredits } from '@/app/components/PhotoCredits'
 import { Flowchart } from './home/Flowchart'
 import { VinylReveal } from './home/VinylReveal'
 import s from './home/home.module.css'
@@ -30,7 +31,7 @@ export default function Home() {
           <p>Explore the statistical methods, models and validation behind the insights presented throughout Tay Music DB.</p>
           <Link href="/methodology" className={s.enter}>Explore the methodology</Link>
         </section>
-        <footer className={s.foot}>A personal project by Theo Au-Yeung · Est. December 2026</footer>
+        <footer className={s.foot}>A personal project by Theo Au-Yeung · Est. December 2026<br /><PhotoCredits /></footer>
       </div>
     </>
   )
