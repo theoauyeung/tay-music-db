@@ -5,10 +5,14 @@
 #   source(here::here("report", "theme.R"))
 #   p <- ggplot(...) + ... + theme_tay()
 #   fig <- figure(p, title = "...", y_label = "...", legend = list(key("Model", ROLE$model)))
-#   save_figure(fig, "era", "shifts", alt = "...")      # report/plots/era_shifts.svg
+#   save_figure(fig, "era", "shifts", alt = "...")      # report/plots/era_shifts.png
 #
 # Every plot of every notebook ends up in report/plots/: a ggplot that is only shown is
 # saved too (see the end of this file).
+
+# An editor opened from the Dock can start R without UTF-8, and then R stumbles over
+# quotes and dashes: "'pattern' UTF-8 not valid"
+if (!l10n_info()$`UTF-8`) for (l in c("en_US.UTF-8", "C.UTF-8")) if (nzchar(suppressWarnings(Sys.setlocale("LC_CTYPE", l)))) break
 
 suppressPackageStartupMessages({
   library(ggplot2)
@@ -119,25 +123,27 @@ figure <- function(plot, title, kicker = NULL, y_label = "", x_label = "", legen
   whole
 }
 
-# All plots, of all notebooks, in one folder: <notebook>_<name>.svg
+# All plots, of all notebooks, in one folder: <notebook>_<name>.png, sharp enough to print
 plot_file <- function(model, name) {
   folder <- here::here("report", "plots")
   dir.create(folder, showWarnings = FALSE)
-  file.path(folder, paste0(model, "_", name, ".svg"))
+  file.path(folder, paste0(model, "_", name, ".png"))
+}
+save_png <- function(file, plot, width, height) ggsave(file, plot, device = ragg::agg_png, width = width, height = height, dpi = 300, bg = THEME$background)
+
+# A saved image in the notebook, `width` in pixels
+show_png <- function(file, width, alt) {
+  for (sign in list(c("&", "&amp;"), c("<", "&lt;"), c("'", "&apos;"))) alt <- gsub(sign[1], sign[2], alt, fixed = TRUE)
+  IRdisplay::display_html(paste0("<img src='data:image/png;base64,", base64enc::base64encode(file), "' width='", round(width), "' alt='", alt, "'>"))
 }
 
-# Written as SVG, whose text stays text, and shown in the notebook. The plots folder
+# Saved as PNG and shown in the notebook. The plots folder
 # is ignored by git. `alt` says what the figure shows, for anyone who cannot see it.
 save_figure <- function(figure, model, name, alt) {
   size <- attr(figure, "inches")
   file <- plot_file(model, name)
-  ggsave(file, figure, device = svglite::svglite, width = size[1], height = size[2], bg = THEME$background)
-  for (sign in list(c("&", "&amp;"), c("<", "&lt;"), c("'", "&apos;"))) alt <- gsub(sign[1], sign[2], alt, fixed = TRUE)
-  svg <- paste(readLines(file, encoding = "UTF-8"), collapse = "\n")
-  parts <- regmatches(svg, regexpr("<svg ", svg, fixed = TRUE), invert = TRUE)[[1]]
-  svg <- paste0(parts[1], "<svg role='img' aria-label='", alt, "' ", parts[2])
-  writeLines(svg, file, useBytes = TRUE)
-  IRdisplay::display_svg(svg)
+  save_png(file, figure, size[1], size[2])
+  show_png(file, size[1] * 96, alt)
 }
 
 # A ggplot shown without save_figure() is saved as well, named after the notebook's folder
@@ -159,7 +165,7 @@ local({
         title <- paste("plot", shown)
       }
       name <- gsub("^-|-$", "", gsub("[^a-z0-9]+", "-", tolower(title[1])))
-      ggsave(plot_file(basename(getwd()), name), x, device = svglite::svglite, width = THEME$width$full / 96, height = 4.5, bg = THEME$background)
+      save_png(plot_file(basename(getwd()), name), x, THEME$width$full / 96, 4.5)
       saving <<- FALSE
     }
     show_plot(x, ...)

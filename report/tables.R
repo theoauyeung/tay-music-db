@@ -1,13 +1,14 @@
 # Tables for the paper, in the usual academic form: three horizontal rules, no vertical
-# ones, a caption above and notes below. Each is shown in the notebook and written as
-# LaTeX, to be used in Overleaf with \input{variables.tex}. The preamble needs:
+# ones, a caption above and notes below. LaTeX sets each one, and a picture of it is saved
+# with the plots and shown in the notebook. This needs a LaTeX installation (MacTeX).
+# The LaTeX itself is kept too, for Overleaf: \input{variables.tex}. The preamble needs:
 #
 #   \usepackage[T1]{fontenc}
 #   \usepackage{booktabs, tabularx, threeparttable}
 #
 #   source(here::here("report", "tables.R"))
 #   academic_table(rows, "data", "variables", caption = "...", note = "...", align = "lXr")
-#     → report/data/tables/variables.tex
+#     → report/plots/data_variables.png and report/data/tables/variables.tex
 #
 # The tables folders are ignored by git: a table can hold listening data.
 
@@ -20,7 +21,32 @@ to_tex <- function(text) {
                             c("_", "\\_"), c("~", "\\textasciitilde{}"), c("^", "\\textasciicircum{}"), c("\u0001", "\\textbackslash{}")))
   escape(text, list(c("–", "--"), c("“", "``"), c("”", "''"), c("’", "'"), c("†", "\\textsuperscript{\\textdagger}"), c("≥", "$\\geq$"), c("<", "\\textless{}"), c(">", "\\textgreater{}")))
 }
-to_html <- function(text) escape(text, list(c("&", "&amp;"), c("<", "&lt;"), c(">", "&gt;")))
+
+# A program of the LaTeX installation. An editor may not know the folders of the terminal
+program <- function(name) {
+  found <- c(Sys.which(name), file.path(c("/Library/TeX/texbin", "/opt/homebrew/bin", "/usr/local/bin"), name))
+  found <- found[nzchar(found) & file.exists(found)]
+  if (length(found)) found[[1]] else stop(name, " is not installed: it is needed to draw the tables")
+}
+
+# Sets a LaTeX file as on a page of a paper, and saves it as a picture without the margins
+picture_of <- function(tex, file, number) {
+  folder <- tempfile("table")
+  dir.create(folder)
+  on.exit(unlink(folder, recursive = TRUE))
+  writeLines(c(
+    "\\documentclass[11pt]{article}", "\\usepackage[paperwidth=8.5in, paperheight=22in, margin=1in]{geometry}", "\\usepackage[T1]{fontenc}",
+    "\\usepackage{lmodern, booktabs, tabularx, threeparttable}", "\\pagestyle{empty}", "\\begin{document}",
+    paste0("\\setcounter{table}{", number - 1, "}"), readLines(tex, encoding = "UTF-8"), "\\end{document}"
+  ), file.path(folder, "page.tex"), useBytes = TRUE)
+  log <- suppressWarnings(system2(program("pdflatex"), c("-interaction=nonstopmode", "-halt-on-error", "-output-directory", shQuote(folder), shQuote(file.path(folder, "page.tex"))), stdout = TRUE, stderr = TRUE))
+  if (!file.exists(file.path(folder, "page.pdf"))) stop("LaTeX could not set the table:\n", paste(tail(log, 15), collapse = "\n"))
+  system2(program("gs"), c("-q", "-dNOPAUSE", "-dBATCH", "-sDEVICE=png16m", "-r300", "-dTextAlphaBits=4", "-dGraphicsAlphaBits=4",
+                           paste0("-sOutputFile=", shQuote(file.path(folder, "page.png"))), shQuote(file.path(folder, "page.pdf"))))
+  picture <- magick::image_border(magick::image_trim(magick::image_read(file.path(folder, "page.png"))), "white", "60x60")
+  magick::image_write(picture, file, density = "300x300")
+  magick::image_info(picture)$width
+}
 
 # `rows`: a data frame of text, whose names are the headings. `align`, one letter a column:
 # l left, r right, X left and as wide as the page allows. `groups`: headings inside the
@@ -43,6 +69,7 @@ academic_table <- function(rows, model, name, caption, note, align, groups = NUL
   columns <- paste(ifelse(align == "X", ">{\\raggedright\\arraybackslash}X", align), collapse = " ")
   folder <- here::here("report", model, "tables")
   dir.create(folder, showWarnings = FALSE, recursive = TRUE)
+  tex_file <- file.path(folder, paste0(name, ".tex"))
   writeLines(c(
     "\\begin{table}[htbp]", "\\centering", paste0("\\", size), "\\begin{threeparttable}",
     paste0("\\caption{", to_tex(caption), "}"), paste0("\\label{tab:", name, "}"),
@@ -50,24 +77,10 @@ academic_table <- function(rows, model, name, caption, note, align, groups = NUL
     "\\toprule", line(to_tex(names(rows))), "\\midrule", body, "\\bottomrule", "\\end{tabularx}",
     "\\begin{tablenotes}[flushleft]", "\\footnotesize", paste0("\\item \\textit{Notes.} ", to_tex(note)), "\\end{tablenotes}",
     "\\end{threeparttable}", "\\end{table}"
-  ), file.path(folder, paste0(name, ".tex")), useBytes = TRUE)
+  ), tex_file, useBytes = TRUE)
 
-  # ── The notebook ──
-  ink <- THEME$ink
-  html <- apply(cells, 2, to_html)
-  dim(html) <- dim(cells)
-  side <- ifelse(align == "r", "right", "left")
-  cell <- function(tag, x, extra = "") paste0("<", tag, " style='text-align:", side, ";vertical-align:top;padding:3px 14px 3px 0;border:0;background:none;color:", ink, ";", extra, "'>", x, "</", tag, ">", collapse = "")
-  for (j in code) html[, j] <- paste0("<code style='background:none;color:inherit;font-size:.92em'>", html[, j], "</code>")
-  rows_html <- sapply(seq_len(nrow(cells)), function(i) {
-    heading <- names(groups)[match(i, groups)]
-    paste0(if (!is.na(heading %||% NA)) paste0("<tr style='background:none'><td colspan='", ncol(cells), "' style='text-align:left;font-style:italic;padding:", if (i > 1) 10 else 3, "px 0 3px;border:0;color:", ink, "'>", to_html(heading), "</td></tr>"),
-           "<tr style='background:none'>", cell("td", html[i, ]), "</tr>")
-  })
-  IRdisplay::display_html(paste0(
-    "<div style='background:", THEME$background, ";color:", ink, ";padding:20px 24px;max-width:", THEME$width$full, "px;font-family:\"Latin Modern Roman\",\"CMU Serif\",\"Times New Roman\",serif;font-size:15px;line-height:1.35'>",
-    "<div style='text-align:center;margin-bottom:8px'>Table ", number, ": ", to_html(caption), "</div>",
-    "<table style='border-collapse:collapse;width:100%;margin:0;font-size:inherit;border-top:2px solid ", ink, ";border-bottom:2px solid ", ink, "'>",
-    "<thead style='border-bottom:1px solid ", ink, "'><tr style='background:none'>", cell("th", to_html(names(rows)), "font-weight:400;"), "</tr></thead><tbody>", paste(rows_html, collapse = ""), "</tbody></table>",
-    "<div style='font-size:13px;margin-top:8px'><i>Notes.</i> ", to_html(note), "</div></div>"))
+  # ── The picture ──
+  file <- plot_file(model, name)
+  width <- picture_of(tex_file, file, number)
+  show_png(file, width * 0.45, alt = paste0("Table ", number, ": ", caption, ". ", note))
 }
