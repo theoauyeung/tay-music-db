@@ -139,6 +139,18 @@ The history of a taste, at `/eras` and `/eras/2025-q3`. Code: `app/eras/`, `anal
 
 ---
 
+### Lifetime
+
+A permanent record, at `/lifetime`, right after Yearly. Earlier editions at `/lifetime/2026`. Code: `app/lifetime/`, `analytics/site/lifetime/`, `data/jobs/lifetime.ts`.
+
+- **Order.** Masthead and headline figures, The Defining Artists, The Permanent Rotation, A Musical Fingerprint, The Annual Register. No minutes, calendars, forecasts or live figures.
+- **Rankings** show 10, 25, 50 or 100; the search covers the whole archive and keeps each entry's lifetime rank. Artist and genre figures are labelled as attributed plays, songs as plays.
+- **The treemap** uses the genre colours of Musical Eras. Unclassified plays stay in it. A tile too small for its name leaves it to the list below.
+- **Movement** since the edition before is a small grey arrow, a dash or NEW. The first edition has none.
+- **Editions.** One a year. A published final edition is never changed, also not to correct it.
+
+---
+
 ### The Observatory
 
 A research publication in four studies, at `/observatory`. Same palette, type and rules as the period pages.

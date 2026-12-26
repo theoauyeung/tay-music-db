@@ -1,0 +1,48 @@
+name: Lifetime Edition
+
+on:
+  schedule:
+    # 07:17 Pacific on 1 January, when the last plays of the year have arrived. The days
+    # after it are for a run that failed; once the edition is published they do nothing.
+    - cron: '17 15 1-7 1 *'
+  workflow_dispatch:
+
+# The daily pipeline writes the same plays, so the two never run at once
+concurrency:
+  group: pipeline
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish the annual edition
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      LISTENBRAINZ_USERNAME: ${{ secrets.LISTENBRAINZ_USERNAME }}
+      LISTENBRAINZ_TOKEN: ${{ secrets.LISTENBRAINZ_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      # An edition is final, so the year must be complete first: a failed sync stops the job
+      - name: Fetch the last plays of the year
+        run: npx tsx --tsconfig tsconfig.workers.json data/jobs/ingest.ts
+
+      - name: Check that none are missing
+        run: npx tsx --tsconfig tsconfig.workers.json data/jobs/reconcile.ts --mode=auto
+
+      - name: Look up genres of new artists
+        run: npx tsx --tsconfig tsconfig.workers.json data/jobs/eras.ts
+
+      - name: Publish Lifetime
+        run: npx tsx --tsconfig tsconfig.workers.json data/jobs/lifetime.ts

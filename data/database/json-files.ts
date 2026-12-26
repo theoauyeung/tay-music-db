@@ -15,8 +15,9 @@ export async function readJson<T>(db: DB, bucket: string, name: string): Promise
   return JSON.parse(await data.text()) as T
 }
 
-export async function writeJson(db: DB, bucket: string, name: string, value: unknown): Promise<void> {
+/** `replace` false: an existing file is an error, for what must never change. */
+export async function writeJson(db: DB, bucket: string, name: string, value: unknown, replace = true): Promise<void> {
   await db.storage.createBucket(bucket, { public: false }) // an existing bucket is left as it is
-  const { error } = await db.storage.from(bucket).upload(name, JSON.stringify(value), { upsert: true, contentType: 'application/json' })
+  const { error } = await db.storage.from(bucket).upload(name, JSON.stringify(value), { upsert: replace, contentType: 'application/json' })
   if (error) throw new Error(`Saving ${name} failed: ${error.message}`)
 }

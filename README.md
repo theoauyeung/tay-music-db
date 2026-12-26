@@ -23,6 +23,8 @@ Every song I play, collected daily from Spotify through ListenBrainz and Last.fm
 
 The [weekly](https://tay-music-db.vercel.app/weekly) and [monthly](https://tay-music-db.vercel.app/monthly) pages rank artists, songs and records, show what is new or back in rotation, and lay the days out in a listening calendar. The Annual Edition fills up as its year goes by. The first one, 2027, opens on 1 February 2027.
 
+[Lifetime](https://tay-music-db.vercel.app/lifetime) ranks every artist, song and genre since the archive began. It changes once a year, on 1 January, and earlier editions stay as they were published.
+
 <img src="docs/readme/annual-artists.png" alt="The artist of the year: a large portrait beside plays, minutes, days heard and plays by month." width="100%">
 
 <table>
@@ -243,6 +245,7 @@ app/                    The UI
   page.tsx, home/       The homepage; choose its records in home/collection.ts
   [period]/page.tsx     Dashboard (monthly/weekly)
   yearly/               The Annual Edition; preview/ shows its design with invented data
+  lifetime/             All-time rankings, one fixed edition a year
   observatory/          The Observatory; preview/ shows its design with invented data
   admin/                Artwork admin page
   components/           Shared page components

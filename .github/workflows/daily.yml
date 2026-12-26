@@ -59,6 +59,12 @@ jobs:
         continue-on-error: true
         run: npx tsx --tsconfig tsconfig.workers.json data/jobs/eras.ts
 
+      # Does nothing unless an annual edition is due and lifetime.yml has not published it
+      - name: Publish Lifetime
+        if: ${{ github.event.inputs.stage == 'all' || github.event_name == 'schedule' }}
+        continue-on-error: true
+        run: npx tsx --tsconfig tsconfig.workers.json data/jobs/lifetime.ts
+
       - name: Run ingestion only
         if: ${{ github.event.inputs.stage == 'ingest' }}
         run: npx tsx --tsconfig tsconfig.workers.json data/jobs/ingest.ts

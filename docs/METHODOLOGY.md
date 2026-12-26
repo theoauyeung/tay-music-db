@@ -285,3 +285,24 @@ The dashboard showed 398 minutes after the cap but before the last four
 duplicate merges. The merged rows had been capped almost to nothing (each ended
 in the same second as its twin), so removing them took off only 2 minutes. The
 current figure for December is in the dashboard's methodology panel.
+
+## Lifetime editions
+
+`data/jobs/lifetime.ts` works out each edition of `/lifetime` from every stored play up to
+midnight at the end of 31 December in the archive timezone. It is not added up from earlier
+editions.
+
+- **Songs** rank by plays. Remasters, radio and extended edits, bonus tracks and spellings of one
+  recording are joined by lead artist and title (`analytics/site/lifetime/song.ts`). Live
+  takes, remixes, demos and re-recordings stay apart. Musical Eras joins some named mixes
+  with the original, so a song can have a slightly different count there.
+- **Artists** rank by attributed plays, with the same split as everywhere. Plays that name an
+  artist without a MusicBrainz ID are joined to the one ID known under that name.
+- **Genres** divide an artist's attributed plays by the genre weights of Musical Eras.
+- **Percentages** are of all plays. Before publishing, the job checks that songs, artists and
+  genres each add up to that total and that every stored row was read.
+- **Publishing.** `lifetime.yml` runs on the morning of 1 January and for six days after, in
+  case of a failure; the daily pipeline is a second safety net. Nothing is published
+  before a sync has finished after 06:00 on 1 January. The first edition, 2026, is preliminary until then.
+- **Storage.** The private `lifetime` bucket, two files per edition. A final file is uploaded
+  without permission to replace it.
