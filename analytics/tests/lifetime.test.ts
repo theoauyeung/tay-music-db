@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { CreditRow } from '../site/attribution'
 import { buildLifetime, joinNames, problems, SHOWN, type LifetimePlay } from '../site/lifetime/build'
 import { cutoff, dueAt, editionsDue, register, type Kept } from '../site/lifetime/editions'
+import { HIDDEN, visible, visibleEdition } from '../site/lifetime/hidden'
 import { searchArchive } from '../site/lifetime/search'
 import { recordingTitle } from '../site/lifetime/song'
 import { archiveOf, editionsIn, fileOf, lifetimeStore } from '../site/lifetime/store'
@@ -158,5 +159,32 @@ describe('reading and searching', () => {
     expect(searchArchive(archive, 'artists', 'beyonce').rows).toMatchObject([{ rank: 2, name: 'Beyoncé' }])
     expect(searchArchive(archive, 'songs', 'oasis wonder').rows).toMatchObject([{ rank: 3, title: 'Wonderwall' }])
     expect(searchArchive(archive, 'songs', '!!').total).toBe(0)
+  })
+})
+
+describe('artists left out by choice', () => {
+  const [A, B, C] = HIDDEN
+  const first = [...times(9, A, 'Hit'), ...times(8, 'Oasis', 'Supersonic'), ...times(7, B, 'Truck'), ...times(6, 'Nujabes', 'Feather'), ...times(1, 'JID', `Song (feat. ${C})`)]
+  it('closes the gaps, keeps the totals and leaves the stored edition alone', () => {
+    const { edition, archive } = build(first), before = JSON.stringify(archive), e = visibleEdition(edition, archive)
+    expect(e.artists.map(a => [a.rank, a.name])).toEqual([[1, 'Oasis'], [2, 'Nujabes'], [3, 'JID']])
+    expect(e.songs.map(x => [x.rank, x.title])).toEqual([[1, 'Supersonic'], [2, 'Feather'], [3, 'Song']])
+    expect(e).toMatchObject({ hidden: true, plays: 31, artistCount: edition.artistCount })
+    expect(e.artists[0].share).toBeCloseTo(8 / 31)
+    for (const n of HIDDEN) { expect(JSON.stringify(e)).not.toContain(n); expect(searchArchive(visible(archive), 'songs', n).total).toBe(0) }
+    expect(JSON.stringify(archive)).toBe(before)
+  })
+  it('compares places as they were seen', () => {
+    const all = [...first, ...times(5, 'Nujabes', 'Feather', '2027-02-01')]
+    const { edition, archive } = build(all, solo(all), 2027, build(first).archive)
+    expect(visibleEdition(edition, archive).artists.map(a => [a.name, a.rank, a.was])).toEqual([['Nujabes', 1, 2], ['Oasis', 2, 1], ['JID', 3, 3]])
+  })
+  it('brings all of them back once none is in the top hundred, not before', () => {
+    const crowd = Array.from({ length: 100 }, (_, i) => times(3, `Artist ${i}`, 'Song')).flat(), low = HIDDEN.flatMap(h => times(1, h, 'Hit'))
+    const out = build([...crowd, ...low]), back = visibleEdition(out.edition, out.archive)
+    expect(back.hidden).toBe(false)
+    expect(searchArchive(visible(out.archive), 'artists', A).total).toBe(1)
+    const one = build([...crowd, ...low, ...times(9, B, 'Truck')])
+    expect(visible(one.archive).artists.some(a => HIDDEN.includes(a.name))).toBe(false)
   })
 })

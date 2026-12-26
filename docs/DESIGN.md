@@ -148,6 +148,7 @@ A permanent record, at `/lifetime`, right after Yearly. Earlier editions at `/li
 - **The treemap** uses the genre colours of Musical Eras. Unclassified plays stay in it. A tile too small for its name leaves it to the list below.
 - **Movement** since the edition before is a small grey arrow, a dash or NEW. The first edition has none.
 - **Editions.** One a year. A published final edition is never changed, also not to correct it.
+- **Left out by choice.** `analytics/site/lifetime/hidden.ts` names artists who stay off the page while any of them is in the top 100. It acts when the page is read; the stored edition keeps the true ranking. Totals still count them, and the page says that some are left out.
 
 ---
 

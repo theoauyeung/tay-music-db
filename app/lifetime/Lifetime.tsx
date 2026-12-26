@@ -14,7 +14,7 @@ import { Movement } from './Movement'
 import s from './lifetime.module.css'
 
 /** `editions`: every published one, newest first. */
-export function Lifetime({ edition: e, editions }: { edition: LifetimeEdition; editions: Entry[] }) {
+export function Lifetime({ edition: e, editions }: { edition: LifetimeEdition & { hidden?: boolean }; editions: Entry[] }) {
   const newest = editions[0], published = (x: Entry | LifetimeEdition) => longDay(localDate(x.publishedAt, x.timezone))
   const unknown = e.genres.find(g => g.rank == null)
   return (
@@ -51,13 +51,13 @@ export function Lifetime({ edition: e, editions }: { edition: LifetimeEdition; e
             </li>
           ))}
         </ol>
-        <Chart kind="artists" year={e.year} rows={e.artists} total={e.artistCount + e.guests} />
-        <p className={s.note}>Attributed plays: when artists share a song, they share the play, and guests receive a small part of it. {plural(e.guests, 'artist was', 'artists were')} only ever heard as a guest; the search finds them too.</p>
+        <Chart kind="artists" year={e.year} rows={e.artists} />
+        <p className={s.note}>Attributed plays: when artists share a song, they share the play, and guests receive a small part of it. {plural(e.guests, 'artist was', 'artists were')} only ever heard as a guest; the search finds them too.{e.hidden && ' A few artists are left out of the rankings by choice; the totals and percentages still count them.'}</p>
       </section>
 
       <section className={s.section}>
         <SectionHead title="The Permanent Rotation" size={36} />
-        <Chart kind="songs" year={e.year} rows={e.songs} total={e.songCount} />
+        <Chart kind="songs" year={e.year} rows={e.songs} />
         <p className={s.note}>Every play counts as one. Remasters and other releases of a recording are counted together; live versions and remixes are songs of their own.</p>
       </section>
 

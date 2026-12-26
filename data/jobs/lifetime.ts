@@ -18,6 +18,7 @@ import { META_FILE, readFile } from '@/analytics/site/eras/store'
 import type { EraMeta } from '@/analytics/site/eras/types'
 import { buildLifetime, problems, SHOWN, type SongSource } from '@/analytics/site/lifetime/build'
 import { dueAt, editionsDue } from '@/analytics/site/lifetime/editions'
+import { visible } from '@/analytics/site/lifetime/hidden'
 import { archiveOf, editionsIn, fileOf, lifetimeStore, type LifetimeStore } from '@/analytics/site/lifetime/store'
 import type { LifetimeArchive } from '@/analytics/site/lifetime/types'
 import { addPictures, type Pictured } from '@/data/artwork/finder'
@@ -85,10 +86,11 @@ async function main() {
     if (wrong.length) throw new Error(`Not published: ${wrong.join('; ')}`)
 
     // What the page unfolds gets a picture; the rest only one that is already known
-    const { edition, archive, sources } = built
+    const { edition, archive, sources } = built, seen = visible(archive)
+    const top = <T extends { key: string }>(all: T[], shown: T[]) => { const keys = new Set([...all.slice(0, SHOWN), ...shown.slice(0, SHOWN)].map(r => r.key)); return all.filter(r => keys.has(r.key)) }
     const pictures: Pictured[] = [
-      ...archive.artists.slice(0, SHOWN).map(a => ({ entity_type: 'artist', entity_id: a.key, name: a.name, artist_name: a.name })),
-      ...archive.songs.slice(0, SHOWN).map(x => { const from = sources.get(x.key)!; return { entity_type: 'track', entity_id: x.key, name: from.title, artist_name: from.artist } }),
+      ...top(archive.artists, seen.artists).map(a => ({ entity_type: 'artist', entity_id: a.key, name: a.name, artist_name: a.name })),
+      ...top(archive.songs, seen.songs).map(x => { const from = sources.get(x.key)!; return { entity_type: 'track', entity_id: x.key, name: from.title, artist_name: from.artist } }),
     ]
     await addPictures(db, pictures)
     const found = new Map(pictures.map(p => [`${p.entity_type}|${p.entity_id}`, p.image_url ?? null]))

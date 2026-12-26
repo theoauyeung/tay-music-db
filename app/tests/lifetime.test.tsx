@@ -27,7 +27,7 @@ describe('the lifetime page', () => {
     const at = ['Lifetime.', 'The music that has stayed with me.', '12,345', 'The Defining Artists', 'The Permanent Rotation', 'A Musical Fingerprint', 'The Annual Register'].map(t => html.indexOf(t))
     expect(at.every(i => i > 0)).toBe(true)
     expect(at).toEqual([...at].sort((a, b) => a - b))
-    for (const t of ['25 December 2026', '30 November 2023 to 24 December 2026', 'on 1 January 2027', 'on 1 January 2028', 'Top 25', 'Search all 43 artists', 'Unclassified']) expect(html).toContain(t)
+    for (const t of ['25 December 2026', '30 November 2023 to 24 December 2026', 'on 1 January 2027', 'on 1 January 2028', 'Top 25', 'Search all artists', 'Unclassified']) expect(html).toContain(t)
     for (const t of [/minutes?\b(?!<\/)/i, /No change/, />NEW</, /Artist 11</, /Remastered</]) expect(html).not.toMatch(t)
   })
   it('shows movements and links the editions from the second one on', () => {

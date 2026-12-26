@@ -14,7 +14,7 @@ type Row = LifetimeArtist | LifetimeSong
 interface Found { query: string; total: number; rows: Row[] }
 
 /** A ranked list that unfolds to a hundred, and searches everything below that. */
-export function Chart({ kind, year, rows, total }: { kind: Kind; year: number; rows: Row[]; total: number }) {
+export function Chart({ kind, year, rows }: { kind: Kind; year: number; rows: Row[] }) {
   const [shown, setShown] = useState(10)
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<Found | null>(null)
@@ -46,7 +46,7 @@ export function Chart({ kind, year, rows, total }: { kind: Kind; year: number; r
         <div role="group" aria-label={`How many ${kind} to show`} className={s.steps}>
           {steps.map(n => <button key={n} type="button" aria-pressed={!searching && shown === n} onClick={() => { setQuery(''); setShown(n) }}>Top {n}</button>)}
         </div>
-        <input type="search" value={query} maxLength={80} onChange={e => setQuery(e.target.value)} placeholder={`Search all ${num(total)} ${kind}`} aria-label={`Search all ${kind}`} />
+        <input type="search" value={query} maxLength={80} onChange={e => setQuery(e.target.value)} placeholder={`Search all ${kind}`} aria-label={`Search all ${kind}`} />
       </div>
       <p role="status" className={searching ? s.found : s.hidden}>{status}</p>
       {list.length > 0 && <>
