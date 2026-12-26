@@ -164,4 +164,10 @@ export const COLLECTION: CollectionRecord[] = [
     label: '#4A58A8', labelInk: '#F2F2F2', wash: '#EDEDEC',
     blur: 'data:image/webp;base64,UklGRlgAAABXRUJQVlA4IEwAAAAQAgCdASoOAA4AA4BaJZQAAueJVWaBg7AAAP73DzFp5nU4k+9pJQdK1vZEsmu/rdI2/UY3LtVBfIZNCRnu2u3/EDGLRk6jtC3kJUAA',
   },
+  {
+    title: 'Imaginal Disk', artist: 'Magdalena Bay', year: 2024,
+    cover: apple('Music221/v4/8f/e3/6c/8fe36c7a-d280-2d0e-8e67-4ee0fd4523cd/810090095448.png'),
+    label: '#3E759B', labelInk: '#F3F7F9', wash: '#E6EDF0',
+    blur: 'data:image/webp;base64,UklGRnQAAABXRUJQVlA4IGgAAABQAgCdASoOAA4ABABoJbACdAD7hBPiGv/riQAA+5GoL3pq4VB3KZX9qU2nTTu4Me9l1XEu+Kw1dY70dv1ogRGw6JmAgZownFLv/VKxXq0QoE415qywm5Ve069whUvW19PL+0z3DWwAAA==',
+  },
 ]
