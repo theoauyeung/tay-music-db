@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { createServerClient } from '@/data/database/server'
 import { current } from '@/data/hundred/store'
+import { readYears } from '@/data/hundred/years'
 import { About } from './About'
 
 export const metadata: Metadata = { title: 'About · Tay Music DB', description: 'About Theo Au-Yeung, and the definitive hundred: a personal ranking of favourite songs.' }
@@ -10,5 +11,7 @@ export const metadata: Metadata = { title: 'About · Tay Music DB', description:
 export const revalidate = 3600
 
 export default async function AboutPage() {
-  return <About collection={await current(createServerClient())} />
+  const db = createServerClient()
+  const [collection, years] = await Promise.all([current(db), readYears(db)])
+  return <About collection={collection} years={years} />
 }

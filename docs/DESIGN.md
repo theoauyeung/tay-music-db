@@ -157,6 +157,8 @@ A permanent record, at `/lifetime`, right after Yearly. Earlier editions at `/li
 An introduction and the definitive hundred, at `/about`, reached by the small button beside the logo and not part of the main navigation. Code: `app/about/`, `data/hundred/`, `app/owner.ts`.
 
 - **Introduction.** A photograph, the name and a short biography, all in `app/about/me.ts`. Without a biography only the name is shown.
+- **The collection in numbers.** Six figures, songs by release decade and the five artists with most songs, all worked out from the published list (`data/hundred/numbers.ts`); hidden while it is empty. Every song counts once, for its main artist. Olive `#A3A886`, and `#6E7550` for the leading decade. Ties are named, and songs without a known year are left out of the dates and said to be.
+- **Release years** are of the first release, not of a remaster. They come from the stored albums; MusicBrainz is asked about the rest after a publication and by the daily job, and answers are kept in `years.json` in the same bucket. The editor can set a year by hand, which goes first.
 - **The definitive hundred.** Songs ranked by hand, unrelated to the listening data: rank, cover, title, artist, album. No figures, charts or larger entries. An arrow appears only when a song has a note. The date is that of the last publication.
 - **The editor** at `/about/edit` works like a playlist. Nothing reaches visitors before Publish, which replaces the whole list at once. Unpublished work is kept in the browser. Everything that can be touched is 44 pixels high.
 - **Storage.** Each publication is a new numbered file in the private bucket `hundred`, and none is ever overwritten. The highest number is on the page; the editor can load an earlier one.

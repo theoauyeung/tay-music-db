@@ -1,9 +1,13 @@
-import { NextResponse } from 'next/server'
+import { after, NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { denyUnlessOwner } from '@/app/owner'
 import { createServerClient } from '@/data/database/server'
 import { Refused, toEntries, type Collection } from '@/data/hundred/collection'
+import { fillYears } from '@/data/hundred/years'
 import { Conflict, current, publish, readVersion, versions } from '@/data/hundred/store'
+
+/** Time for the release years of new songs, looked up once the answer is on its way. */
+export const maxDuration = 60
 
 const answer = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } })
 
@@ -30,6 +34,10 @@ export async function POST(req: Request) {
     const next: Collection = { version: (before?.version ?? 0) + 1, published_at: now, entries: toEntries(body.entries, before?.entries ?? [], now) }
     await publish(db, next)
     revalidatePath('/about')
+    after(async () => {
+      try { if ((await fillYears(db, next.entries, 25_000)).found) revalidatePath('/about') }
+      catch (e) { console.error('Looking up release years failed', e) } // the daily job tries again
+    })
     return answer(next)
   } catch (e) {
     if (e instanceof Refused) return answer({ error: e.message }, 400)

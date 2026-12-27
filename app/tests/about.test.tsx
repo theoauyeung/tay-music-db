@@ -4,6 +4,7 @@ import { FakeStorage } from '@/data/tests/fake-storage'
 
 const db = vi.hoisted(() => ({ now: null as unknown as FakeStorage }))
 vi.mock('@/data/database/server', () => ({ createServerClient: () => db.now }))
+vi.mock('next/server', async load => ({ ...await load<typeof import('next/server')>(), after: vi.fn() }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 import { revalidatePath } from 'next/cache'

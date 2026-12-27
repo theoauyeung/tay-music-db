@@ -78,6 +78,11 @@
 .remove { flex: none; width: 44px; display: grid; place-items: center; color: var(--muted); }
 .panel { padding: 4px 0 18px 100px; }
 
+.year { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13px; }
+.year input { width: 76px; height: 44px; border: 1px solid var(--rule); border-radius: 0; background: #FBFAF6; color: var(--ink); font-family: var(--sans); font-size: 16px; text-align: center; }
+.year input:focus-visible { outline: none; border-color: var(--ink); }
+.year span { color: var(--muted); }
+
 @media (max-width: 720px) {
   .bar > p:first-child span { display: block; margin-left: 0; font-size: 12px; }
   .row { gap: 8px; }

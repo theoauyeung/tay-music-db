@@ -3,7 +3,7 @@
 import { memo, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { displayTitle, fullTitleHint } from '@/app/components/titles'
 import { Picture } from '@/app/eras/Picture'
-import { LONGEST_NOTE, type Draft, type Song } from '@/data/hundred/collection'
+import { isYear, LONGEST_NOTE, type Draft, type Song } from '@/data/hundred/collection'
 import { Finder } from './Finder'
 import type { Change } from './history'
 import s from './edit.module.css'
@@ -20,17 +20,25 @@ interface Props {
   onGrab: (id: string, e: PointerEvent<HTMLButtonElement>) => void
   taken: (song: Song, except: string) => string | null
   onExpired: () => void
+  /** The year of the first release as looked up. */
+  found: number | null
 }
 
-export const Row = memo(function Row({ entry: e, rank, count, open, dragged, onOpen, onChange, onMove, onGrab, taken, onExpired }: Props) {
+export const Row = memo(function Row({ entry: e, rank, count, open, dragged, onOpen, onChange, onMove, onGrab, taken, onExpired, found }: Props) {
   /** What is being typed in the rank field; null when it is not in use. */
   const [typed, setTyped] = useState<string | null>(null)
+  const [year, setYear] = useState<string | null>(null)
   const [swapping, setSwapping] = useState(false)
   const name = `${e.title} by ${e.artist}`
 
   const settle = () => {
     if (typed !== null && /^\d+$/.test(typed)) onMove(e.id, Number(typed))
     setTyped(null)
+  }
+  const settleYear = () => {
+    if (year === '') onChange({ do: 'year', id: e.id, year: null })
+    else if (year !== null && isYear(Number(year))) onChange({ do: 'year', id: e.id, year: Number(year) === found ? null : Number(year) })
+    setYear(null)
   }
   const byKey = (k: KeyboardEvent) => {
     if (k.key !== 'ArrowUp' && k.key !== 'ArrowDown') return
@@ -65,6 +73,12 @@ export const Row = memo(function Row({ entry: e, rank, count, open, dragged, onO
         <div className={s.panel}>
           <label htmlFor={`note-${e.id}`} className={s.hint}>Why this song? Leave it empty to show no note.</label>
           <textarea id={`note-${e.id}`} rows={4} maxLength={LONGEST_NOTE} value={e.note ?? ''} onChange={c => onChange({ do: 'note', id: e.id, note: c.target.value })} onBlur={() => onChange({ do: 'pause' })} />
+          <label className={s.year}>
+            First released in
+            <input inputMode="numeric" maxLength={4} value={year ?? e.year ?? ''} placeholder={found ? String(found) : 'unknown'}
+              onChange={c => setYear(c.target.value.replace(/\D/g, ''))} onBlur={settleYear} onKeyDown={k => { if (k.key === 'Enter') settleYear() }} />
+            <span>{e.year ? 'Set by you. Empty it to use the year that was looked up.' : found ? 'Looked up. Type another year if it is wrong.' : 'Looked up after publishing.'}</span>
+          </label>
           <div className={s.actions}>
             <button type="button" className={s.quiet} disabled={rank === 1} onClick={() => onMove(e.id, 1)}>Move to the top</button>
             <button type="button" className={s.quiet} disabled={rank === count} onClick={() => onMove(e.id, count)}>Move to the end</button>

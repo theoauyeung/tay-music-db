@@ -13,6 +13,7 @@ export type Change =
   | { do: 'remove'; id: string }
   | { do: 'move'; id: string; to: number }
   | { do: 'note'; id: string; note: string }
+  | { do: 'year'; id: string; year: number | null }
   | { do: 'replace'; id: string; song: Song }
   | { do: 'load'; list: Draft[] }
   | { do: 'undo' } | { do: 'redo' } | { do: 'pause' }
@@ -50,7 +51,8 @@ export function reduce(h: History, c: Change): History {
   if (c.do === 'remove') next = list.filter(e => e.id !== c.id)
   if (c.do === 'move') next = moved(list, c.id, c.to)
   if (c.do === 'note') next = list.map(e => (e.id === c.id ? { ...e, note: c.note || null } : e))
-  if (c.do === 'replace' && !list.some(e => e.id !== c.id && sameRecording(e, c.song))) next = list.map(e => (e.id === c.id ? { ...c.song, id: e.id, note: e.note } : e))
+  if (c.do === 'year') next = list.map(e => (e.id === c.id && (e.year ?? null) !== c.year ? { ...e, year: c.year } : e))
+  if (c.do === 'replace' && !list.some(e => e.id !== c.id && sameRecording(e, c.song))) next = list.map(e => (e.id === c.id ? { ...c.song, id: e.id, note: e.note, year: null } : e))
   if (c.do === 'load') next = c.list
   if (next === list || (next.length === list.length && next.every((e, i) => e === list[i]))) return h
   const typing = c.do === 'note' ? c.id : null
@@ -58,6 +60,6 @@ export function reduce(h: History, c: Change): History {
   return { past: [...past, list].slice(-STEPS), list: next, future: [], typing }
 }
 
-const FIELDS = ['id', 'title', 'artist', 'album', 'image', 'recording_mbid', 'spotify_track_id', 'note'] as const
+const FIELDS = ['id', 'title', 'artist', 'album', 'image', 'recording_mbid', 'spotify_track_id', 'note', 'year'] as const
 /** Whether two lists would be published as the same thing. Spaces around a note do not count. */
-export const sameList = (a: Draft[], b: Draft[]) => a.length === b.length && a.every((e, i) => FIELDS.every(f => (f === 'note' ? (e.note?.trim() || null) === (b[i].note?.trim() || null) : e[f] === b[i][f])))
+export const sameList = (a: Draft[], b: Draft[]) => a.length === b.length && a.every((e, i) => FIELDS.every(f => (f === 'note' ? (e.note?.trim() || null) === (b[i].note?.trim() || null) : (e[f] ?? null) === (b[i][f] ?? null))))

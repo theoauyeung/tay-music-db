@@ -5,11 +5,12 @@ import { displayTitle, fullTitleHint } from '@/app/components/titles'
 import { Picture } from '@/app/eras/Picture'
 import type { Collection, Entry } from '@/data/hundred/collection'
 import { ME } from './me'
+import { Numbers } from './Numbers'
 import s from './about.module.css'
 
 const day = (at: string) => new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Los_Angeles' }).format(new Date(at))
 
-export function About({ collection }: { collection: Collection | null }) {
+export function About({ collection, years = {} }: { collection: Collection | null; years?: Record<string, number | null> }) {
   return (
     <div className="ed-wrap">
       <Masthead current="about" issue="ABOUT" />
@@ -23,6 +24,8 @@ export function About({ collection }: { collection: Collection | null }) {
           {ME.biography.map(p => <p key={p}>{p}</p>)}
         </div>
       </section>
+
+      <Numbers entries={collection?.entries ?? []} years={years} />
 
       <section className={s.hundred} aria-labelledby="hundred">
         <header>

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useReducer, useRef, useState, type PointerEvent
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { displayTitle } from '@/app/components/titles'
-import { MOST, sameRecording, toDraft, type Collection, type Draft, type Song } from '@/data/hundred/collection'
+import { MOST, recordingKey, sameRecording, toDraft, type Collection, type Draft, type Song } from '@/data/hundred/collection'
 import type { Version } from '@/data/hundred/store'
 import { call, Failed, message } from './api'
 import { Finder } from './Finder'
@@ -21,7 +21,7 @@ const LEAVE = 'You have changes that are not published yet. Leave anyway?'
 /** How close to the edge of the screen, in pixels, a dragged song makes the list scroll. */
 const EDGE = 110
 
-export function Editor({ version, published }: { version: number; published: Draft[] }) {
+export function Editor({ version, published, years }: { version: number; published: Draft[]; years: Record<string, number | null> }) {
   const router = useRouter()
   const [base, setBase] = useState({ version, list: published })
   const [h, change] = useReducer(reduce, published, begin)
@@ -198,7 +198,7 @@ export function Editor({ version, published }: { version: number; published: Dra
       {h.list.length === 0 ? <p className={s.empty}>No songs yet. Search for one above, or import a list.</p> : (
         <div className={s.box}>
           <ol ref={rows} className={s.list}>
-            {h.list.map((e, i) => <Row key={e.id} entry={e} rank={i + 1} count={h.list.length} open={open === e.id} dragged={drag?.id === e.id} onOpen={setOpen} onChange={edit} onMove={move} onGrab={grab} taken={taken} onExpired={end} />)}
+            {h.list.map((e, i) => <Row key={e.id} entry={e} rank={i + 1} count={h.list.length} open={open === e.id} dragged={drag?.id === e.id} onOpen={setOpen} onChange={edit} onMove={move} onGrab={grab} taken={taken} onExpired={end} found={years[recordingKey(e)] ?? null} />)}
           </ol>
           {drag && <div className={s.line} style={{ top: drag.y }} aria-hidden />}
         </div>
