@@ -16,7 +16,7 @@ export function About({ collection }: { collection: Collection | null }) {
 
       <section className={s.me}>
         <div className={s.photo}>
-          {ME.photo && <Image src={ME.photo} alt={ME.name} fill sizes="(max-width: 720px) 60vw, 260px" priority />}
+          {ME.photo && <Image src={ME.photo} alt={ME.name} fill sizes="240px" priority />}
         </div>
         <div className={s.words}>
           <h1>{ME.name}</h1>

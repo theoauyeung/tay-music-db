@@ -1,10 +1,10 @@
 /* About: a short introduction and the definitive hundred. See docs/DESIGN.md. */
 
 /* The introduction */
-.me { display: grid; grid-template-columns: 260px 1fr; gap: 44px; padding: 44px 0; border-bottom: 1px solid var(--rule); }
-.photo { position: relative; aspect-ratio: 4 / 5; background: #E8E5DF; overflow: hidden; }
+.me { display: grid; grid-template-columns: 240px 1fr; gap: 48px; padding: 44px 0; border-bottom: 1px solid var(--rule); }
+.photo { position: relative; aspect-ratio: 1; align-self: start; background: #E8E5DF; overflow: hidden; }
 .photo img { object-fit: cover; }
-.words { align-self: center; max-width: 620px; }
+.words { align-self: center; max-width: 680px; }
 .words h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(36px, 4.4vw, 54px); line-height: 1.1; letter-spacing: -0.02em; }
 .words p { font-size: 16px; line-height: 1.65; margin-top: 16px; }
 
@@ -40,7 +40,7 @@
 
 @media (max-width: 720px) {
   .me { grid-template-columns: 1fr; gap: 22px; padding: 28px 0 32px; }
-  .photo { width: 60%; max-width: 260px; }
+  .photo { width: 200px; }
   .hundred { padding: 36px 0 28px; }
   .row { gap: 12px; }
   .rank { width: 32px; font-size: 18px; }
