@@ -1,0 +1,90 @@
+/* The private editor of the definitive hundred. Everything that can be touched is 44 pixels high. */
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hint { display: block; font-size: 13px; color: var(--muted); }
+.status { font-size: 13px; color: var(--muted); margin-top: 8px; }
+.error { font-size: 13px; color: #9A3B26; }
+.error:empty, .status:empty, .said:empty { display: none; }
+
+.primary, .button, .quiet, .icon, .edit, .remove, .handle { min-height: 44px; border-radius: 0; font-size: 13px; cursor: pointer; color: var(--ink); background: none; border: none; }
+.primary { padding: 0 20px; background: var(--ink); color: var(--ivory); border: 1px solid var(--ink); }
+.button { padding: 0 16px; border: 1px solid var(--rule); }
+.button:hover:not(:disabled) { border-color: var(--ink); }
+.quiet { display: inline-flex; align-items: center; padding: 0; color: var(--muted); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 4px; }
+.quiet:hover:not(:disabled) { color: var(--ink); }
+.primary:disabled, .button:disabled, .quiet:disabled, .icon:disabled { opacity: 0.4; cursor: default; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; margin-top: 8px; }
+
+/* Logging in */
+.login { max-width: 340px; padding: 56px 0; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.login h1 { font-family: var(--serif); font-weight: 400; font-size: 34px; line-height: 1.15; margin-bottom: 8px; }
+.login label { font-size: 13px; color: var(--muted); }
+.login input { width: 100%; }
+.login input, .search { height: 48px; padding: 0; border: none; border-bottom: 1px solid var(--ink); border-radius: 0; background: none; color: var(--ink); font-family: var(--sans); font-size: 16px; appearance: none; }
+.login input:focus-visible, .search:focus-visible { outline: none; box-shadow: 0 1px 0 var(--ink); }
+
+/* The bar that stays in view */
+.bar { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 12px 0; background: var(--ivory); border-bottom: 1px solid var(--rule); }
+.bar > p:first-child { flex: 1; font-size: 13px; color: var(--muted); }
+.bar > p:first-child span { margin-left: 12px; }
+.bar b { font-family: var(--serif); font-weight: 400; font-size: 24px; color: var(--ink); font-variant-numeric: lining-nums; }
+.said, .bar .error { flex: 0 0 100%; font-size: 13px; }
+.icon { width: 44px; display: grid; place-items: center; }
+.icon svg, .remove svg, .handle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.4; }
+
+.tools { padding: 20px 0 24px; }
+.search { width: 100%; font-size: 18px; }
+.search::placeholder { color: var(--muted); }
+.tool { margin-top: 12px; padding: 20px 0 4px; border-top: 1px solid var(--rule); }
+.paste, .panel textarea { display: block; width: 100%; margin: 10px 0; padding: 12px; border: 1px solid var(--rule); border-radius: 0; background: #FBFAF6; color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.5; resize: vertical; }
+.paste:focus-visible, .panel textarea:focus-visible { outline: none; border-color: var(--ink); }
+
+.text { flex: 1; min-width: 0; font-size: 13px; }
+.text b { display: block; font-family: var(--serif); font-weight: 400; font-size: 18px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.text small { display: block; font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.why { flex: none; font-size: 12px; color: var(--muted); padding: 0 8px; }
+
+.found, .versions, .group ol { list-style: none; }
+.found { margin-top: 8px; max-height: 420px; overflow-y: auto; border-bottom: 1px solid var(--rule); }
+.found[data-old='true'] { opacity: 0.5; }
+.found li, .versions li { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 7px 0; border-top: 1px solid #E5E2D9; }
+.versions { margin-top: 10px; font-size: 14px; }
+.versions li { justify-content: space-between; }
+
+.group { margin-top: 14px; }
+.group summary { min-height: 44px; display: flex; align-items: center; font-size: 14px; cursor: pointer; }
+.group li { padding: 12px 0; border-top: 1px solid #E5E2D9; }
+.group fieldset { border: none; }
+.asked { font-size: 14px; }
+.asked i { display: inline-block; min-width: 32px; font-style: normal; color: var(--muted); }
+.option { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 0; cursor: pointer; }
+.option input { width: 18px; height: 18px; accent-color: var(--ink); }
+
+/* The list */
+.empty { padding: 28px 0; font-size: 14px; color: var(--muted); border-top: 1px solid var(--ink); }
+.box { position: relative; }
+.list { list-style: none; border-top: 1px solid var(--ink); }
+.entry { border-bottom: 1px solid #E5E2D9; scroll-margin: 150px 0 80px; }
+.entry[data-dragged='true'] { opacity: 0.4; }
+.line { position: absolute; left: 0; right: 0; height: 2px; margin-top: -1px; background: var(--ink); pointer-events: none; }
+.row { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 7px 0; }
+.row img { flex: none; }
+.handle { flex: none; width: 36px; margin-left: -8px; display: grid; place-items: center; color: var(--muted); cursor: grab; touch-action: none; user-select: none; }
+.handle:active { cursor: grabbing; }
+.rank { flex: none; width: 50px; height: 44px; padding: 0; border: 1px solid transparent; border-radius: 0; background: none; color: var(--ink); font-family: var(--serif); font-size: 20px; font-variant-numeric: lining-nums; text-align: center; }
+.rank:hover { border-color: var(--rule); }
+.rank:focus-visible { outline: none; border-color: var(--ink); }
+.edit { flex: none; min-width: 52px; color: var(--muted); }
+.edit:hover, .remove:hover { color: var(--ink); }
+.remove { flex: none; width: 44px; display: grid; place-items: center; color: var(--muted); }
+.panel { padding: 4px 0 18px 100px; }
+
+@media (max-width: 720px) {
+  .bar > p:first-child span { display: block; margin-left: 0; font-size: 12px; }
+  .row { gap: 8px; }
+  .handle { width: 32px; margin-left: -6px; }
+  .rank { width: 38px; font-size: 18px; }
+  .text b { font-size: 16px; }
+  .panel { padding-left: 0; }
+  .row .remove { display: none; }
+  .search { font-size: 16px; }
+}

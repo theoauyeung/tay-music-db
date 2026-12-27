@@ -131,9 +131,10 @@ NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_anon_key
 SUPABASE_SERVICE_ROLE_KEY=your_service_role_key
 ADMIN_SECRET=a_long_password_of_your_own
+OWNER_PASSWORD=another_password_of_at_least_12_characters
 ```
 
-Your ListenBrainz token is at [listenbrainz.org/profile](https://listenbrainz.org/profile/). Routes that change data ask for `ADMIN_SECRET` in an `x-admin-secret` header.
+Your ListenBrainz token is at [listenbrainz.org/profile](https://listenbrainz.org/profile/). Routes that change data ask for `ADMIN_SECRET` in an `x-admin-secret` header. `OWNER_PASSWORD` opens the editor of the hundred favourite songs at `/about/edit`.
 
 **4. Start it**
 
@@ -250,7 +251,9 @@ app/                    The UI
   admin/                Artwork admin page
   components/           Shared page components
   api/                  API routes: stats, rotation, eras, issues, sync, config
+  about/                Introduction and the hundred favourite songs; edit/ is the private editor
   auth.ts               Admin password check for write routes
+  owner.ts              Login and session for the editor
   tests/
 
 data/                   Collection and storage
@@ -258,6 +261,7 @@ data/                   Collection and storage
   spotify/              Extended Streaming History import
   musicbrainz/          Artist, album and guest-artist lookups
   artwork/              Deezer and iTunes images, allowed image hosts
+  hundred/              The favourite songs: rules, search, import, published versions
   jobs/                 Daily pipeline (orchestrate.ts); tools/ has one-off scripts
   database/             Supabase connection, settings, types, migrations/
   tests/

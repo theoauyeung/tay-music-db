@@ -5,6 +5,7 @@ import { FIRST_EDITION, isEditionOpen } from '@/analytics/site/annual/edition'
 const INK = '#292923'
 const IVORY = '#F7F5EF'
 const MUTED = '#686860'
+const RULE = '#D8D5CC'
 
 // The default archive timezone is close enough for a label; the page itself uses the stored one.
 const firstEditionOpen = () => isEditionOpen(FIRST_EDITION, new Date(), 'America/Los_Angeles')
@@ -27,13 +28,16 @@ export function BrandMark({ size = 34 }: { size?: number }) {
 export function Masthead({ current, issue, children }: { current: string; issue: string; children?: ReactNode }) {
   return (
     <header style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 16, padding: '22px 0 18px', borderBottom: `1px solid ${INK}` }}>
-      <Link href="/" aria-label="Tay Music DB, home" style={{ display: 'flex', alignItems: 'center', gap: 12, color: INK }}>
-        <BrandMark />
-        <div>
-          <div style={{ fontFamily: 'var(--serif)', fontSize: 22, fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1 }}>Tay Music DB</div>
-          <div style={{ fontSize: 10, letterSpacing: '0.16em', color: MUTED, marginTop: 4, minHeight: 15 }}>{issue}</div>
-        </div>
-      </Link>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+        <Link href="/" aria-label="Tay Music DB, home" style={{ display: 'flex', alignItems: 'center', gap: 12, color: INK }}>
+          <BrandMark />
+          <div>
+            <div style={{ fontFamily: 'var(--serif)', fontSize: 22, fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1 }}>Tay Music DB</div>
+            <div style={{ fontSize: 10, letterSpacing: '0.16em', color: MUTED, marginTop: 4, minHeight: 15 }}>{issue}</div>
+          </div>
+        </Link>
+        <Link href="/about" aria-current={current === 'about' ? 'page' : undefined} style={{ flex: 'none', padding: '5px 11px', border: `1px solid ${current === 'about' ? INK : RULE}`, fontSize: 12, lineHeight: 1.3, color: current === 'about' ? INK : MUTED }}>About</Link>
+      </div>
       <nav aria-label="Main" style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px 24px', fontSize: 13 }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 18px' }}>
           {SECTIONS.map(([id, name]) => (

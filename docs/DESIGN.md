@@ -152,6 +152,18 @@ A permanent record, at `/lifetime`, right after Yearly. Earlier editions at `/li
 
 ---
 
+### About
+
+An introduction and the definitive hundred, at `/about`, reached by the small button beside the logo and not part of the main navigation. Code: `app/about/`, `data/hundred/`, `app/owner.ts`.
+
+- **Introduction.** A photograph, the name and a short biography, all in `app/about/me.ts`. Without a biography only the name is shown.
+- **The definitive hundred.** Songs ranked by hand, unrelated to the listening data: rank, cover, title, artist, album. No figures, charts or larger entries. An arrow appears only when a song has a note. The date is that of the last publication.
+- **The editor** at `/about/edit` works like a playlist. Nothing reaches visitors before Publish, which replaces the whole list at once. Unpublished work is kept in the browser. Everything that can be touched is 44 pixels high.
+- **Storage.** Each publication is a new numbered file in the private bucket `hundred`, and none is ever overwritten. The highest number is on the page; the editor can load an earlier one.
+- **Access.** One password, `OWNER_PASSWORD`, checked on the server for every editing request. Sessions last two weeks. Five wrong attempts per address in 15 minutes.
+
+---
+
 ### The Observatory
 
 A research publication in four studies, at `/observatory`. Same palette, type and rules as the period pages.

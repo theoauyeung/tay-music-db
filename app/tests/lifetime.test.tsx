@@ -20,7 +20,7 @@ const edition = (year: number, over: Partial<LifetimeEdition> = {}): LifetimeEdi
 describe('the lifetime page', () => {
   it('stands right after Yearly in the navigation', () => {
     const html = renderToStaticMarkup(<Masthead current="lifetime" issue="" />)
-    expect(html.match(/href="\/(\w+)"/g)!.map(x => x.slice(7, -1))).toEqual(['weekly', 'monthly', 'yearly', 'lifetime', 'eras', 'observatory'])
+    expect(html.slice(html.indexOf('<nav')).match(/href="\/(\w+)"/g)!.map(x => x.slice(7, -1))).toEqual(['weekly', 'monthly', 'yearly', 'lifetime', 'eras', 'observatory'])
   })
   it('shows the first edition in order, without minutes or movements', () => {
     const e = edition(2026, { status: 'preliminary', publishedAt: '2026-12-26T02:00:00Z', to: '2026-12-24' }), html = renderToStaticMarkup(<Lifetime edition={e} editions={[entryOf(e)]} />)

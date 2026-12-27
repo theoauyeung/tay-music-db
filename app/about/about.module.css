@@ -1,0 +1,52 @@
+/* About: a short introduction and the definitive hundred. See docs/DESIGN.md. */
+
+/* The introduction */
+.me { display: grid; grid-template-columns: 260px 1fr; gap: 44px; padding: 44px 0; border-bottom: 1px solid var(--rule); }
+.photo { position: relative; aspect-ratio: 4 / 5; background: #E8E5DF; overflow: hidden; }
+.photo img { object-fit: cover; }
+.words { align-self: center; max-width: 620px; }
+.words h1 { font-family: var(--serif); font-weight: 400; font-size: clamp(36px, 4.4vw, 54px); line-height: 1.1; letter-spacing: -0.02em; }
+.words p { font-size: 16px; line-height: 1.65; margin-top: 16px; }
+
+/* The definitive hundred */
+.hundred { padding: 52px 0 40px; font-variant-numeric: lining-nums; }
+.hundred header { margin-bottom: 28px; }
+.hundred h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(36px, 5.4vw, 64px); line-height: 1.05; letter-spacing: -0.025em; }
+.subtitle { font-family: var(--serif); font-style: italic; font-size: clamp(18px, 2vw, 23px); line-height: 1.3; margin-top: 12px; }
+.updated { font-size: 12px; color: var(--muted); margin-top: 14px; }
+.empty { font-size: 14px; color: var(--muted); padding: 26px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); }
+
+.chart { list-style: none; border-top: 1px solid var(--ink); }
+.chart li { border-bottom: 1px solid #E5E2D9; }
+.row { display: flex; align-items: center; gap: 18px; min-height: 68px; padding: 7px 0; }
+.rank { flex: none; width: 44px; font-family: var(--serif); font-size: 22px; line-height: 1.2; }
+.row img { flex: none; }
+.song { flex: 1.5; min-width: 0; }
+.song b { display: block; font-family: var(--serif); font-weight: 400; font-size: 20px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.song small { display: block; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inline { display: none; }
+.album { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.arrow { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--muted); stroke-width: 1.3; }
+.chart summary { list-style: none; cursor: pointer; }
+.chart summary::-webkit-details-marker { display: none; }
+.chart summary:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.chart summary:hover .arrow { stroke: var(--ink); }
+.chart details[open] .arrow { transform: rotate(180deg); }
+.note { max-width: 680px; padding: 2px 0 22px 132px; font-size: 15px; line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; }
+
+.foot { padding-top: 20px; font-size: 12px; color: var(--muted); }
+.foot a { display: inline-block; padding: 12px 0; }
+.foot a:hover { color: var(--ink); }
+
+@media (max-width: 720px) {
+  .me { grid-template-columns: 1fr; gap: 22px; padding: 28px 0 32px; }
+  .photo { width: 60%; max-width: 260px; }
+  .hundred { padding: 36px 0 28px; }
+  .row { gap: 12px; }
+  .rank { width: 32px; font-size: 18px; }
+  .song b { font-size: 17px; white-space: normal; overflow-wrap: anywhere; }
+  .song small { font-size: 12px; }
+  .inline { display: inline; }
+  .album { display: none; }
+  .note { padding: 2px 0 18px 108px; font-size: 14px; }
+}
