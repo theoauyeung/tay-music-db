@@ -5,6 +5,7 @@
 // minute estimates as the rest of the dashboard, so bucket totals reconcile with
 // the headline figures. Artwork is attached by the engine afterwards.
 
+import extraStarts from '@/analytics/week-starts.json'
 import { aggregateArtists, countArtistRoles, rankArtists, rankEntities, type CreditRow } from './rankings'
 
 export type CalendarUnit = 'week' | 'day' | 'month'
@@ -15,7 +16,7 @@ export interface BucketSpec {
   /** Inclusive local calendar dates, YYYY-MM-DD. */
   start: string
   end: string
-  /** Monday of the week (weeks) or first of the month (months), for navigation. */
+  /** First day of the week (weeks) or first of the month (months), for navigation. */
   anchor: string
 }
 
@@ -55,6 +56,20 @@ export const weekday = (d: string) => (toDate(d).getUTCDay() + 6) % 7
 export const mondayOf = (d: string) => addDays(d, -weekday(d))
 export const daysBetween = (a: string, b: string) => Math.round((toDate(b).getTime() - toDate(a).getTime()) / 86_400_000)
 
+/**
+ * Weeks run from Monday to Sunday, except that one also starts on each day in
+ * analytics/week-starts.json, which cuts that calendar week in two: 28–31 December 2026 and
+ * 1–3 January 2027. The models keep whole Monday weeks, as they compare weeks of equal length.
+ */
+export const weekStart = (d: string) => extraStarts.filter(s => s <= d && mondayOf(s) === mondayOf(d)).at(-1) ?? mondayOf(d)
+export const weekEnd = (d: string) => {
+  const cut = extraStarts.find(s => s > d && mondayOf(s) === mondayOf(d))
+  return cut ? addDays(cut, -1) : addDays(mondayOf(d), 6)
+}
+/** How many weeks the week of `b` comes after the week of `a`. */
+export const weeksBetween = (a: string, b: string): number => (a > b ? -weeksBetween(b, a)
+  : Math.round(daysBetween(mondayOf(a), mondayOf(b)) / 7) + extraStarts.filter(s => s > a && s <= b).length)
+
 /** The calendar date of an instant in the archive's timezone. */
 export function localDate(instant: string | Date, timezone: string): string {
   let format = dateFormats.get(timezone)
@@ -68,7 +83,7 @@ export function bucketSpecs(type: 'month' | 'week' | 'year', firstDay: string, l
   if (type === 'week') {
     return {
       unit: 'day',
-      specs: Array.from({ length: 7 }, (_, i) => {
+      specs: Array.from({ length: daysBetween(firstDay, lastDay) + 1 }, (_, i) => {
         const d = addDays(firstDay, i)
         return { key: d, start: d, end: d, anchor: d }
       }),
@@ -85,14 +100,12 @@ export function bucketSpecs(type: 'month' | 'week' | 'year', firstDay: string, l
       }),
     }
   }
-  // Month: Monday-start weeks, clipped to the month so straddling weeks only
+  // Month: its weeks, clipped to the month so straddling weeks only
   // count this month's days.
   const specs: BucketSpec[] = []
-  for (let monday = mondayOf(firstDay); monday <= lastDay; monday = addDays(monday, 7)) {
-    const start = monday < firstDay ? firstDay : monday
-    const sunday = addDays(monday, 6)
-    const end = sunday > lastDay ? lastDay : sunday
-    specs.push({ key: monday, start, end, anchor: monday })
+  for (let start = firstDay; start <= lastDay; start = addDays(weekEnd(start), 1)) {
+    const first = weekStart(start), last = weekEnd(start)
+    specs.push({ key: first, start, end: last > lastDay ? lastDay : last, anchor: first })
   }
   return { unit: 'week', specs }
 }

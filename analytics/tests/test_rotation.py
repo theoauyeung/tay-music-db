@@ -5,7 +5,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "models"))
 
 from lib.identity import song_title
-from rotation import classify, entries, plays_by_type
+from rotation import classify, entries, plays_by_type, week_end
 
 T = {"lookback_days": 30, "new_min_listens": 5, "new_min_days": 3,
      "back_min_inactivity": 30, "back_min_listens": 3, "back_min_days": 2,
@@ -169,6 +169,13 @@ class TestEntries:
         [e] = self.found([8, 7, 6, 5, 4])
         assert (e["entered"], e["entered_week"]) == ("2027-02-25", None)
         assert self.found([7, 7, 7]) == []
+
+    def test_the_week_cut_at_the_new_year(self):
+        assert [week_end(datetime.date(*d)).isoformat() for d in [(2026, 12, 27), (2026, 12, 28), (2026, 12, 31), (2027, 1, 1), (2027, 1, 4)]] \
+            == ["2026-12-27", "2026-12-31", "2026-12-31", "2027-01-03", "2027-01-10"]
+        assert self.found([60, 59, 58]) == []  # begun on 31 December, so January's plays are another week's
+        [e] = self.found([59, 58, 58])
+        assert e["entered_week"] == "2027-01-02"
 
     def test_agrees_with_classify_replayed_every_day(self):
         import random

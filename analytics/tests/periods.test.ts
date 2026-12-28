@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest'
+import { bucketSpecs, localDate, weeksBetween } from '@/analytics/site/calendar'
+import { calendarLink } from '@/analytics/site/engine'
 import { getCurrentMonth, getCurrentWeek, getCurrentYear, navigatePeriod, isYearlyComingSoon } from '@/analytics/site/periods'
 
 const TZ = 'America/Los_Angeles'
@@ -42,6 +44,31 @@ describe('getCurrentWeek', () => {
     // Gap should be exactly 7 days
     const diffMs = current.start.getTime() - prev.start.getTime()
     expect(diffMs).toBe(7 * 24 * 60 * 60 * 1000)
+  })
+})
+
+describe('the week cut at the new year', () => {
+  const days = (at: string) => { const p = getCurrentWeek(TZ, new Date(at)); return [localDate(p.start, TZ), localDate(p.end, TZ)] }
+  it('ends on 31 December, and the next runs from 1 to 3 January', () => {
+    expect(days('2026-12-28T08:00:00Z')).toEqual(['2026-12-28', '2026-12-31'])
+    expect(days('2027-01-01T07:59:59Z')).toEqual(['2026-12-28', '2026-12-31'])
+    expect(days('2027-01-01T08:00:00Z')).toEqual(['2027-01-01', '2027-01-03'])
+    expect(days('2027-01-04T07:59:59Z')).toEqual(['2027-01-01', '2027-01-03'])
+    expect(days('2027-01-04T08:00:00Z')).toEqual(['2027-01-04', '2027-01-10'])
+    expect(days('2026-12-27T20:00:00Z')).toEqual(['2026-12-21', '2026-12-27'])
+  })
+  it('is stepped through one week at a time, both ways, and numbered without gaps', () => {
+    let week = getCurrentWeek(TZ, new Date('2027-01-13T20:00:00Z'))
+    const back = [week]
+    for (let i = 0; i < 4; i++) back.push(week = navigatePeriod(week, 'prev', TZ))
+    expect(back.map(p => localDate(p.start, TZ))).toEqual(['2027-01-11', '2027-01-04', '2027-01-01', '2026-12-28', '2026-12-21'])
+    expect(back.map(p => weeksBetween('2026-12-14', localDate(p.start, TZ)) + 1)).toEqual([6, 5, 4, 3, 2])
+    expect(back.map(p => calendarLink('week', { state: 'active', start: localDate(p.start, TZ) }, '2027-01-13')!.offset + 0)).toEqual([0, -1, -2, -3, -4])
+    for (let i = 3; i >= 0; i--) expect((week = navigatePeriod(week, 'next', TZ)).start).toEqual(back[i].start)
+  })
+  it('shows only its own days', () => {
+    expect(bucketSpecs('week', '2027-01-01', '2027-01-03').specs.map(s => s.start)).toEqual(['2027-01-01', '2027-01-02', '2027-01-03'])
+    expect(bucketSpecs('month', '2027-01-01', '2027-01-31').specs.map(s => [s.anchor, s.end]).slice(0, 2)).toEqual([['2027-01-01', '2027-01-03'], ['2027-01-04', '2027-01-10']])
   })
 })
 

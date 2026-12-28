@@ -7,7 +7,7 @@ import { heardInHistory } from '@/data/spotify/first-heard'
 import { identifyListens, type IdentityListen } from './identity'
 import { loadAttribution, SPOTIFY_CREDIT_COLUMNS, type Attribution } from './attribution-data'
 import { fetchAll, fetchIn } from '@/data/database/fetch-all'
-import { bucketSpecs, buildCalendar, daysBetween, localDate, mondayOf, type BucketState, type CalendarUnit } from './calendar'
+import { bucketSpecs, buildCalendar, daysBetween, localDate, weeksBetween, type BucketState, type CalendarUnit } from './calendar'
 import { displayAlbumName } from './display'
 import { createServerClient } from '@/data/database/server'
 import { getTimezone, getAnalyticsConfigNumber } from '@/data/database/settings'
@@ -131,7 +131,7 @@ export async function statsFor(
 /** Where a bucket leads: its own weekly or monthly page, counted back from today. */
 export function calendarLink(unit: CalendarUnit, b: { state: BucketState; start: string }, today: string) {
   if (b.state !== 'active') return null
-  if (unit === 'week') return { period: 'weekly' as const, offset: -Math.round(daysBetween(mondayOf(b.start), mondayOf(today)) / 7) }
+  if (unit === 'week') return { period: 'weekly' as const, offset: -weeksBetween(b.start, today) }
   if (unit === 'month') {
     const months = (Number(today.slice(0, 4)) - Number(b.start.slice(0, 4))) * 12 + (Number(today.slice(5, 7)) - Number(b.start.slice(5, 7)))
     return { period: 'monthly' as const, offset: -months }

@@ -25,6 +25,8 @@ from lib.identity import identify
 
 EntityType = Literal["track", "artist", "album"]
 TRACKING_START = datetime.date(2026, 12, 14)  # imported plays before this are background, never in a week or month
+# Weeks also start on these days, as on the site (weekStart in analytics/site/calendar.ts)
+EXTRA_WEEK_STARTS = [datetime.date.fromisoformat(d) for d in json.loads((Path(__file__).resolve().parents[1] / "week-starts.json").read_text())]
 LAST_RUN_KEY = "rotation.last_run"  # read by analytics/site/rotation.ts
 
 
@@ -37,6 +39,12 @@ def _return_day(days: list[datetime.date], since: datetime.date, min_gap: int) -
         if (day - before).days >= min_gap:
             return day, (day - before).days
     return None
+
+
+def week_end(day: datetime.date) -> datetime.date:
+    """The last day of the week `day` is in: Sunday, or the day before a week that starts early."""
+    sunday = day + datetime.timedelta(days=6 - day.weekday())
+    return min([sunday, *(s - datetime.timedelta(days=1) for s in EXTRA_WEEK_STARTS if s > day)])
 
 
 def local_day(listened_at, tz: ZoneInfo) -> datetime.date:
@@ -130,9 +138,8 @@ def entries(entity_type: EntityType, plays: list[dict], today: datetime.date, t:
                         return day.isoformat() if day >= since else None
                 return None
 
-            sunday = start + datetime.timedelta(days=6 - start.weekday())
             entered = met(window, t[f"{kind}_min_listens"], t[f"{kind}_min_days"])
-            entered_week = met([d for d in window if d <= sunday], t["week_min_listens"], t["week_min_days"])
+            entered_week = met([d for d in window if d <= week_end(start)], t["week_min_listens"], t["week_min_days"])
             if entered or entered_week:
                 names = max(by_day[days[-1]], key=lambda p: str(p["listened_at"]))["names"]
                 found.append({

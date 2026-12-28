@@ -11,6 +11,7 @@ import {
   AlbumGrid, ArtistRows, artistFigure, artistSecond, BODY, fmt, INK, IVORY, label, leadNote, ListeningHabits, Methodology, MetricToggle,
   minutes, MUTED, PLACEHOLDER, plural, RULE, RunnersUp, section, SectionHead, SERIF, TrackList, type Metric,
 } from '@/app/components/editorial'
+import { localDate, weeksBetween } from '@/analytics/site/calendar'
 import { TRACKING_START } from '@/analytics/site/periods'
 import { isHistoryFile, toBatches } from '@/data/spotify/history'
 import type { ImportBatchResult, SpotifyHistoryRecord } from '@/data/spotify/types'
@@ -21,7 +22,6 @@ import type { ImportBatchResult, SpotifyHistoryRecord } from '@/data/spotify/typ
 type PeriodType = 'monthly' | 'weekly' // the yearly page is app/yearly
 
 const TRACKING_ORIGIN_MONTH = { y: 2026, m: 11 }            // December 2026 = issue 001
-const TRACKING_ORIGIN_WEEK = TRACKING_START.getTime()           // Monday, Pacific midnight
 const DAY_MS = 86_400_000
 const TRACKING_STARTED = TRACKING_START.getTime()
 
@@ -39,7 +39,7 @@ function periodLabel(stats: StatsResponse, period: PeriodType) {
 function issueLabel(stats: StatsResponse, period: PeriodType) {
   const tz = stats.timezone
   if (period === 'weekly') {
-    const n = Math.max(1, Math.round((Date.parse(stats.period.start) - TRACKING_ORIGIN_WEEK) / (7 * DAY_MS)) + 1)
+    const n = Math.max(1, weeksBetween(localDate(TRACKING_START, tz), localDate(stats.period.start, tz)) + 1)
     return `THE WEEKLY EDIT · ${String(n).padStart(3, '0')}`
   }
   const y = Number(fmt(stats.period.start, tz, { year: 'numeric' }))

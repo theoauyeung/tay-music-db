@@ -1,5 +1,6 @@
-import { addDays, startOfDay, startOfYear, endOfYear, startOfMonth, endOfMonth, startOfWeek, endOfWeek, addYears, addMonths, addWeeks, subYears, subMonths, subWeeks } from 'date-fns'
+import { addDays, startOfDay, startOfYear, endOfYear, startOfMonth, endOfMonth, addYears, addMonths, subYears, subMonths } from 'date-fns'
 import { toZonedTime, fromZonedTime } from 'date-fns-tz'
+import { localDate, weekEnd, weekStart } from './calendar'
 import { FIRST_EDITION, isEditionOpen } from './annual/edition'
 
 export type PeriodType = 'year' | 'month' | 'week' | 'range'
@@ -63,17 +64,15 @@ export function getCurrentMonth(timezone: string, referenceDate = new Date()): P
 }
 
 export function getCurrentWeek(timezone: string, referenceDate = new Date()): Period {
-  const zoned = inZone(referenceDate, timezone)
-  const zonedStart = startOfWeek(zoned, { weekStartsOn: 1 }) // Monday
-  const zonedEnd = endOfWeek(zoned, { weekStartsOn: 1 })
-  const start = toUTC(zonedStart, timezone)
-  const end = toUTC(zonedEnd, timezone)
+  const day = localDate(referenceDate, timezone)
+  const start = fromZonedTime(`${weekStart(day)}T00:00:00.000`, timezone)
+  const end = fromZonedTime(`${weekEnd(day)}T23:59:59.999`, timezone)
 
   return {
     type: 'week',
     start,
     end,
-    label: `Week of ${zonedStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: timezone })}`,
+    label: `Week of ${start.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: timezone })}`,
     isPartial: start < TRACKING_START || end > new Date(),
     trackingStartDate: start < TRACKING_START ? TRACKING_START : null,
   }
@@ -81,13 +80,13 @@ export function getCurrentWeek(timezone: string, referenceDate = new Date()): Pe
 
 /**
  * The current month as its page shows it: up to the last finished week, so a week
- * joins on the Monday after it. Before the first one ends there is nothing yet, and
+ * joins on the day after it. Before the first one ends there is nothing yet, and
  * `end` equals `start`. The month's own last day closes it, whatever weekday that is.
  */
 export function upToLastWeek(month: Period, timezone: string, now = new Date()): Period {
   if (month.type !== 'month' || month.start > now || month.end < now) return month
-  const monday = getCurrentWeek(timezone, now).start
-  return { ...month, end: monday > month.start ? new Date(monday.getTime() - 1) : month.start, calendarEnd: month.end }
+  const thisWeek = getCurrentWeek(timezone, now).start
+  return { ...month, end: thisWeek > month.start ? new Date(thisWeek.getTime() - 1) : month.start, calendarEnd: month.end }
 }
 
 export function navigatePeriod(period: Period, direction: 'prev' | 'next', timezone: string): Period {
@@ -106,9 +105,8 @@ export function navigatePeriod(period: Period, direction: 'prev' | 'next', timez
         : subMonths(period.start, Math.abs(delta))
       return getCurrentMonth(timezone, ref)
     case 'week':
-      ref = direction === 'next'
-        ? addWeeks(period.start, delta)
-        : subWeeks(period.start, Math.abs(delta))
+      // The moment after or before this week, as weeks can be shorter than seven days
+      ref = new Date(direction === 'next' ? period.end.getTime() + 1 : period.start.getTime() - 1)
       return getCurrentWeek(timezone, ref)
     default:
       return period

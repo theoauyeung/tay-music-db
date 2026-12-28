@@ -251,10 +251,15 @@ timezone (Pacific time). The next one opens at midnight. What counts is when a
 play ended, not when it reached the archive: a play from Sunday evening that
 arrives with Monday's sync still belongs to the week that has just closed.
 
+One calendar week is cut in two at the new year: 28–31 December 2026 and 1–3 January
+2027 are weeks of their own, so 2027 opens on its first day. The date is in
+`analytics/week-starts.json`. Eras, Observatory studies and forecasts keep whole
+Monday-to-Sunday weeks, because they compare weeks of equal length.
+
 ## When figures are worked out again
 
 The current week is worked out from the plays, at most once an hour. The current
-month ends with its last finished week: a week joins it on the Monday after, and a
+month ends with its last finished week: a week joins it on the day after, and a
 month is whole from the 1st of the next.
 A finished week, month or year is saved and reused until something it is made of
 changes: a late or removed play, an album or credit, a track length, a picture, a
