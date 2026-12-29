@@ -90,12 +90,9 @@ describe('the methodology page', () => {
     expect(statesResults(null)).toBeUndefined()
   })
 
-  it('is reached from the homepage, between the flowchart and the footer, but not from the navigation', () => {
-    const home = renderToStaticMarkup(<Home />)
-    const at = ['Updated daily.', 'Beyond the numbers.', 'href="/methodology"', '<footer'].map(x => home.indexOf(x))
-    expect(at.every(i => i >= 0)).toBe(true)
-    expect([...at].sort((a, b) => a - b)).toEqual(at)
-    expect(home.match(/<nav[\s\S]*?<\/nav>/)![0]).not.toContain('methodology')
+  it('is reached from the Observatory, and not from the homepage', () => {
+    expect(renderToStaticMarkup(<Home />)).not.toContain('methodology')
+    expect(readFileSync('app/observatory/(studies)/page.tsx', 'utf8')).toContain('href="/methodology"')
   })
 })
 

@@ -3,8 +3,8 @@
 import { useRef, useState } from 'react'
 import { Picture } from '@/app/eras/Picture'
 import type { Envelope, Episode, ObsessionResult } from '@/analytics/site/observatory/schemas'
-import { Choice, DataTable, day, dayIndex, Figure, INK, IVORY, MUTED, num, pct, RULE } from './parts'
-import s from './observatory.module.css'
+import { Choice, DataTable, day, dayIndex, Figure, INK, IVORY, MUTED, num, pct, RULE } from '@/app/observatory/parts'
+import s from '@/app/observatory/observatory.module.css'
 
 const W = 760, H = 300, BASE = 262, TOP = 68
 const LIST = 12
@@ -92,8 +92,8 @@ export function ObsessionView({ result, end, checks }: { result: ObsessionResult
   const shown = all ? matching : matching.slice(0, LIST)
   const choose = (id: string) => {
     setSelected(id)
-    // The details are above the list: bring them back when they have scrolled away
-    if (top.current && top.current.getBoundingClientRect().top < 0) top.current.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    // The details are above the list: bring them back when they have scrolled away, under the navigation
+    if (top.current && top.current.getBoundingClientRect().top < 48) top.current.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }
   if (!result.episodes.length) return <p className={s.empty}>No obsessions have been found.</p>
   const h = e.half_life_days

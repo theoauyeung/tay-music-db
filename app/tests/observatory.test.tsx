@@ -1,10 +1,19 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { SAMPLE } from '@/app/observatory/preview/sample'
 import { studyResult } from '@/app/observatory/StudyResult'
 import { STUDIES } from '@/app/observatory/studies'
+import { StudyNav } from '@/app/observatory/StudyNav'
+import { NOTES } from '@/app/methodology/notes'
 import { publishable } from '@/analytics/site/observatory/schemas'
+
+// The real pages with the sample behind them: what is tested is the pages, not the storage
+const store = vi.hoisted(() => ({ results: {} as Record<string, unknown>, path: '/observatory' }))
+vi.mock('@/analytics/site/observatory/store', async load => ({ ...await load<object>(), loadResults: async () => store.results, readResult: async (f: string) => store.results[f] ?? null }))
+vi.mock('@/analytics/site/observatory/evaluations', async load => ({ ...await load<object>(), loadEvaluations: async () => null }))
+vi.mock('@/app/observatory/readiness', () => ({ loadArchive: async () => null }))
+vi.mock('next/navigation', async load => ({ ...await load<object>(), usePathname: () => store.path, useRouter: () => ({ replace() {} }) }))
 
 const FIXTURE = 'analytics/tests/fixtures/observatory-sample.json'
 const json = JSON.stringify(SAMPLE, null, 1) + '\n'
@@ -67,5 +76,51 @@ describe('the ranking of songs', () => {
       expect(code).not.toContain('Rank tracks by')
     }
     expect(readFileSync('app/eras/ChapterView.tsx', 'utf8')).toContain("ordered(c.songs, 'plays')")
+  })
+})
+
+describe('the pages', () => {
+  const PAGES = { obsession: () => import('@/app/observatory/(studies)/obsession/page'), universe: () => import('@/app/observatory/(studies)/universe/page'), forecast: () => import('@/app/observatory/(studies)/forecast/page'), states: () => import('@/app/observatory/(studies)/states/page') }
+  /** Async parts inside a page are resolved the way the server does it. */
+  const render = async (page: { default: () => Promise<React.ReactElement> }) => {
+    const { renderToReadableStream } = await import('react-dom/server.browser')
+    const stream = await renderToReadableStream(await page.default())
+    await stream.allReady
+    return new Response(stream).text()
+  }
+
+  it('mark the open page, and only that one, in a navigation that is the same everywhere', () => {
+    for (const path of ['/observatory', ...STUDIES.map(x => `/observatory/${x.anchor}`)]) {
+      store.path = path
+      const nav = renderToStaticMarkup(<StudyNav />)
+      expect(nav.match(/href="[^"]+"/g)).toEqual(['/observatory', ...STUDIES.map(x => `/observatory/${x.anchor}`)].map(x => `href="${x}"`))
+      expect(nav.match(/<a[^>]*aria-current="page"[^>]*>/g)!.join()).toContain(`href="${path}"`)
+      expect(nav.match(/aria-current/g)).toHaveLength(1)
+    }
+  })
+
+  it('introduce every study on the overview, and call a drawing without data an illustration', async () => {
+    const overview = await import('@/app/observatory/(studies)/page')
+    store.results = SAMPLE
+    const full = await render(overview)
+    for (const x of STUDIES) for (const part of [x.title, x.summary, x.field.toUpperCase(), `href="/observatory/${x.anchor}"`]) expect(full).toContain(part)
+    expect(full).toContain('href="/methodology"')
+    expect(full).not.toMatch(/Illustration only|NaN|undefined/)
+    store.results = {}
+    expect((await render(overview)).split('Illustration only')).toHaveLength(5)
+  })
+
+  it('give each study its question, its results and its method, or say what is missing', async () => {
+    for (const x of STUDIES) {
+      store.results = SAMPLE
+      const html = await render(await PAGES[x.anchor]())
+      expect(html).toContain(`>${x.title}</h1>`)
+      expect(html).toContain(NOTES.find(n => n.id === x.anchor)!.question)
+      expect(html).toContain('Methodology and validation</h2>')
+      expect(html).toContain(`href="/methodology#${x.anchor}"`)
+      expect(html).not.toMatch(/NaN|undefined|AWAITING DATA/)
+      store.results = {}
+      expect(await render(await PAGES[x.anchor]())).toContain('AWAITING DATA')
+    }
   })
 })

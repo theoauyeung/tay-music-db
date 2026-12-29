@@ -75,15 +75,20 @@ function Progress({ rows, rule }: { rows: Requirement[] | null; rule: string }) 
         </dl>
       ) : <p>The counts could not be loaded just now.</p>}
       <p><strong>Then it has to pass a test.</strong> {rule}</p>
+      <p>The amounts needed are provisional, and an imported Spotify history counts towards them. Reaching them starts the testing of a model; it does not publish one.</p>
     </div>
   )
 }
 
+/** Empty axes for a study, without any data in them. */
+export function EmptyFrame({ feature, today }: { feature: Study['feature']; today: string }) {
+  return feature === 'obsession_analysis' ? <ObsessionFrame />
+    : feature === 'musical_universe' ? <UniverseFrame />
+      : feature === 'wrapped_forecast' ? <ForecastFrame today={today} /> : <StatesFrame />
+}
+
 export function EmptyStudy({ study, rows, rule, today }: { study: Study; rows: Requirement[] | null; rule: string; today: string }) {
   const wide = study.feature === 'musical_universe' || study.feature === 'listening_states'
-  const frame = study.feature === 'obsession_analysis' ? <ObsessionFrame />
-    : study.feature === 'musical_universe' ? <UniverseFrame />
-      : study.feature === 'wrapped_forecast' ? <ForecastFrame today={today} /> : <StatesFrame />
   const words = (
     <div className={s.words}>
       <h3 className={s.label}>WHAT IT WILL SHOW</h3><p>{study.reveals}</p>
@@ -91,7 +96,7 @@ export function EmptyStudy({ study, rows, rule, today }: { study: Study; rows: R
       <p><Link href={`/observatory/preview#${study.anchor}`} className={s.link}>See the design with sample data</Link></p>
     </div>
   )
-  const figure = <Figure caption="AWAITING DATA"><div className={wide ? s.frameWide : s.frame}>{frame}</div></Figure>
+  const figure = <Figure caption="AWAITING DATA"><div className={wide ? s.frameWide : s.frame}><EmptyFrame feature={study.feature} today={today} /></div></Figure>
   return wide
     ? <>{figure}<div className={s.emptyPair}>{words}<Progress rows={rows} rule={rule} /></div></>
     : <div className={study.feature === 'wrapped_forecast' ? `${s.emptyPair} ${s.flip}` : s.emptyPair}><div>{words}</div><div>{figure}<Progress rows={rows} rule={rule} /></div></div>

@@ -3,8 +3,8 @@
 import { useState } from 'react'
 import { Artwork } from '@/app/components/Artwork'
 import type { StatesResult } from '@/analytics/site/observatory/schemas'
-import { DataTable, day, Figure, INK, MUTED, pct, RULE } from './parts'
-import s from './observatory.module.css'
+import { DataTable, day, Figure, INK, MUTED, pct, RULE } from '@/app/observatory/parts'
+import s from '@/app/observatory/observatory.module.css'
 
 const W = 1120, LEFT = 150, LANE = 40
 

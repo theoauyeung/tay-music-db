@@ -25,16 +25,22 @@ async function local(folder: string, feature: Feature): Promise<Envelope | null>
   return e && { ...e, validation: draft.validation }
 }
 
-/** One published result, or null when there is none or it cannot be read. */
-export async function loadResult<F extends Feature>(feature: F): Promise<Envelope<F> | null> {
+/**
+ * One published result, or null when there is none. Throws when the storage does not answer:
+ * visitors to a page prepared ahead then keep the one made before.
+ */
+export async function readResult<F extends Feature>(feature: F): Promise<Envelope<F> | null> {
   const folder = process.env.OBSERVATORY_LOCAL
-  try {
-    return (folder ? await local(folder, feature) : publishable(feature, await saved(feature))) as Envelope<F> | null
-  } catch (err) { console.error(`Observatory result ${feature} could not be read`, err); return null }
+  return (folder ? await local(folder, feature) : publishable(feature, await saved(feature))) as Envelope<F> | null
 }
 
-/** Results for the Observatory page. One that cannot be read is left out, and its study shows as still collecting. */
+/** One published result, or null when there is none or it cannot be read. */
+export async function loadResult<F extends Feature>(feature: F): Promise<Envelope<F> | null> {
+  try { return await readResult(feature) } catch (err) { console.error(`Observatory result ${feature} could not be read`, err); return null }
+}
+
+/** All results, for the overview. One that is not published is left out, and its study shows as still collecting. Throws like readResult. */
 export async function loadResults(): Promise<Results> {
-  const found = await Promise.all(LIVE.map(async feature => [feature, await loadResult(feature)] as const))
+  const found = await Promise.all(LIVE.map(async feature => [feature, await readResult(feature)] as const))
   return Object.fromEntries(found.filter(([, e]) => e)) as Results
 }

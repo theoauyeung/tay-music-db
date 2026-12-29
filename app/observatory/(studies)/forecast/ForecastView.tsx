@@ -3,8 +3,8 @@
 import { useState, type PointerEvent } from 'react'
 import { Artwork } from '@/app/components/Artwork'
 import type { ForecastResult } from '@/analytics/site/observatory/schemas'
-import { Choice, DataTable, day, dayIndex, Figure, INK, MUTED, num, pct, RULE } from './parts'
-import s from './observatory.module.css'
+import { Choice, DataTable, day, dayIndex, Figure, INK, MUTED, num, pct, RULE } from '@/app/observatory/parts'
+import s from '@/app/observatory/observatory.module.css'
 
 const W = 1120, H = 360, BASE = 326, TOP = 24, LEFT = 48
 const BAND90 = '#E3DFD4', BAND50 = '#C9C4B6'

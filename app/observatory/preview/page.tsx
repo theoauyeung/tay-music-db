@@ -23,15 +23,15 @@ export default function ObservatoryPreview() {
         <main>
           <section className={s.opening}>
             <div>
-              <h1>The Observatory</h1>
-              <p className={s.subtitle}>An ongoing study of a changing musical identity.</p>
+              <h1>The Observatory.</h1>
+              <p className={s.subtitle}>An exploration of the patterns behind personal musical taste.</p>
             </div>
             <div className={s.contents}>
               <p>How each study will look once it has results, set in an imaginary September 2030.</p>
               <ol>{STUDIES.map(x => <li key={x.anchor}><a href={`#${x.anchor}`}>{x.title}</a><span>Sample</span></li>)}</ol>
             </div>
           </section>
-          {STUDIES.map((study, i) => <StudySection key={study.anchor} study={study} number={i + 1} sample>{studyResult(study.feature, SAMPLE)}</StudySection>)}
+          {STUDIES.map(study => <StudySection key={study.anchor} study={study}>{studyResult(study.feature, SAMPLE)}</StudySection>)}
         </main>
       </div>
     </>

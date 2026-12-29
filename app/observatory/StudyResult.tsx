@@ -1,10 +1,10 @@
 import type { Feature, Results } from '@/analytics/site/observatory/schemas'
-import { ForecastView } from './ForecastView'
-import { ObsessionView } from './ObsessionView'
-import { StatesView } from './StatesView'
-import { UniverseView } from './UniverseView'
+import { ForecastView } from './(studies)/forecast/ForecastView'
+import { ObsessionView } from './(studies)/obsession/ObsessionView'
+import { StatesView } from './(studies)/states/StatesView'
+import { UniverseView } from './(studies)/universe/UniverseView'
 
-/** The finished form of a study, or null when it has no result. The live page and the preview both draw from here. */
+/** The finished form of a study, or null when it has no result. The study pages and the preview both draw from here. */
 export function studyResult(feature: Feature, results: Results) {
   if (feature === 'obsession_analysis') {
     const e = results.obsession_analysis

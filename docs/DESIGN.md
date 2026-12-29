@@ -168,8 +168,11 @@ An introduction and the definitive hundred, at `/about`, reached by the small bu
 
 ### The Observatory
 
-A research publication in four studies, at `/observatory`. Same palette, type and rules as the period pages.
+A research publication in four studies. Same palette, type and rules as the period pages. Code: `app/observatory/`.
 
+- **Pages.** An overview at `/observatory` and one page per study: `/observatory/obsession`, `/universe`, `/forecast`, `/states`. A second row of navigation, under the masthead, stays in view on all of them; the open page is underlined. On a phone its names are shortened to fit one line. Older links such as `/observatory#universe` lead to the new page.
+- **Overview.** Two by two, divided by thin rules. Each study has its field, one sentence and a small drawing of its published result (`Miniature.tsx`). Without a result the drawing is an empty frame and says so.
+- **A study's page** shares only its frame with the others (`StudyPage.tsx`): title and research question, then the results, then methodology and validation, taken from the research note and the stored evaluation. What comes between is the study's own, in its folder under `(studies)/`.
 - Each study is numbered and opens with a serif title and an italic question. Each has its own layout: portrait and timeline, network map, large numeral and fan chart, lanes and profiles.
 - Charts are ink on ivory. Two data colours are allowed: rust (`#99482F`) for a fitted curve over observed bars, and the four community colours of the network (`#99482F`, `#195C8D`, `#B99246`, `#BC79A6`), which were checked for colour-blind separation. Never more than four communities; the rest stay grey. Names always accompany the colours.
 - Observed figures are solid; projected ones are dashed or shown as a band, and labelled.
@@ -179,7 +182,7 @@ A research publication in four studies, at `/observatory`. Same palette, type an
 
 ### Methodology
 
-How the figures are made, at `/methodology`. Code: `app/methodology/`, `app/research/`. Reached from the homepage, below the flowchart, and from "How it works" links in Musical Eras and the Observatory; it is not in the navigation.
+How the figures are made, at `/methodology`. Code: `app/methodology/`, `app/research/`. Reached from the overview and the study pages of the Observatory and from "How it works" in Musical Eras; it is neither in the navigation nor on the homepage.
 
 - Six research notes in one fixed order: question, model type, methodology, formulas, validation, results, limitations. The label over each title says whether the method is in use, in development or proposed.
 - Formulas are typeset on the server with KaTeX. On a phone a long one scrolls sideways.

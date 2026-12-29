@@ -3,8 +3,8 @@
 import { useMemo, useState } from 'react'
 import { Artwork } from '@/app/components/Artwork'
 import type { NetworkKind, UniverseResult } from '@/analytics/site/observatory/schemas'
-import { Choice, COMMUNITY_COLORS, DataTable, day, Figure, FAINT, INK, IVORY, MUTED, num, pct } from './parts'
-import s from './observatory.module.css'
+import { Choice, COMMUNITY_COLORS, DataTable, day, Figure, FAINT, INK, IVORY, MUTED, num, pct } from '@/app/observatory/parts'
+import s from '@/app/observatory/observatory.module.css'
 
 const W = 1000, H = 620
 const KINDS: ReadonlyArray<readonly [NetworkKind, string]> = [['session', 'Played together'], ['collaboration', 'Recorded together'], ['similarity', 'Sound alike']]

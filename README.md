@@ -60,11 +60,11 @@ Four studies, fitted again every week. A result is published only after its mode
 
 <table>
 <tr>
-<td width="50%" valign="top"><img src="docs/readme/forecast.png" alt="Wrapped Forecast: a projected total for the year, and a line of minutes that continues as a dashed forecast with a widening range."></td>
+<td width="50%" valign="top"><img src="docs/readme/forecast.png" alt="Year-End Forecast: a projected total for the year, and a line of minutes that continues as a dashed forecast with a widening range."></td>
 <td width="50%" valign="top"><img src="docs/readme/states.png" alt="Listening States: a timeline showing which of four kinds of listening each week belonged to."></td>
 </tr>
 <tr>
-<td valign="top"><b>Study 3, Wrapped Forecast.</b> The year's total and rankings before the year is over, always with a range.</td>
+<td valign="top"><b>Study 3, Year-End Forecast.</b> The year's total and rankings before the year is over, always with a range.</td>
 <td valign="top"><b>Study 4, Listening States.</b> The few modes that listening keeps returning to, and what tends to follow.</td>
 </tr>
 </table>
@@ -247,7 +247,7 @@ app/                    The UI
   [period]/page.tsx     Dashboard (monthly/weekly)
   yearly/               The Annual Edition; preview/ shows its design with invented data
   lifetime/             All-time rankings, one fixed edition a year
-  observatory/          The Observatory; preview/ shows its design with invented data
+  observatory/          The Observatory: (studies)/ has the overview and one page per study; preview/ shows the design with invented data
   admin/                Artwork admin page
   components/           Shared page components
   api/                  API routes: stats, rotation, eras, issues, sync, config
