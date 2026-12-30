@@ -55,11 +55,11 @@ configuration model, Leiden. Still open: embeddings from the order of plays, nam
 Passes when: communities reappear after resampling sessions (adjusted Rand index of at
 least 0.6). Artist links must come from stored credits, never from album credits.
 
-**3. Listening States.** Needs about 40 weeks, since a week is one observation.
-Start: Gaussian mixture on weekly features. Then: hidden Markov model, kept only if it
-beats the mixture on unseen weeks. Built: the hidden Markov model, which beats the mixture.
-Passes when: random restarts agree (adjusted Rand index of at least 0.7) and each state
-has occurred at least three times. Names are written by hand after that.
+**3. Listening States.** Needs about 300 sessions. Built first as a hidden Markov model of
+weeks, then replaced by archetypal analysis of sessions: the experiments are in
+`analytics/models/observatory/listening_states_exploration.ipynb`.
+Passes when: separate halves of the weeks give the same archetypes, and a hidden
+measurement is told in unseen weeks. Still open: how it does on listening after 2026.
 
 **4. Wrapped Forecast.** Last, because it needs a whole year and past months to replay.
 Start: the year's daily average carried forward, as the baseline to beat. Then:

@@ -1,32 +1,40 @@
 """
-Listening States. Version 1: a Gaussian hidden Markov model of weeks.
+Listening States. Version 2: archetypal analysis of listening sessions.
 
 THE QUESTION
-    Does listening keep returning to a few recognisable modes?
+    Which dimensions characterise the way I engage with music, and how do they change?
 
-WHAT DESCRIBES A WEEK
-    How music was heard, never who was playing: see FEATURES and week_table().
+WHAT IS DESCRIBED
+    A session: music without a silence of more than half an hour, of five plays or more.
+    Only HOW it was heard is measured (FEATURES), never who was playing or when. All seven
+    measurements can be made from Spotify's export and from ListenBrainz alike.
 
 THE MODEL
-    Every full week belongs to one hidden state, and the state of one week affects
-    the next. Each state has its own average and spread for every feature. With so few
-    weeks, spreads are pulled a little towards the archive's own (PULL).
+    Four archetypes: extremes, each a mixture of real sessions. Every session is a mixture of
+    the four, in shares that add up to 1. They are reference points along a continuous
+    spectrum. They are not types of session, and no session is put into one.
 
-HOW MANY STATES
-    Learned: two to five are tried. Those that come back from other starting points and
-    recur are kept, and the one that describes unseen weeks best is chosen. The last
-    run's number stays unless another is clearly better, so the page does not flicker.
+KEEPING THE YEARS COMPARABLE
+    The archetypes, the scale of the features and the limit for "does not fit" are learned once,
+    from everything up to LEARN_UNTIL, and then frozen. They are kept with the result, in private
+    storage, and read back by the next run, so finished years do not change when new plays arrive.
+    Before LEARN_UNTIL has passed they are provisional and learned again in every run.
+    To make a new version on purpose: raise VERSION and LEARN_UNTIL. All years are then recalculated.
+
+NOTICING SOMETHING NEW
+    By definition 5% of ordinary sessions do not fit the frozen archetypes. A quarter with clearly
+    more sets off an alarm. One is a reason to look, two in a row are a reason for a new version.
+
+BESIDE THE MODEL
+    Album playing and repeats are counted directly. These numbers never depend on a version.
 
 VALIDATION
-    - The same states from other random starting points, and with weeks left out.
-    - Unseen weeks described better than by one average state, and better than by a
-      Gaussian mixture, which is the same model blind to the order of weeks.
-    - Known states recovered from simulated weeks.
-    - Every state has come back at least three times.
+    - The same archetypes from separate halves of the weeks, and without the most unusual sessions.
+    - A hidden feature of an unseen session is told from the others better than by the average.
+    - Three factors, a different method, see the same differences between sessions.
+    - Known archetypes are recovered from invented sessions.
 
-NAMES
-    States are named by hand, in NAMES, only after they have been found. An ID stays with
-    its state when the model is fitted again, because states are matched to the last run's.
+The experiments behind these choices are in listening_states_exploration.ipynb, sections 9 to 12.
 
 Run from analytics/models:
     python -m observatory.listening_states [result.json]
@@ -36,360 +44,508 @@ from __future__ import annotations
 import datetime
 import json
 import sys
+from bisect import bisect_left
 from collections import Counter, defaultdict
 from itertools import permutations
+from math import comb
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import numpy as np
 
-from .contracts import StatesResult, check_envelope
+from .contracts import VERSIONS, ArchetypesResult, Definition, Music, Period, check_envelope
 
 FEATURE = "listening_states"
+STORED = "listening_sessions.json"             # its file in private storage. The weekly model was in listening_states.json
+VERSION = 1                                    # of the archetypes, see KEEPING THE YEARS COMPARABLE
+LEARN_UNTIL = datetime.date(2026, 12, 31)
 
-# State ID: (name, description). Written by hand.
-NAMES: dict[str, tuple[str, str | None]] = {
-    "s1": ("Obsession", "A few artists and a lot of repeats, often late at night."),
-    "s2": ("After Hours", "A wider mix of artists, more late nights and few mornings."),
-    "s3": ("Routine", "Many different artists, more mornings and few late nights."),
-    "s4": ("Discovery", "Albums played in order, and more artists heard for the first time."),
-    "s5": ("Quiet", "The least music, in short sittings."),
+SILENCE = 30 * 60     # seconds without music that end a session
+FEWEST = 5            # plays a session needs before it says anything about habits
+WARMUP = 90           # days at the start in which everything still looks new
+DAY = 86_400
+
+FEATURES = ["New songs", "New artists", "Known songs", "Known artists", "Heavy rotation", "Artist variety", "Album in order"]
+SHARES = [0, 1, 5, 6]  # the features between 0 and 1, see prepare()
+
+# Archetype ID: (name, description). Which archetype gets which ID follows from its profile, see name_archetypes()
+NAMES = {
+    "selection": ("Selection", "Many different artists, already known, and not what was on repeat that week."),
+    "rotation": ("Rotation", "Songs and artists heard often in the last days and months."),
+    "discovery": ("Discovery", "Songs and artists heard for the first time."),
+    "immersion": ("Immersion", "Few artists, with albums played in order."),
 }
+IDS = list(NAMES)
+K = len(IDS)
 
-FEATURES = ["Listening time", "Variety of artists", "Repeated songs", "New artists", "Albums in order", "Length of sittings", "Late nights", "Mornings"]
-SILENCE = 30 * 60   # seconds without music that end a sitting
-WARMUP = 4          # weeks in which every artist still looks new, used only to learn who is known
-SHORTEST = 60       # minutes a week needs before it says anything about habits
-COUNTS = (2, 3, 4, 5)
-STARTS = 12         # random starting points per fit; the likeliest result is kept
-PULL = 4            # imaginary weeks with the archive's own spread, added to every state
-FOLDS = 8           # stretches of weeks hidden in turn
-SAME = 0.7          # adjusted Rand index at which two sets of states count as the same
-SAME_WITHOUT = 0.6  # the same, when an eighth of the weeks is left out
-RETURNS = 3         # separate stays a state needs
-
-
-# ─── Step 1: describe each week ──────────────────────────────────────────────
-
-def week_table(listens: list[dict], credits: list[dict], timezone: str, today: datetime.date) -> tuple[list[datetime.date], np.ndarray]:
-    """Mondays of the full weeks, and one row of FEATURES for each. `listens` have been through lib.identity."""
-    zone, plays = ZoneInfo(timezone), []
-    for l in listens:
-        end = datetime.datetime.fromisoformat(l["listened_at"].replace("Z", "+00:00"))
-        plays.append((end, end.astimezone(zone), l))
-    plays.sort(key=lambda p: (p[0], p[2]["id"]))
-    shares, first = defaultdict(list), {}
-    for c in credits:
-        shares[c["listen_id"]].append((c["artist_key"], c["share"]))
-
-    weeks, before = defaultdict(list), None
-    sitting = 0
-    for end, local, l in plays:
-        minutes = l["ms"] / 60_000
-        gap = None if before is None else (end - before[0]).total_seconds() - minutes * 60
-        if gap is None or gap > SILENCE:
-            sitting += 1
-            before = None
-        monday = local.date() - datetime.timedelta(days=local.weekday())
-        artists = shares[l["id"]] or [(l["artist_name"].lower(), 1.0)]
-        for a, _ in artists:
-            first.setdefault(a, monday)
-        in_order = before is not None and l["album_key"] is not None and l["album_key"] == before[1]["album_key"] and l["song_key"] != before[1]["song_key"]
-        weeks[monday].append({
-            "minutes": minutes, "song": l["song_key"], "artists": artists, "hour": local.hour, "sitting": sitting,
-            "in_order": in_order, "new": first[artists[0][0]] == monday,
-        })
-        before = (end, l)
-
-    enough = sorted(w for w, p in weeks.items() if sum(x["minutes"] for x in p) >= SHORTEST)
-    if not enough:
-        return [], np.zeros((0, len(FEATURES)))
-    begin = enough[0] + datetime.timedelta(weeks=1 + WARMUP)  # a few stray plays start nothing, and the first week may be half a week
-    this_week = today - datetime.timedelta(days=today.weekday())
-    kept = [w for w in enough if begin <= w < this_week]
-    return kept, np.array([describe(weeks[w]) for w in kept])
+STARTS = 8            # random starting points; the best result is kept
+FACTORS = 3
+UNUSUAL = 0.05        # share of ordinary sessions that do not fit, by definition
+ALARM = 2.5           # standard errors above UNUSUAL that set off the alarm
+FEWEST_IN_QUARTER = 30
+RESAMPLES = 1000
+MOSTLY = 0.5          # share of an archetype above which a session is not mixed; share of plays in order that makes an album session
+FEWEST_DAYS = 3       # days on which an artist or album must have been heard to be named
+AVERAGE_MINUTES = 120 # of ordinary listening, added before two shares are compared, so that a few plays cannot look like a strong link
+FEWEST_SESSIONS = 300
 
 
-def describe(plays: list[dict]) -> list[float]:
-    """FEATURES for one week. Amounts are logarithms and small shares square roots, so that one extreme week weighs less."""
-    minutes, n = sum(p["minutes"] for p in plays), len(plays)
-    by_artist = Counter()
-    for p in plays:
-        for a, share in p["artists"]:
-            by_artist[a] += p["minutes"] * share
-    part = np.array([v for v in by_artist.values() if v > 0]) / sum(by_artist.values())
-    return [
-        np.log(minutes),
-        -(part * np.log(part)).sum(),
-        1 - len({p["song"] for p in plays}) / n,
-        np.sqrt(sum(p["new"] for p in plays) / n),
-        np.sqrt(sum(p["in_order"] for p in plays) / n),
-        np.log(minutes / len({p["sitting"] for p in plays})),
-        sum(p["hour"] >= 22 or p["hour"] < 5 for p in plays) / n,
-        sum(5 <= p["hour"] < 12 for p in plays) / n,
-    ]
+# ─── Step 1: sessions, and how each was heard ────────────────────────────────
+
+def moment(text: str) -> float:
+    at = datetime.datetime.fromisoformat(text.replace("Z", "+00:00"))
+    return (at if at.tzinfo else at.replace(tzinfo=datetime.timezone.utc)).timestamp()
 
 
-def standardise(x: np.ndarray, like: np.ndarray | None = None) -> np.ndarray:
-    like = x if like is None else like
-    return (x - like.mean(axis=0)) / np.maximum(like.std(axis=0), 1e-6)
+def span(l: dict) -> tuple[float, float]:
+    """When a play began and ended. The clock rules of lib.listening_time: Last.fm logs the start, all others the end."""
+    seconds = l["ms"] / 1000
+    if not l.get("measured_ts") and "lastfm" in (l.get("client") or "").lower():
+        start = moment(l["listened_at"])
+        return start, start + seconds
+    end = moment(l.get("measured_ts") or l["listened_at"])
+    return end - seconds, end
 
 
-# ─── Step 2: infer the hidden states ─────────────────────────────────────────
-
-def log_density(z: np.ndarray, mean: np.ndarray, var: np.ndarray) -> np.ndarray:
-    """How typical every week is of every state, for many fits at once: [fit, week, state]."""
-    away = (z[None, :, None, :] - mean[:, None]) ** 2 / var[:, None]
-    return -0.5 * (away + np.log(2 * np.pi * var[:, None])).sum(axis=3)
-
-
-def pass_through(density: np.ndarray, begins: np.ndarray, start: np.ndarray, move: np.ndarray):
-    """Forward-backward: chance of each state in each week, expected moves, and the log-likelihood.
-
-    `begins` marks weeks that do not follow the one before, because weeks between them are hidden."""
-    fits, n, k = density.shape
-    most = density.max(axis=2, keepdims=True)
-    here = np.exp(density - most)
-    ahead, size = np.zeros_like(here), np.zeros((fits, n))
-    for t in range(n):
-        a = start if begins[t] else np.einsum("fi,fij->fj", ahead[:, t - 1], move)
-        a = a * here[:, t]
-        size[:, t] = a.sum(axis=1)
-        ahead[:, t] = a / size[:, t, None]
-    back, moves = np.ones_like(here), np.zeros((fits, k, k))
-    for t in range(n - 2, -1, -1):
-        if not begins[t + 1]:
-            q = here[:, t + 1] * back[:, t + 1] / size[:, t + 1, None]
-            moves += ahead[:, t, :, None] * move * q[:, None]
-            back[:, t] = np.einsum("fij,fj->fi", move, q)
-    return ahead * back, moves, np.log(size).sum(axis=1) + most[:, :, 0].sum(axis=1)
-
-
-def fit(z: np.ndarray, k: int, rng, ordered: bool = True, begins: np.ndarray | None = None, starts: int = STARTS, rounds: int = 80) -> dict:
-    """Expectation-maximisation from many random starts at once. Not `ordered`: a Gaussian mixture."""
-    n, d = z.shape
-    begins = np.arange(n) == 0 if begins is None else begins
-    mean = np.stack([z[rng.choice(n, k, replace=False)] for _ in range(starts)])
-    var, start = np.ones((starts, k, d)), np.full((starts, k), 1 / k)
-    move = np.tile(0.7 * np.eye(k) + 0.3 / k if ordered else np.full((k, k), 1 / k), (starts, 1, 1))
-    before = -np.inf
-    for _ in range(rounds):
-        chance, moves, fits = pass_through(log_density(z, mean, var), begins, start, move)
-        if np.all(fits - before < 1e-3):
+def without_strays(plays: list[dict]) -> list[dict]:
+    """A few plays from years before the archive really begins would use up the warm-up."""
+    begin = 0
+    for i in range(1, len(plays)):
+        if i >= 50:
             break
-        before = fits
-        weight = chance.sum(axis=1)[..., None] + 1e-9
-        mean = np.einsum("fnk,nd->fkd", chance, z) / weight
-        spread = np.einsum("fnk,nd->fkd", chance, z ** 2) - weight * mean ** 2
-        var = np.maximum((spread + PULL) / (weight + PULL), 0.05)
-        start = weight[..., 0] / weight[..., 0].sum(axis=1, keepdims=True)
-        move = (moves + 1) / (moves + 1).sum(axis=2, keepdims=True) if ordered else np.repeat(start[:, None], k, axis=1)
-    fits = pass_through(log_density(z, mean, var), begins, start, move)[2]
-    b = int(np.argmax(fits))
-    return {"mean": mean[b], "var": var[b], "start": start[b], "move": move[b]}
+        if plays[i]["start"] - plays[i - 1]["end"] > WARMUP * DAY:
+            begin = i
+    return plays[begin:]
 
 
-def read(z: np.ndarray, m: dict, begins: np.ndarray | None = None) -> tuple[np.ndarray, float]:
-    """Chance of each state in each week, and the log-likelihood of the weeks."""
-    begins = np.arange(len(z)) == 0 if begins is None else begins
-    chance, _, fits = pass_through(log_density(z, m["mean"][None], m["var"][None]), begins, m["start"][None], m["move"][None])
-    return chance[0], float(fits[0])
+def different_among_five(names: list[str]) -> float:
+    """Different artists to expect among five random plays. A long session does not look varied only because it is long."""
+    n = len(names)
+    return sum(1 - comb(n - c, 5) / comb(n, 5) for c in Counter(names).values())
 
 
-# ─── Step 3: test, and choose how many ───────────────────────────────────────
+def sessions_of(listens: list[dict], credits: list[dict], timezone: str) -> list[dict]:
+    """Every session with FEWEST plays or more after the warm-up. `listens` have been through lib.identity."""
+    zone, lead = ZoneInfo(timezone), {}
+    for c in credits:
+        if c["role"] == "primary":
+            lead.setdefault(c["listen_id"], c["artist_key"])
+    plays = []
+    for l in listens:
+        start, end = span(l)
+        plays.append({"id": l["id"], "start": start, "end": end, "minutes": l["ms"] / 60_000, "measured": bool(l.get("measured_ts")), "title": l["track_name"], "artist": l["artist_name"], "record": l.get("album_name"), "song": l["song_key"], "album": l["album_key"], "lead": lead.get(l["id"]) or l["artist_name"].lower()})
+    plays = without_strays(sorted(plays, key=lambda p: (p["end"], p["id"])))
+    if not plays:
+        return []
 
-def agreement(a: np.ndarray, b: np.ndarray) -> float:
-    """Adjusted Rand index: 1 for the same groups, 0 for no more agreement than chance."""
-    table = np.zeros((a.max() + 1, b.max() + 1))
-    np.add.at(table, (a, b), 1)
-    pairs = lambda v: (v * (v - 1) / 2).sum()
-    rows, columns = pairs(table.sum(axis=1)), pairs(table.sum(axis=0))
-    chance = rows * columns / pairs(np.array([len(a)]))
-    most = (rows + columns) / 2
-    return 1.0 if most == chance else float((pairs(table) - chance) / (most - chance))
+    grouped, latest = [], None
+    for p in plays:
+        if latest is None or p["start"] - latest > SILENCE:
+            grouped.append([])
+        grouped[-1].append(p)
+        latest = p["end"] if latest is None else max(latest, p["end"])
+
+    starts = {"song": defaultdict(list), "lead": defaultdict(list)}
+    for p in plays:
+        for kind, times in starts.items():
+            times[p[kind]].append(p["start"])
+    for times in starts.values():
+        for t in times.values():
+            t.sort()
+
+    def earlier(kind: str, key: str, opened: float, days: int | None = None) -> int:
+        """Plays before the session opened. It looks only backwards, and never at the session itself."""
+        t = starts[kind][key]
+        return bisect_left(t, opened) - (bisect_left(t, opened - days * DAY) if days else 0)
+
+    local = lambda at: datetime.datetime.fromtimestamp(at, zone).date()
+    first_day, out = local(min(p["start"] for p in plays)) + datetime.timedelta(days=WARMUP), []
+    for played in grouped:
+        opened = min(p["start"] for p in played)
+        day, n = local(opened), len(played)
+        if n < FEWEST or day < first_day:
+            continue
+        in_order = sum(b["album"] is not None and b["album"] == a["album"] and b["song"] != a["song"] for a, b in zip(played, played[1:]))
+        out.append({
+            "opened": opened, "day": day, "week": day - datetime.timedelta(days=day.weekday()), "plays": played,
+            "repeats": n - len({p["song"] for p in played}), "in_order": in_order,
+            "x": [
+                sum(earlier("song", p["song"], opened) == 0 for p in played) / n,
+                sum(earlier("lead", p["lead"], opened) == 0 for p in played) / n,
+                float(np.mean([np.log1p(earlier("song", p["song"], opened, 90)) for p in played])),
+                float(np.mean([np.log1p(earlier("lead", p["lead"], opened, 90)) for p in played])),
+                float(np.mean([np.log1p(earlier("song", p["song"], opened, 7)) for p in played])),
+                different_among_five([p["lead"] for p in played]),
+                in_order / (n - 1),
+            ],
+            # The same seven in units anybody can read, only for explaining: the model never sees them
+            "plain": [
+                sum(earlier("song", p["song"], opened) == 0 for p in played) / n,
+                sum(earlier("lead", p["lead"], opened) == 0 for p in played) / n,
+                float(np.median([earlier("song", p["song"], opened, 90) for p in played])),
+                float(np.median([earlier("lead", p["lead"], opened, 90) for p in played])),
+                sum(earlier("song", p["song"], opened, 7) > 0 for p in played) / n,
+                different_among_five([p["lead"] for p in played]),
+                in_order / (n - 1),
+            ],
+        })
+    return sorted(out, key=lambda s: s["opened"])
 
 
-def stays(labels: np.ndarray) -> list[tuple[int, int, int]]:
-    """Unbroken stays: (state, first week, number of weeks)."""
-    edges = [0, *(np.flatnonzero(np.diff(labels)) + 1), len(labels)]
-    return [(int(labels[a]), int(a), int(b - a)) for a, b in zip(edges, edges[1:])]
+def prepare(x: np.ndarray) -> np.ndarray:
+    """Shares are stretched near 0 and 1, so that a few extreme sessions weigh less."""
+    x = np.array(x, dtype=float).reshape(-1, len(FEATURES))
+    x[:, 5] = (x[:, 5] - 1) / 4                # 1 to 5 artists among five plays
+    x[:, SHARES] = np.arcsin(np.sqrt(np.clip(x[:, SHARES], 0, 1)))
+    return x
 
 
-def returns(labels: np.ndarray, k: int) -> int:
-    """Separate stays of the state that has the fewest."""
-    counts = Counter(s for s, _, _ in stays(labels))
-    return min(counts[s] for s in range(k))
+def scale_of(x: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    return x.mean(axis=0), np.maximum(x.std(axis=0, ddof=1), 1e-6)
 
 
-def hidden_weeks(x: np.ndarray, k: int, ordered: bool = True) -> tuple[np.ndarray, list[np.ndarray]]:
-    """Log-likelihood of each hidden stretch under a model that never saw it, and that model's states for the weeks it did see."""
-    scores, seen = [], []
-    for f, hidden in enumerate(np.array_split(np.arange(len(x)), FOLDS)):
-        rest = np.setdiff1d(np.arange(len(x)), hidden)
-        z = standardise(x, x[rest])  # scaled without the hidden weeks as well
-        begins = np.diff(rest, prepend=-2) != 1
-        m = fit(z[rest], k, np.random.default_rng(f), ordered, begins)
-        scores.append(read(z[hidden], m)[1])
-        seen.append((rest, read(z[rest], m, begins)[0].argmax(axis=1)))
-    return np.array(scores), seen
+# ─── Step 2: archetypal analysis (Cutler and Breiman, 1994) ──────────────────
+
+def mixture(x: np.ndarray, archetypes: np.ndarray) -> np.ndarray:
+    """Each session as the mixture of the archetypes nearest to it. Exact: every combination is tried, and the best without a negative share wins."""
+    k, n = len(archetypes), len(x)
+    inner, toward = archetypes @ archetypes.T, x @ archetypes.T
+    best, out = np.full(n, np.inf), np.zeros((n, k))
+    for code in range(1, 2 ** k):
+        on = [j for j in range(k) if code >> j & 1]
+        q = len(on)
+        system = np.ones((q + 1, q + 1))
+        system[:q, :q], system[q, q] = inner[np.ix_(on, on)] + 1e-9 * np.eye(q), 0
+        try:
+            solved = np.linalg.inv(system)
+        except np.linalg.LinAlgError:
+            continue
+        share = np.column_stack([toward[:, on], np.ones(n)]) @ solved[:, :q]
+        cost = ((share @ inner[np.ix_(on, on)]) * share).sum(axis=1) - 2 * (share * toward[:, on]).sum(axis=1)
+        take = (share >= -1e-9).all(axis=1) & (cost < best - 1e-12)
+        best[take] = cost[take]
+        out[take] = 0
+        out[np.ix_(take, on)] = np.maximum(share[take], 0)
+    return out
 
 
-def simulate(m: dict, n: int, rng) -> tuple[np.ndarray, np.ndarray]:
-    states = [rng.choice(len(m["start"]), p=m["start"])]
-    for _ in range(n - 1):
-        states.append(rng.choice(len(m["start"]), p=m["move"][states[-1]]))
-    states = np.array(states)
-    return rng.normal(m["mean"][states], np.sqrt(m["var"][states])), states
+def nearest_mixture(target: np.ndarray, points: np.ndarray) -> np.ndarray:
+    """The point nearest to `target` that is a mixture of real `points` (Lawson and Hanson's active sets, with a heavy extra row so that the shares add up to 1)."""
+    heavy = 50.0
+    e = np.vstack([points.T, np.full(len(points), heavy)])
+    gram, g = e.T @ e, e.T @ np.append(target, heavy)
+    share, on = np.zeros(len(points)), []
+    for _ in range(200):
+        pull = g - gram[:, on] @ share[on]
+        pull[on] = -np.inf
+        j = int(pull.argmax())
+        if pull[j] < 1e-6 * heavy:
+            break
+        on.append(j)
+        while on:
+            v = np.linalg.solve(gram[np.ix_(on, on)] + 1e-9 * np.eye(len(on)), g[on])
+            if (v > 0).all():
+                share[on] = v
+                break
+            now = share[on]
+            step = min(now[i] / (now[i] - v[i]) for i in range(len(on)) if v[i] <= 0)
+            share[on] = now + step * (v - now)
+            gone = [i for i in on if share[i] <= 1e-12]
+            share[gone] = 0
+            on = [i for i in on if i not in gone]
+    return share @ points / share.sum()
 
 
-def study(x: np.ndarray, k: int, repeats: int = 6) -> dict:
-    """The model with `k` states and how well it holds up."""
-    z = standardise(x)
-    fits = [fit(z, k, np.random.default_rng(100 + r)) for r in range(repeats)]
-    m = max(fits, key=lambda m: read(z, m)[1])
-    labels = read(z, m)[0].argmax(axis=1)
-    others = [read(z, o)[0].argmax(axis=1) for o in fits]
-    scores, seen = hidden_weeks(x, k)
+def fit(x: np.ndarray, k: int, rng, starts: int = STARTS, steps: int = 60) -> np.ndarray:
+    """k archetypes, one per row. Only outlying sessions can carry one, so only those are looked at."""
+    seen = (x @ rng.normal(size=(x.shape[1], 400))).argmax(axis=0)
+    far = x[np.unique(np.concatenate([seen, x.argmax(axis=0), x.argmin(axis=0)]))]
+    best, least = None, np.inf
+    for _ in range(starts):
+        z = far[[rng.integers(len(far))]]
+        while len(z) < k:                      # begin far apart
+            d = np.linalg.norm(far[:, None] - z[None], axis=2)
+            z = np.vstack([z, far[(d.sum(axis=1) * (d.min(axis=1) > 1e-9) * rng.uniform(0.6, 1, len(far))).argmax()]])
+        share, before = mixture(x, z), np.inf
+        for _ in range(steps):
+            for j in range(k):
+                weight = share[:, j]
+                if (weight ** 2).sum() < 1e-9:
+                    continue
+                others = [i for i in range(k) if i != j]
+                z[j] = nearest_mixture(weight @ (x - share[:, others] @ z[others]) / (weight ** 2).sum(), far)
+            share = mixture(x, z)
+            left = ((x - share @ z) ** 2).sum()
+            if before - left < 1e-5 * left:
+                break
+            before = left
+        if left < least:
+            best, least = z.copy(), left
+    return best
+
+
+def name_archetypes(z: np.ndarray) -> np.ndarray:
+    """The rows of z in the order of IDS: the most album playing, the most new artists, the most heavy rotation, and the one that remains."""
+    row, free = {}, list(range(len(z)))
+    for name, feature in (("immersion", "Album in order"), ("discovery", "New artists"), ("rotation", "Heavy rotation")):
+        row[name] = max(free, key=lambda i: z[i, FEATURES.index(feature)])
+        free.remove(row[name])
+    row["selection"] = free[0]
+    return z[[row[i] for i in IDS]]
+
+
+def outside(x: np.ndarray, z: np.ndarray) -> np.ndarray:
+    """How far each session lies from the nearest mixture of the archetypes."""
+    return np.linalg.norm(x - mixture(x, z) @ z, axis=1)
+
+
+def folds(weeks: list[datetime.date], n: int, rng) -> np.ndarray:
+    """Stretches of four weeks stay together, so that no session is judged with help from the days around it."""
+    block = np.array([w.toordinal() // 28 for w in weeks])
+    names = np.unique(block)
+    of = dict(zip(names, rng.permutation(np.arange(len(names)) % n)))
+    return np.array([of[b] for b in block])
+
+
+def learn(sessions: list[dict], provisional: bool) -> Definition:
+    rng = np.random.default_rng(VERSION)
+    raw = prepare([s["x"] for s in sessions])
+    middle, spread = scale_of(raw)
+    x = (raw - middle) / spread
+    z = name_archetypes(fit(x, K, rng))
+    # The limit comes from sessions that the archetypes had not seen
+    part, unseen = folds([s["week"] for s in sessions], 5, rng), np.zeros(len(x))
+    for f in range(5):
+        unseen[part == f] = outside(x[part == f], fit(x[part != f], K, rng, 4))
     return {
-        "k": k, "model": m, "scores": scores,
-        "restarts": float(np.mean([agreement(a, b) for i, a in enumerate(others) for b in others[:i]])),
-        "without": float(np.mean([agreement(labels[rest], found) for rest, found in seen])),
-        "returns": returns(labels, k),
+        "version": VERSION, "provisional": provisional, "learned_from": sessions[0]["day"].isoformat(), "learned_until": sessions[-1]["day"].isoformat(), "sessions": len(sessions),
+        "features": FEATURES, "middle": middle.tolist(), "spread": spread.tolist(), "archetypes": z.tolist(), "limit": float(np.quantile(unseen, 1 - UNUSUAL)),
     }
 
 
-def choose(studies: list[dict], previous: int | None) -> dict:
-    """The number of states that describes unseen weeks best, among those that hold up. The last run's stays unless clearly beaten."""
-    sound = [s for s in studies if s["restarts"] >= SAME and s["without"] >= SAME_WITHOUT and s["returns"] >= RETURNS] or studies
-    best = max(sound, key=lambda s: s["scores"].sum())
-    kept = next((s for s in sound if s["k"] == previous), None)
-    if kept is None:
-        return best
-    lead = best["scores"] - kept["scores"]
-    return best if lead.mean() > lead.std(ddof=1) / np.sqrt(len(lead)) else kept
+def definition_for(sessions: list[dict], today: datetime.date, previous: dict | None) -> Definition:
+    """The frozen archetypes of the last run, or new ones when there are none for this VERSION."""
+    old = (previous or {}).get("definition")
+    if old and old["version"] == VERSION and not old["provisional"]:
+        if old["features"] != FEATURES:
+            raise ValueError("The features changed: raise VERSION to learn new archetypes")
+        return old
+    if old and old["version"] > VERSION:
+        raise ValueError("The stored archetypes are newer than this script")
+    return learn([s for s in sessions if s["day"] <= LEARN_UNTIL], provisional=today <= LEARN_UNTIL)
+
+
+# ─── Step 3: can it be trusted? ──────────────────────────────────────────────
+
+def agreement(a: np.ndarray, b: np.ndarray) -> float:
+    """Do two sets of archetypes see the same? The correlation of their shares, for the pair that agrees least."""
+    k = a.shape[1]
+    r = np.nan_to_num(np.corrcoef(a.T, b.T)[:k, k:])
+    best = max(permutations(range(k)), key=lambda p: sum(r[i, j] for i, j in enumerate(p)))
+    return float(min(r[i, j] for i, j in enumerate(best)))
+
+
+def told(x: np.ndarray, z: np.ndarray) -> float:
+    """Each feature is hidden in turn and told from the others. 1: perfect, 0: no better than the average."""
+    guess = np.empty_like(x)
+    for j in range(x.shape[1]):
+        rest = [i for i in range(x.shape[1]) if i != j]
+        guess[:, j] = mixture(x[:, rest], z[:, rest]) @ z[:, j]
+    return float(1 - ((x - guess) ** 2).sum() / ((x - x.mean(axis=0)) ** 2).sum())
+
+
+def factor_scores(x: np.ndarray, k: int = FACTORS, rounds: int = 1000) -> np.ndarray:
+    """Factor analysis by maximum likelihood (EM). It asks what the features have in common, and knows nothing of archetypes."""
+    s = np.cov(x.T)
+    value, vector = np.linalg.eigh(s)
+    load, noise = vector[:, -k:] * np.sqrt(value[-k:]), np.diag(s) * 0.5
+    for _ in range(rounds):
+        back = load.T @ np.linalg.inv(load @ load.T + np.diag(noise))
+        spread = np.eye(k) - back @ load + back @ s @ back.T
+        load = s @ back.T @ np.linalg.inv(spread)
+        noise = np.maximum(np.diag(s - load @ back @ s), 0.01 * np.diag(s))
+    return (x - x.mean(axis=0)) @ (load.T @ np.linalg.inv(load @ load.T + np.diag(noise))).T
+
+
+def explained_by(y: np.ndarray, scores: np.ndarray) -> float:
+    design = np.column_stack([np.ones(len(scores)), scores])
+    left = y - design @ np.linalg.lstsq(design, y, rcond=None)[0]
+    return float(1 - left.var() / max(y.var(), 1e-12))
 
 
 def check(name: str, value: float, required: float) -> dict:
     return {"name": name, "value": round(float(value), 3), "required": required, "passed": bool(value >= required)}
 
 
-def validate(x: np.ndarray, s: dict) -> dict:
-    n, k = len(x), s["k"]
-    average, mixture = hidden_weeks(x, 1)[0], hidden_weeks(x, k, ordered=False)[0]
-    recovered = []
-    for r in range(8):
-        rng = np.random.default_rng(r)
-        z, truth = simulate(s["model"], n, rng)
-        z = standardise(z)
-        recovered.append(agreement(truth, read(z, fit(z, k, rng))[0].argmax(axis=1)))
+def validate(sessions: list[dict], d: Definition) -> dict:
+    """On the sessions the archetypes were learned from, so that the answer stays the same while they are frozen."""
+    rng = np.random.default_rng(100 + VERSION)
+    mine = [s for s in sessions if d["learned_from"] <= s["day"].isoformat() <= d["learned_until"]]
+    raw, weeks, z = prepare([s["x"] for s in mine]), [s["week"] for s in mine], np.array(d["archetypes"])
+    x = (raw - d["middle"]) / d["spread"]
+    shares = mixture(x, z)
+
+    def elsewhere(train: np.ndarray, starts: int = 4) -> tuple[np.ndarray, np.ndarray]:
+        """Archetypes learned from some of the sessions, with a scale of their own, and all sessions on that scale."""
+        middle, spread = scale_of(raw[train])
+        y = (raw - middle) / spread
+        return y, fit(y[train], K, rng, starts)
+
+    halves = []
+    for _ in range(4):
+        half = folds(weeks, 2, rng) == 0
+        halves.append(agreement(mixture(*elsewhere(half)), mixture(*elsewhere(~half))))
+    distance = np.einsum("ij,jk,ik->i", x - x.mean(axis=0), np.linalg.inv(np.cov(x.T)), x - x.mean(axis=0))
+    ordinary = agreement(shares, mixture(*elsewhere(distance <= np.quantile(distance, 0.95))))
+    part, hidden = folds(weeks, 5, rng), []
+    for f in range(5):
+        y, w = elsewhere(part != f)
+        hidden.append(told(y[part == f], w))
+    scores = factor_scores(x)
+    invented = rng.dirichlet(np.full(K, 0.6), 1000)
+    made = invented @ z + rng.normal(scale=0.3, size=(1000, len(FEATURES)))
     checks = [
-        check("Same states from other starting points", s["restarts"], SAME),
-        check("Same states with an eighth of the weeks left out", s["without"], SAME_WITHOUT),
-        check("Unseen weeks: gain over one average state", (s["scores"] - average).sum() / n, 0.05),
-        check("Unseen weeks: gain over ignoring their order", (s["scores"] - mixture).sum() / n, 0.05),
-        check("Known states recovered from simulated weeks", np.mean(recovered), SAME),
-        check("Separate stays of the rarest state", s["returns"], RETURNS),
+        check("Same archetypes from separate halves of the weeks", min(halves), 0.8),
+        check("Same archetypes without the most unusual sessions", ordinary, 0.8),
+        check("A hidden feature told in unseen weeks", np.mean(hidden), 0.2),
+        check("Three factors see the same differences", min(explained_by(shares[:, j], scores) for j in range(K)), 0.6),
+        check("Known archetypes recovered from invented sessions", agreement(invented, mixture(made, fit(made, K, rng, 4))), 0.9),
     ]
     return {"passed": all(c["passed"] for c in checks), "checks": checks}
 
 
-# ─── Step 4: describe the states ─────────────────────────────────────────────
+# ─── Step 4: the result ──────────────────────────────────────────────────────
 
-def match_states(weeks: list[str], labels: np.ndarray, k: int, previous: dict | None) -> list[str]:
-    """An ID for every state. One that covers the same weeks as a state of the last run keeps that ID."""
-    old = {t["week"]: t["state_id"] for t in (previous or {}).get("timeline", [])}
-    ids = sorted({s["state_id"] for s in (previous or {}).get("states", [])}, key=lambda i: int(i[1:]))
-    shared = Counter((int(s), old[w]) for w, s in zip(weeks, labels) if w in old)
-    size = max(k, len(ids))
-    options = ids + [None] * (size - len(ids))
-    best = max(permutations(options, k), key=lambda p: sum(shared[s, i] for s, i in enumerate(p))) if ids else (None,) * k
-    best = [i if i and shared[s, i] else None for s, i in enumerate(best)]
-    # New states are numbered in the order in which they first appear
-    number = max((int(i[1:]) for i in ids), default=0)
-    for s in dict.fromkeys(labels.tolist()):
-        if best[s] is None:
-            number += 1
-            best[s] = f"s{number}"
-    return best
+def quarter_of(day: datetime.date) -> datetime.date:
+    return datetime.date(day.year, 3 * ((day.month - 1) // 3) + 1, 1)
 
 
-def in_words(z: list[float]) -> str:
-    """What stands out, until somebody writes a better description."""
-    WORDS = [("more listening", "less listening"), ("more artists", "fewer artists"), ("more repeats", "fewer repeats"), ("more new artists", "fewer new artists"),
-             ("more albums in order", "fewer albums in order"), ("longer sittings", "shorter sittings"), ("more late nights", "fewer late nights"), ("more mornings", "fewer mornings")]
-    strongest = [i for i in np.argsort(-np.abs(z)) if abs(z[i]) >= 0.3][:3]
-    said = [WORDS[i][0 if z[i] > 0 else 1] for i in strongest]
-    if not said:
-        return "Close to an average week."
-    text = said[0] if len(said) == 1 else f"{', '.join(said[:-1])} and {said[-1]}"
-    return f"{text[0].upper()}{text[1:]} than usual."
+def resampled(shares: np.ndarray, weeks: list[datetime.date], rng) -> np.ndarray:
+    """The average shares in RESAMPLES imagined versions of the period. Whole weeks are drawn, because sessions of one week are alike."""
+    names, at = np.unique([w.toordinal() for w in weeks], return_inverse=True)
+    total, count = np.zeros((len(names), shares.shape[1])), np.bincount(at)
+    np.add.at(total, at, shares)
+    drawn = rng.multinomial(len(names), np.full(len(names), 1 / len(names)), RESAMPLES)
+    return drawn @ total / (drawn @ count)[:, None]
 
 
-def typical(amounts: dict, inside: set, top: int) -> list:
-    """What takes up more of the time in these weeks than in the others, by the size of the difference."""
-    here, there = Counter(), Counter()
-    for (week, key), minutes in amounts.items():
-        (here if week in inside else there)[key] += minutes
-    a, b = sum(here.values()) or 1, sum(there.values()) or 1
-    return sorted((k for k in here), key=lambda k: (-(here[k] / a - there[k] / b), str(k)))[:top]
+def standing_out(sessions: list[dict], shares: np.ndarray, credited: dict, names: dict, records: dict) -> list[Music]:
+    """Per archetype, the artists and albums that take more of its time than of all the time in these sessions.
+
+    A session that is 60% Rotation gives 60% of its minutes to Rotation. `times` is how many times larger the
+    share is than usual; with AVERAGE_MINUTES of ordinary listening mixed in, little listening stays close to 1."""
+    amounts = {"artists": defaultdict(lambda: np.zeros(K)), "albums": defaultdict(lambda: np.zeros(K))}
+    days, heard, total = defaultdict(set), defaultdict(set), np.zeros(K)
+    for n, (s, share) in enumerate(zip(sessions, shares)):
+        for p in s["plays"]:
+            given = p["minutes"] * share
+            total += given
+            for a, part in credited[p["id"]]:
+                amounts["artists"][a] += given * part
+                days[a].add(s["day"])
+                heard[a].add(n)
+            if p["album"]:
+                amounts["albums"][p["album"]] += given
+                days[p["album"]].add(s["day"])
+                heard[p["album"]].add(n)
+    out: list[Music] = []
+    for j in range(K):
+        found = {}
+        for kind, of in amounts.items():
+            rows = []
+            for key, v in of.items():
+                here, usual = v[j] / max(total[j], 1e-9), v.sum() / total.sum()
+                if here > usual and len(days[key]) >= FEWEST_DAYS:
+                    times = (v[j] + AVERAGE_MINUTES * usual) / (total[j] + AVERAGE_MINUTES) / usual
+                    rows.append((usual - here, str(key), {"share": round(float(here), 4), "usual": round(float(usual), 4), "times": round(float(times), 2), "sessions": len(heard[key]), "image_url": None}, key))
+            found[kind] = [(key, row) for _, _, row, key in sorted(rows, key=lambda x: x[:2])[:6]]
+        out.append({"artists": [{"name": names[key], **row} for key, row in found["artists"]],
+                    "albums": [{"name": records[key][0], "artist_name": records[key][1], **row} for key, row in found["albums"]]})
+    return out
 
 
-def build(listens: list[dict], credits: list[dict], timezone: str, today: datetime.date, previous: dict | None = None) -> tuple[StatesResult, dict]:
-    weeks, x = week_table(listens, credits, timezone, today)
-    if len(weeks) < 40:
-        raise ValueError("Fewer than 40 full weeks: too few to look for states")
-    studies = [study(x, k) for k in COUNTS]
-    for t in studies:
-        print(f"{t['k']} states: unseen {t['scores'].sum() / len(x):.3f}, starts {t['restarts']:.2f}, left out {t['without']:.2f}, stays {t['returns']}")
-    s = choose(studies, len(previous["states"]) if previous else None)
-    validation = validate(x, s)
-    z, k = standardise(x), s["k"]
-    chance, _ = read(z, s["model"])
-    labels, names = chance.argmax(axis=1), [w.isoformat() for w in weeks]
-    ids = match_states(names, labels, k, previous)
-    order = sorted(range(k), key=lambda i: int(ids[i][1:]))
-    runs = stays(labels)
+def mostly_album(s: dict) -> bool:
+    return s["in_order"] >= MOSTLY * (len(s["plays"]) - 1)
 
-    zone, week_of, artist_name, record = ZoneInfo(timezone), {}, {}, {}
-    by_artist, by_album = Counter(), Counter()
-    length = {}
-    for l in listens:
-        day = datetime.datetime.fromisoformat(l["listened_at"].replace("Z", "+00:00")).astimezone(zone).date()
-        w = (day - datetime.timedelta(days=day.weekday())).isoformat()
-        week_of[l["id"]], length[l["id"]] = w, l["ms"] / 60_000
-        if l["album_key"]:
-            by_album[w, l["album_key"]] += length[l["id"]]
-            record[l["album_key"]] = (l["album_name"], l["artist_name"])
+
+def build(listens: list[dict], credits: list[dict], timezone: str, today: datetime.date, previous: dict | None = None) -> tuple[ArchetypesResult, dict, list[dict]]:
+    """The result, its validation, and every session on its own for the explorer.
+
+    `genres` stays empty here: they are worked out on the site (analytics/site/eras/taxonomy.ts), so
+    data/jobs/observatory.ts fills it in from the sessions (analytics/site/observatory/behaviour.ts)."""
+    sessions = sessions_of(listens, credits, timezone)
+    if len(sessions) < FEWEST_SESSIONS:
+        raise ValueError(f"Fewer than {FEWEST_SESSIONS} sessions: too few to look for archetypes")
+    d = definition_for(sessions, today, previous)
+    validation = validate(sessions, d)
+    z, rng = np.array(d["archetypes"]), np.random.default_rng(0)
+    x = (prepare([s["x"] for s in sessions]) - d["middle"]) / d["spread"]
+    shares, unfit = mixture(x, z), outside(x, z) > d["limit"]
+    rounded = lambda v, n=3: [round(float(a), n) for a in v]
+    ranges = lambda middle, low, high: [{"share": m, "low": lo, "high": hi} for m, lo, hi in zip(rounded(middle), rounded(low), rounded(high))]
+    names = {c["artist_key"]: c["artist_name"] for c in credits}
+    records = {p["album"]: (p["record"], names.get(p["lead"], p["artist"])) for s in sessions for p in s["plays"] if p["album"]}
+    credited = defaultdict(list)
     for c in credits:
-        if c["listen_id"] in week_of:
-            by_artist[week_of[c["listen_id"]], c["artist_key"]] += length[c["listen_id"]] * c["share"]
-            artist_name[c["artist_key"]] = c["artist_name"]
-    counted = set(names)
-    by_artist, by_album = ({key: v for key, v in m.items() if key[0] in counted} for m in (by_artist, by_album))
+        credited[c["listen_id"]].append((c["artist_key"], c["share"]))
 
-    states = []
-    for i in order:
-        inside = {w for w, l in zip(names, labels) if l == i}
-        profile = z[labels == i].mean(axis=0).tolist()
-        name, description = NAMES.get(ids[i], (None, None))
-        mine = [n for state, _, n in runs if state == i]
-        states.append({
-            "state_id": ids[i], "label": name, "description": description or in_words(profile),
-            "share_of_weeks": round(len(inside) / len(weeks), 3), "average_weeks": round(float(np.mean(mine)), 1),
-            "profile": [{"feature": f, "z": round(v, 2)} for f, v in zip(FEATURES, profile)],
-            "artists": [{"name": artist_name[a], "image_url": None} for a in typical(by_artist, inside, 3)],
-            "albums": [{"name": record[a][0], "artist_name": record[a][1], "image_url": None} for a in typical(by_album, inside, 2)],
+    def groups(key) -> list[tuple]:
+        found = defaultdict(list)
+        for i, s in enumerate(sessions):
+            found[key(s)].append(i)
+        return sorted(found.items())
+
+    def period(name: str, i: list[int]) -> tuple[Period, np.ndarray]:
+        mine = [sessions[j] for j in i]
+        drawn = resampled(shares[i], [s["week"] for s in mine], rng)
+        plays, first, last = sum(len(s["plays"]) for s in mine), mine[0]["day"], mine[-1]["day"]
+        partial = name != "all" and (first > datetime.date(first.year, 1, 14) or today.year == last.year)
+        return {
+            "id": name, "start": first.isoformat(), "end": last.isoformat(), "partial": partial, "sessions": len(i),
+            "minutes": round(sum(p["minutes"] for s in mine for p in s["plays"])), "mixed": round(float((shares[i].max(axis=1) <= MOSTLY).mean()), 3),
+            "shares": ranges(shares[i].mean(axis=0), *np.quantile(drawn, [0.025, 0.975], axis=0)),
+            "album_plays": round(sum(s["in_order"] for s in mine) / (plays - len(mine)), 4), "album_sessions": sum(map(mostly_album, mine)),
+            "repeated_plays": round(sum(s["repeats"] for s in mine) / plays, 4), "music": standing_out(mine, shares[i], credited, names, records),
+        }, drawn
+
+    years = [period(str(year), i) for year, i in groups(lambda s: s["day"].year)]
+    changes = []
+    for (a, one), (b, two) in zip(years, years[1:]):
+        exact = [q["share"] - p["share"] for p, q in zip(a["shares"], b["shares"])]
+        changes.append({"before": a["id"], "after": b["id"], "shares": ranges(exact, *np.quantile(two - one, [0.025, 0.975], axis=0))})
+    quarters = []
+    for quarter, i in groups(lambda s: quarter_of(s["day"])):
+        limit = UNUSUAL + ALARM * np.sqrt(UNUSUAL * (1 - UNUSUAL) / len(i))
+        quarters.append({"quarter": quarter.isoformat(), "sessions": len(i), "shares": rounded(shares[i].mean(axis=0)), "unfit": round(float(unfit[i].mean()), 3), "limit": round(float(limit), 3),
+                         "alarm": bool(len(i) >= FEWEST_IN_QUARTER and unfit[i].mean() > limit)})
+    begin = min(p["start"] for p in sessions[0]["plays"])
+    ever = sum(l["ms"] / 60_000 for l in listens if span(l)[0] >= begin)
+
+    plain = np.array([s["plain"] for s in sessions])
+    zone, told_apart, each = ZoneInfo(timezone), Counter(), []
+    local = lambda at: datetime.datetime.fromtimestamp(at, zone).strftime("%Y-%m-%dT%H:%M")
+    for i, s in enumerate(sessions):
+        told_apart[s["day"]] += 1
+        each.append({
+            "id": f"{s['day'].isoformat()}-{told_apart[s['day']]}", "start": local(s["opened"]), "span": round((max(p["end"] for p in s["plays"]) - s["opened"]) / 60),
+            "week": s["week"].isoformat(), "shares": rounded(shares[i]), "z": rounded(x[i], 2), "fits": not unfit[i], "album": round(s["in_order"] / (len(s["plays"]) - 1), 3),
+            "measured": all(p["measured"] for p in s["plays"]),
+            "tracks": [{"at": local(p["start"])[11:], "title": p["title"], "artist": p["artist"], "lead": names.get(p["lead"], p["artist"]), "album": p["record"], "minutes": round(p["minutes"], 2),
+                        "credits": [[names[a], part] for a, part in credited[p["id"]]]} for p in s["plays"]],
         })
     return {
-        "states": states,
-        "current": {"state_id": ids[labels[-1]], "probability": round(float(chance[-1].max()), 3), "since": names[runs[-1][1]]},
-        "timeline": [{"week": w, "state_id": ids[l], "probability": round(float(c.max()), 3)} for w, l, c in zip(names, labels, chance)],
-        "transitions": [[round(float(s["model"]["move"][a, b]), 3) for b in order] for a in order],
-    }, validation
+        "definition": d,
+        "archetypes": [{"archetype_id": a, "label": NAMES[a][0], "description": NAMES[a][1], "profile": [{"feature": f, "z": round(float(v), 2)} for f, v in zip(FEATURES, z[j])]} for j, a in enumerate(IDS)],
+        "typical": {"average": rounded(plain.mean(axis=0), 2), "archetypes": [{"sessions": int(own.sum()), "values": rounded(plain[own].mean(axis=0), 2) if own.any() else None} for own in (shares > MOSTLY).T]},
+        "covered": round(sum(p["minutes"] for s in sessions for p in s["plays"]) / ever, 3),
+        "periods": [period("all", list(range(len(sessions))))[0], *(p for p, _ in years)],
+        "months": [{"month": m, "sessions": len(i), "shares": rounded(shares[i].mean(axis=0))} for m, i in groups(lambda s: s["day"].isoformat()[:7])],
+        "quarters": quarters, "changes": changes, "genres": [],
+    }, validation, each
 
 
 def run() -> dict:
-    """Find the states in the archive. Saves nothing."""
+    """Describe the archive. Saves nothing."""
     from lib.attribution import load_archive
     from lib.config import archive_timezone
     from lib.identity import identify
@@ -399,17 +555,17 @@ def run() -> dict:
     timezone, now = archive_timezone(), datetime.datetime.now(datetime.timezone.utc)
     listens, credits = load_archive()
     listens = identify(listens, credits)
-    result, validation = build(listens, credits, timezone, now.astimezone(ZoneInfo(timezone)).date(), (saved("observatory", f"{FEATURE}.json") or {}).get("result"))
-    last = datetime.date.fromisoformat(result["timeline"][-1]["week"]) + datetime.timedelta(days=6)
+    today = now.astimezone(ZoneInfo(timezone)).date()
+    result, validation, sessions = build(listens, credits, timezone, today, (saved("observatory", STORED) or {}).get("result"))
     envelope = {
-        "schema_version": 1, "feature": FEATURE, "simulated": False, "generated_at": now.isoformat(),
-        "data_start": result["timeline"][0]["week"], "data_end": last.isoformat(),
-        "model": {"name": "Gaussian hidden Markov model", "version": "1"},
+        "schema_version": VERSIONS[FEATURE], "feature": FEATURE, "simulated": False, "generated_at": now.isoformat(),
+        "data_start": result["periods"][0]["start"], "data_end": result["periods"][0]["end"],
+        "model": {"name": "Archetypal analysis", "version": f"2.{result['definition']['version']}"},
         "validation": validation, "result": result,
     }
     if found := check_envelope(envelope):
         raise ValueError(f"The result does not fit the schema: {found[:5]}")
-    return envelope
+    return {**envelope, "sessions": sessions}   # not part of the published result: the job stores them in files of their own
 
 
 if __name__ == "__main__":
@@ -417,11 +573,25 @@ if __name__ == "__main__":
     for c in out["validation"]["checks"]:
         print("PASS" if c["passed"] else "FAIL", c["name"], c["value"], "(needs", c["required"], ")")
     r = out["result"]
-    for s in r["states"]:
-        print(f"\n{s['state_id']} {s['label'] or ''}: {s['share_of_weeks']:.0%} of weeks, {s['average_weeks']} weeks at a time. {s['description']}")
-        print("  ", ", ".join(f"{p['feature']} {p['z']:+.1f}" for p in s["profile"]))
-        print("  ", ", ".join(a["name"] for a in s["artists"]), "|", ", ".join(a["name"] for a in s["albums"]))
-    print("\n" + "".join(t["state_id"][1:] for t in r["timeline"]))
-    print(f"Now: {r['current']['state_id']}, {r['current']['probability']:.0%} likely, since {r['current']['since']}")
+    d = r["definition"]
+    print(f"\nArchetypes {d['version']}{' (provisional)' if d['provisional'] else ''}, from {d['sessions']} sessions between {d['learned_from']} and {d['learned_until']}")
+    for j, a in enumerate(r["archetypes"]):
+        print(f"\n{a['label']}. {a['description']}")
+        print("  ", ", ".join(f"{p['feature']} {p['z']:+.1f}" for p in a["profile"]))
+        for p in r["periods"]:
+            m = p["music"][j]
+            print("  ", p["id"], ", ".join(f"{n['name']} {n['times']:.1f}x" for n in m["artists"][:3]), "|", ", ".join(f"{n['name']} {n['times']:.1f}x" for n in m["albums"][:3]))
+    print()
+    for p in r["periods"]:
+        print(p["id"], p["sessions"], "sessions:", ", ".join(f"{a} {s['share']:.0%} ({s['low']:.0%} to {s['high']:.0%})" for a, s in zip(IDS, p["shares"])),
+              f"| no majority {p['mixed']:.0%} | albums {p['album_plays']:.1%} of plays, {p['album_sessions']} sessions | repeats {p['repeated_plays']:.1%}")
+    for c in r["changes"]:
+        print(c["before"], "to", c["after"], ", ".join(f"{a} {100 * s['share']:+.1f} ({100 * s['low']:+.1f} to {100 * s['high']:+.1f})" for a, s in zip(IDS, c["shares"])))
+    print("average session", r["typical"]["average"])
+    for a, t in zip(IDS, r["typical"]["archetypes"]):
+        print(a, t["sessions"], "sessions above half:", t["values"])
+    for q in r["quarters"]:
+        print(q["quarter"], q["sessions"], f"do not fit {q['unfit']:.1%} (alarm at {q['limit']:.1%})", "ALARM" if q["alarm"] else "")
+    print(f"{len(out['sessions'])} sessions hold {r['covered']:.0%} of the listening time since {out['data_start']}")
     if len(sys.argv) > 1:
         Path(sys.argv[1]).write_text(json.dumps(out))

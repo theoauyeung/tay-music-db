@@ -14,6 +14,7 @@ export interface Study {
 }
 
 export const pathOf = (study: Study) => `/observatory/${study.anchor}`
+export const methodOf = (study: Study) => `${pathOf(study)}/method`
 export const numberOf = (study: Study) => String(STUDIES.indexOf(study) + 1).padStart(2, '0')
 export const studyOf = (anchor: Study['anchor']) => STUDIES.find(x => x.anchor === anchor)!
 
@@ -42,9 +43,9 @@ export const STUDIES: Study[] = [
   },
   {
     feature: 'listening_states', anchor: 'states', title: 'Listening States',
-    short: ['Listening ', 'States'], field: 'Latent State Modeling',
-    summary: 'Investigates recurring modes of musical engagement and how they relate to listening context, behavior and musical preferences.',
-    reveals: 'The handful of modes that listening keeps returning to, when each was in force, how long it tends to last, and what usually follows. The states are found in the data and named only afterwards.',
-    why: 'Each week counts as one observation, so a pattern needs to come back several times before it is a state and not just a week. The first weeks also overstate discovery, because in a new archive every artist is new.',
+    short: ['Listening ', 'States'], field: 'Behavioral Analysis',
+    summary: 'Describes every listening session as a mixture of four ways of engaging with music, and follows how the mixture changes over the years.',
+    reveals: 'Four reference points along a continuous spectrum of listening behavior, how much of each is in every session, and how the mixture changes from year to year.',
+    why: 'The reference points come from hundreds of sessions, and have to be the same when half of the weeks are left out. The first three months only teach the model what is already known, because in a new archive every artist is new.',
   },
 ]

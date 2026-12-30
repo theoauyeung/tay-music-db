@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import type { ForecastResult, ObsessionResult, Results, StatesResult, UniverseResult } from '@/analytics/site/observatory/schemas'
-import { CATEGORICAL, INK, ROLE, RULE, THEME } from '@/app/research/theme'
+import type { ArchetypesResult, ForecastResult, ObsessionResult, Results, UniverseResult } from '@/analytics/site/observatory/schemas'
+import { ARCHETYPE, CATEGORICAL, INK, ROLE, RULE, THEME } from '@/app/research/theme'
 import { EmptyFrame } from './EmptyStudy'
 import { day, dayIndex, num } from './parts'
 import type { Study } from './studies'
@@ -76,14 +76,17 @@ function forecast(f: ForecastResult): Drawing | null {
   }
 }
 
-function states({ states: all, timeline }: StatesResult): Drawing | null {
-  if (!all.length || !timeline.length) return null
-  const lane = H / all.length, step = W / timeline.length
+function states({ archetypes, months }: ArchetypesResult): Drawing | null {
+  if (!months.length) return null
+  const step = W / months.length
   return {
     figure: <Frame>
-      {all.map((x, i) => <line key={x.state_id} x1={0} x2={W} y1={(i + 0.5) * lane} y2={(i + 0.5) * lane} stroke={RULE} />)}
-      {timeline.map((t, i) => <rect key={t.week} x={i * step} y={(all.findIndex(x => x.state_id === t.state_id) + 0.5) * lane - 11} width={Math.max(1, step - 0.8)} height={22} fill={t.probability >= 0.75 ? INK : THEME.faint} />)}
+      {months.map((m, i) => m.shares.map((v, j) => {
+        const under = m.shares.slice(0, j).reduce((a, b) => a + b, 0)
+        return <rect key={`${m.month}${j}`} x={i * step} y={(H - 1) * (1 - under - v)} width={Math.max(1, step - 2)} height={Math.max(0, (H - 1) * v - 1)} fill={ARCHETYPE[archetypes[j].archetype_id]} />
+      }))}
+      <Baseline />
     </Frame>,
-    note: `${num(timeline.length)} weeks, each in the row of its most likely state. Paler weeks are less certain.`,
+    note: `The average session, month by month. From the bottom: ${archetypes.map(x => x.label).join(', ')}.`,
   }
 }

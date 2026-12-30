@@ -24,7 +24,7 @@
     },
     "listening_states": {
       "minimums": { "full_weeks": 40, "sessions": 300, "listening_days": 150 },
-      "validation": "The model must find the same states from different starting points, and describe unseen weeks better than a single average state."
+      "validation": "The same archetypes must come back from separate halves of the weeks, and tell a hidden measurement in unseen weeks better than the average does."
     }
   }
 }

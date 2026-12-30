@@ -12,7 +12,7 @@ Every methodology, validation or model figure must look designed for Tay Music D
   - Python: `figure()` and `save()` from `analytics/plots/theme.py`. Export SVG.
   - R or anything else: read the same JSON and follow the rules below.
 - **Never** ship the default look of Matplotlib, Seaborn, Plotly, ggplot2 or another library.
-- **Colour by role.** Ink: observed. Rust: the model. Stone: a simple baseline. Faint grey: reference lines. For groups use `categorical`, in order, four at most. For amounts use `sequential`. Names always go with colours. Genres keep `app/eras/colors.ts`.
+- **Colour by role.** Ink: observed. Rust: the model. Stone: a simple baseline. Faint grey: reference lines. For groups use `categorical`, in order, four at most. For amounts use `sequential`. Names always go with colours. Genres keep `app/eras/colors.ts`; the archetypes of Listening States keep `archetypes`.
 - **Observed is solid; predicted is dashed or a band**, and labelled as such.
 - **Quiet frame.** Ivory background, thin horizontal gridlines only, one ink baseline, no box, no gradients, no shadows, square corners.
 - **Type.** Title in the serif, sentence case, top left. Everything else in the sans at 12 px, in stone. Legend under the title, left; none for a single series.

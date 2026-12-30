@@ -1,4 +1,4 @@
-"""What each Observatory model hands to the site. PRELIMINARY (version 1).
+"""What each Observatory model hands to the site.
 
 MIRROR of analytics/site/observatory/schemas.ts: see that file for what the
 fields mean. Both are checked against analytics/tests/fixtures/observatory-sample.json.
@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import Any, Literal, TypedDict, Union, get_args, get_origin, get_type_hints, is_typeddict
 
 SCHEMA_VERSION = 1
+VERSIONS = {"listening_states": 2}   # features whose result changed shape; the others are at SCHEMA_VERSION
 Feature = Literal["obsession_analysis", "musical_universe", "wrapped_forecast", "listening_states"]
 
 
@@ -162,52 +163,120 @@ class ForecastResult(TypedDict):
     snapshots: list[ForecastSnapshot]
 
 
-# ─── 4. Listening State Detection ────────────────────────────────────────────
+# ─── 4. Listening States ─────────────────────────────────────────────────────
+
+class Definition(TypedDict):
+    version: int
+    provisional: bool
+    learned_from: str
+    learned_until: str
+    sessions: int
+    features: list[str]
+    middle: list[float]
+    spread: list[float]
+    archetypes: list[list[float]]
+    limit: float
+
 
 class ProfileValue(TypedDict):
     feature: str
     z: float
 
 
-class StateArtist(TypedDict):
-    name: str
-    image_url: str | None
-
-
-class StateAlbum(TypedDict):
-    name: str
-    artist_name: str
-    image_url: str | None
-
-
-class ListeningState(TypedDict):
-    state_id: str
-    label: str | None
-    description: str | None
-    share_of_weeks: float
-    average_weeks: float
+class Archetype(TypedDict):
+    archetype_id: str
+    label: str
+    description: str
     profile: list[ProfileValue]
-    artists: list[StateArtist]
-    albums: list[StateAlbum]
 
 
-class CurrentState(TypedDict):
-    state_id: str
-    probability: float
-    since: str
+class AssociatedArtist(TypedDict):
+    name: str
+    image_url: str | None
+    share: float
+    usual: float
+    times: float
+    sessions: int
 
 
-class StateWeek(TypedDict):
-    week: str
-    state_id: str
-    probability: float
+class AssociatedAlbum(AssociatedArtist):
+    artist_name: str
 
 
-class StatesResult(TypedDict):
-    states: list[ListeningState]
-    current: CurrentState
-    timeline: list[StateWeek]
-    transitions: list[list[float]]
+class Music(TypedDict):
+    artists: list[AssociatedArtist]
+    albums: list[AssociatedAlbum]
+
+
+class ShareRange(TypedDict):
+    share: float
+    low: float
+    high: float
+
+
+class Period(TypedDict):
+    id: str
+    start: str
+    end: str
+    partial: bool
+    sessions: int
+    minutes: float
+    mixed: float
+    shares: list[ShareRange]
+    album_plays: float
+    album_sessions: int
+    repeated_plays: float
+    music: list[Music]
+
+
+class BehaviourMonth(TypedDict):
+    month: str
+    sessions: int
+    shares: list[float]
+
+
+class BehaviourQuarter(TypedDict):
+    quarter: str
+    sessions: int
+    shares: list[float]
+    unfit: float
+    limit: float
+    alarm: bool
+
+
+class YearChange(TypedDict):
+    before: str
+    after: str
+    shares: list[ShareRange]
+
+
+class PeriodGenres(TypedDict):
+    id: str
+    classified: float
+    usual: dict[str, float]
+    archetypes: list[dict[str, float]]
+
+
+class TypicalArchetype(TypedDict):
+    sessions: int
+    values: list[float] | None
+
+
+class Typical(TypedDict):
+    average: list[float]
+    archetypes: list[TypicalArchetype]
+
+
+class ArchetypesResult(TypedDict):
+    definition: Definition
+    archetypes: list[Archetype]
+    typical: Typical
+    covered: float
+    periods: list[Period]
+    months: list[BehaviourMonth]
+    quarters: list[BehaviourQuarter]
+    changes: list[YearChange]
+    genres: list[PeriodGenres]
 
 
 # ─── Envelope ────────────────────────────────────────────────────────────────
@@ -245,7 +314,7 @@ RESULTS: dict[str, type] = {
     "obsession_analysis": ObsessionResult,
     "musical_universe": UniverseResult,
     "wrapped_forecast": ForecastResult,
-    "listening_states": StatesResult,
+    "listening_states": ArchetypesResult,
 }
 
 
@@ -267,6 +336,10 @@ def problems(value: Any, expected: Any, at: str = "result") -> list[str]:
         return [p for i, v in enumerate(value) for p in problems(v, args[0], f"{at}[{i}]")]
     if origin is Literal:
         return [] if value in args else [f"{at}: {value!r} is not one of {args}"]
+    if origin is dict:
+        if not isinstance(value, dict):
+            return [f"{at}: expected an object"]
+        return [p for k, v in value.items() for p in problems(v, args[1], f"{at}.{k}")]
     if origin in (Union, types.UnionType):
         return [] if any(not problems(value, a, at) for a in args) else [f"{at}: matches none of the allowed types"]
     number = isinstance(value, (int, float)) and not isinstance(value, bool)
@@ -277,6 +350,8 @@ def problems(value: Any, expected: Any, at: str = "result") -> list[str]:
 def check_envelope(envelope: dict) -> list[str]:
     """Every problem with a result about to be stored. Call this before saving."""
     out = problems(envelope, Envelope, "envelope")
+    if not out and envelope["schema_version"] != VERSIONS.get(envelope["feature"], SCHEMA_VERSION):
+        out = [f"envelope.schema_version: {envelope['schema_version']} is not the current one"]
     return out or problems(envelope["result"], RESULTS[envelope["feature"]])
 
 

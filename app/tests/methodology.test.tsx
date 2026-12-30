@@ -25,7 +25,7 @@ const file = vi.hoisted(() => ({ now: null as unknown }))
 vi.mock('@/analytics/site/observatory/evaluations', async load => ({ ...await load<object>(), loadEvaluations: async () => file.now }))
 vi.mock('@/analytics/site/observatory/store', async load => ({ ...await load<object>(), loadResult: async () => file.now && states }))
 const states = vi.hoisted(() => ({}) as Envelope<'listening_states'>)
-Object.assign(states, SAMPLE.listening_states, { validation: { passed: true, checks: [['Same states from other starting points', 0.8], ['Unseen weeks: gain over one average state', 0.7], ['Unseen weeks: gain over ignoring their order', 0.3], ['Separate stays of the rarest state', 3]].map(([name, value]) => ({ name, value, required: 0, passed: true })) } })
+Object.assign(states, SAMPLE.listening_states, { validation: { passed: true, checks: [['Same archetypes from separate halves of the weeks', 0.96], ['Same archetypes without the most unusual sessions', 0.97], ['A hidden feature told in unseen weeks', 0.45], ['Three factors see the same differences', 0.82], ['Known archetypes recovered from invented sessions', 0.97]].map(([name, value]) => ({ name, value, required: 0, passed: true })) } })
 const RESULTS = { ...buildResults(evaluations), states: statesResults(states) }
 const render = async (e: Evaluations | null) => { file.now = e; return renderToStaticMarkup(await MethodologyPage()) }
 const html = await render(evaluations)
@@ -77,15 +77,15 @@ describe('the methodology page', () => {
     expect(text.forecast!.interpretation).toMatch(/^The model does not beat the last eight weeks/)
   })
 
-  it('shows how states follow each other, with the chances of the published model', () => {
+  it('shows the archetypes of the published model, and says when they are provisional', () => {
     const section = html.split('<section id="states"')[1].split('</section>')[0]
-    const { transitions } = states.result
-    for (const p of transitions.flat()) expect(section).toContain(`>${Math.round(p * 100)}%</text>`)
-    expect(section).toContain('What kind of week comes next?')
-    expect(section).toContain('+0.40')
+    expect(section).toContain('Songs I had never played before')
+    for (const a of states.result.archetypes) expect(section).toContain(a.label)
+    expect(section).toContain('0.96')
+    expect(section).toContain('Model version 1 (provisional)')
     const worse = structuredClone(states)
-    worse.validation.checks[2].value = -0.1
-    expect(statesResults(worse)!.interpretation).toContain('does not help')
+    worse.validation.checks[0].value = 0.82
+    expect(statesResults(worse)!.interpretation).not.toContain('nearly the same')
     expect(statesResults({ ...states, validation: { passed: true, checks: [] } })).toBeUndefined()
     expect(statesResults(null)).toBeUndefined()
   })

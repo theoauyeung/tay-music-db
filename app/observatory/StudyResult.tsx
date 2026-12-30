@@ -12,5 +12,5 @@ export function studyResult(feature: Feature, results: Results) {
   }
   if (feature === 'musical_universe') return results.musical_universe ? <UniverseView result={results.musical_universe.result} /> : null
   if (feature === 'wrapped_forecast') return results.wrapped_forecast ? <ForecastView result={results.wrapped_forecast.result} /> : null
-  return results.listening_states ? <StatesView result={results.listening_states.result} /> : null
+  return results.listening_states ? <StatesView result={results.listening_states.result} explorer={!results.listening_states.simulated} /> : null
 }

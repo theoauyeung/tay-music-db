@@ -7,7 +7,8 @@
  * the Python tests can check it. After a change, regenerate it with:
  *   UPDATE_SAMPLE=1 npx vitest run app/tests/observatory.test.tsx
  */
-import type { Community, Envelope, Episode, Feature, Interval, Network, NetworkKind, RankedForecast, RankedSong, ResultByFeature, StatesResult } from '@/analytics/site/observatory/schemas'
+import { versionOf } from '@/analytics/site/observatory/schemas'
+import type { ArchetypesResult, Community, Envelope, Episode, Feature, Interval, Network, NetworkKind, RankedForecast, RankedSong, ResultByFeature } from '@/analytics/site/observatory/schemas'
 
 const START = '2029-01-01' // a Monday
 const AS_OF = '2030-09-15'
@@ -31,7 +32,7 @@ function random(seed: number) {
 
 function envelope<F extends Feature>(feature: F, model: string, result: ResultByFeature[F]): Envelope<F> {
   return {
-    schema_version: 1, feature, simulated: true, generated_at: `${AS_OF}T12:00:00Z`, data_start: START, data_end: AS_OF,
+    schema_version: versionOf(feature), feature, simulated: true, generated_at: `${AS_OF}T12:00:00Z`, data_start: START, data_end: AS_OF,
     model: { name: model, version: 'sample' }, validation: { passed: false, checks: [] }, result,
   }
 }
@@ -211,44 +212,47 @@ function forecast(): ResultByFeature['wrapped_forecast'] {
 
 // ─── 4. States ───────────────────────────────────────────────────────────────
 
-const FEATURES = ['Volume', 'Artist diversity', 'Repetition', 'Discovery', 'Album completion', 'Session length']
-const person = (name: string) => ({ name, image_url: null })
-const record = (name: string, artist_name: string) => ({ name, artist_name, image_url: null })
+const FEATURES = ['New songs', 'New artists', 'Known songs', 'Known artists', 'Heavy rotation', 'Artist variety', 'Album in order']
+const TYPES = [
+  { id: 'selection', label: 'Selection', description: 'Many different artists, already known, and not what was on repeat that week.', z: [-0.5, -0.4, -0.6, -0.8, -1.2, 1.4, -0.4], artists: ['Oda Vesperlin', 'Halden Moorcroft', 'Inkwell Sundays'], albums: [['Evening Instruments', 'Oda Vesperlin'], ['Moorcroft at Home', 'Halden Moorcroft']] },
+  { id: 'rotation', label: 'Rotation', description: 'Songs and artists heard often in the last days and months.', z: [-0.7, -0.5, 2.4, 1.9, 2.9, -0.7, -0.4], artists: ['Junebird Arcade', 'Tomas Reyelle'], albums: [['Coin-Op Summer', 'Junebird Arcade'], ['Reyelle in Colour', 'Tomas Reyelle']] },
+  { id: 'discovery', label: 'Discovery', description: 'Songs and artists heard for the first time.', z: [4.1, 5.2, -2.4, -3.1, -1.4, 1.0, -0.3], artists: ['Priya Solenne', 'Wren Castellary', 'Saffron Dialect'], albums: [['Dialects', 'Saffron Dialect'], ['Castellary', 'Wren Castellary']] },
+  { id: 'immersion', label: 'Immersion', description: 'Few artists, with albums played in order.', z: [1.6, -0.4, -1.8, 1.2, -1.3, -3.8, 4.3], artists: ['Paper Meridian', 'The Slow Harbourers', 'Mirrorpine'], albums: [['The Paper Year', 'Paper Meridian'], ['Low Tide, High Rooms', 'The Slow Harbourers']] },
+] as const
+const FAMILY_MIX = { indie: 0.34, folk: 0.27, electronic: 0.21, jazz: 0.18 }
 
-const STATES = [
-  { label: 'Deep exploration', description: 'Many unfamiliar artists, few repeats, long sessions.', z: [0.5, 1.6, -1.3, 1.8, -0.4, 0.7], artists: ['Priya Solenne', 'Wren Castellary', 'Saffron Dialect'], albums: [['Dialects', 'Saffron Dialect'], ['Castellary', 'Wren Castellary']] },
-  { label: 'Comfort listening', description: 'A small circle of familiar artists, in short sessions.', z: [-0.6, -0.8, 0.5, -1.2, -0.3, -0.7], artists: ['Oda Vesperlin', 'Halden Moorcroft', 'Inkwell Sundays'], albums: [['Evening Instruments', 'Oda Vesperlin'], ['Moorcroft at Home', 'Halden Moorcroft']] },
-  { label: 'Album immersion', description: 'Records played from start to finish.', z: [0.8, -0.2, -0.6, 0.1, 1.9, 1.2], artists: ['Paper Meridian', 'The Slow Harbourers', 'Mirrorpine'], albums: [['The Paper Year', 'Paper Meridian'], ['Low Tide, High Rooms', 'The Slow Harbourers']] },
-  { label: 'Song obsession', description: 'One or two songs, over and over.', z: [0.2, -1.5, 2.0, -0.7, -1.1, -0.2], artists: ['Junebird Arcade', 'Tomas Reyelle'], albums: [['Coin-Op Summer', 'Junebird Arcade'], ['Reyelle in Colour', 'Tomas Reyelle']] },
-]
-/** [state, weeks], in order; adds up to WEEKS. */
-const RUNS: Array<[number, number]> = [[0, 6], [2, 5], [1, 8], [3, 4], [0, 5], [1, 7], [2, 6], [3, 5], [1, 6], [0, 4], [2, 7], [1, 9], [3, 3], [0, 5], [3, 4], [2, 5]]
-
-function states(): StatesResult {
-  const rnd = random(31)
-  const seq = RUNS.flatMap(([s, n]) => Array<number>(n).fill(s))
-  const id = (s: number) => `s${s + 1}`
-  const runsOf = (s: number) => RUNS.filter(r => r[0] === s)
-  // Every summary below is counted from the same sequence, so the figures agree.
-  const transitions = STATES.map((_, a) => {
-    const next = STATES.map((_, b) => seq.filter((s, i) => i > 0 && seq[i - 1] === a && s === b).length)
-    const all = next.reduce((x, y) => x + y, 0)
-    return next.map(n => round(n / all, 3))
+function states(): ArchetypesResult {
+  const rnd = random(31), BASE = [0.44, 0.31, 0.14, 0.11]
+  const whole = (v: number[]) => { const t = v.reduce((a, b) => a + b, 0); return v.map(x => round(x / t, 3)) }
+  const months = Array.from({ length: 18 }, (_, i) => {
+    const at = i + 3
+    return { month: `${2029 + Math.floor(at / 12)}-${String(at % 12 + 1).padStart(2, '0')}`, sessions: round(24 + rnd() * 30), shares: whole(BASE.map((b, j) => b * (0.75 + rnd() * 0.5) * (j === 3 && i > 8 ? 1.8 : 1))) }
   })
+  // Every figure below is averaged from the same months, so they agree.
+  const over = (all: typeof months) => { const n = all.reduce((t, m) => t + m.sessions, 0); return { sessions: n, shares: BASE.map((_, j) => all.reduce((t, m) => t + m.shares[j] * m.sessions, 0) / n) } }
+  const range = (v: number, w: number) => ({ share: round(v, 3), low: round(v - w, 3), high: round(v + w, 3) })
+  const linked = (name: string, i: number) => ({ name, image_url: null, share: round(0.09 - i * 0.02, 4), usual: round(0.05 - i * 0.012, 4), times: round(1.9 - i * 0.2, 2), sessions: 24 - i * 6 })
+  const period = (id: string, all: typeof months, start: string, end: string, album: number) => {
+    const { sessions, shares } = over(all)
+    return {
+      id, start, end, partial: id !== 'all', sessions, minutes: sessions * 62, mixed: 0.29, shares: shares.map(v => range(v, 0.025)), album_plays: round(album / sessions * 1.3, 4), album_sessions: album, repeated_plays: 0.031,
+      music: TYPES.map(t => ({ artists: t.artists.map(linked), albums: t.albums.map(([name, artist_name], i) => ({ ...linked(name, i), artist_name })) })),
+    }
+  }
+  const one = months.filter(m => m.month < '2030'), two = months.filter(m => m.month >= '2030'), a = over(one).shares, b = over(two).shares
   return {
-    states: STATES.map((s, i) => ({
-      state_id: id(i), label: s.label, description: s.description,
-      share_of_weeks: round(seq.filter(x => x === i).length / seq.length, 3),
-      average_weeks: round(runsOf(i).reduce((t, r) => t + r[1], 0) / runsOf(i).length, 1),
-      profile: FEATURES.map((feature, k) => ({ feature, z: s.z[k] })),
-      artists: s.artists.map(person), albums: s.albums.map(([n, a]) => record(n, a)),
-    })),
-    current: { state_id: id(2), probability: 0.84, since: week(WEEKS - 5) },
-    timeline: seq.map((s, i) => {
-      const edge = seq[i - 1] !== s || seq[i + 1] !== s
-      return { week: week(i), state_id: id(s), probability: i === WEEKS - 1 ? 0.84 : round(edge ? 0.55 + rnd() * 0.2 : 0.82 + rnd() * 0.16, 2) }
+    definition: { version: 1, provisional: true, learned_from: '2029-04-01', learned_until: AS_OF, sessions: over(months).sessions, features: FEATURES, middle: FEATURES.map(() => 0), spread: FEATURES.map(() => 1), archetypes: TYPES.map(t => [...t.z]), limit: 2.4 },
+    archetypes: TYPES.map(t => ({ archetype_id: t.id, label: t.label, description: t.description, profile: FEATURES.map((feature, k) => ({ feature, z: t.z[k] })) })),
+    typical: { average: [0.16, 0.08, 3, 40, 0.24, 3.9, 0.05], archetypes: [{ sessions: 330, values: [0.08, 0.03, 2, 24, 0.09, 4.4, 0.02] }, { sessions: 160, values: [0.03, 0.01, 11, 90, 0.7, 3.5, 0.03] }, { sessions: 40, values: [0.78, 0.55, 0, 1, 0.02, 4.2, 0.04] }, { sessions: 36, values: [0.45, 0.06, 0, 60, 0.05, 1.6, 0.66] }] },
+    covered: 0.91,
+    periods: [period('all', months, '2029-04-01', AS_OF, 41), period('2029', one, '2029-04-01', '2029-12-31', 6), period('2030', two, '2030-01-01', AS_OF, 35)],
+    months,
+    quarters: Array.from({ length: 6 }, (_, i) => {
+      const all = months.slice(i * 3, i * 3 + 3), { sessions, shares } = over(all)
+      return { quarter: `${all[0].month}-01`, sessions, shares: shares.map(v => round(v, 3)), unfit: round(0.03 + rnd() * 0.03, 3), limit: round(0.05 + 2.5 * Math.sqrt(0.05 * 0.95 / sessions), 3), alarm: false }
     }),
-    transitions,
+    changes: [{ before: '2029', after: '2030', shares: a.map((v, j) => range(b[j] - v, 0.03)) }],
+    genres: ['all', '2029', '2030'].map(id => ({ id, classified: 0.94, usual: FAMILY_MIX, archetypes: [FAMILY_MIX, { indie: 0.4, folk: 0.2, electronic: 0.25, jazz: 0.15 }, { indie: 0.25, folk: 0.2, electronic: 0.25, jazz: 0.3 }, { indie: 0.45, folk: 0.25, electronic: 0.1, jazz: 0.2 }] })),
   }
 }
 
@@ -259,5 +263,5 @@ export const SAMPLE = {
     networks: [network('session', 12), network('collaboration', 17), network('similarity', 24)],
   }),
   wrapped_forecast: envelope('wrapped_forecast', 'structural time series with simulation', forecast()),
-  listening_states: envelope('listening_states', 'hidden Markov model', states()),
+  listening_states: envelope('listening_states', 'archetypal analysis', states()),
 }

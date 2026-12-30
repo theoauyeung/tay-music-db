@@ -40,7 +40,7 @@ describe('sample data', () => {
     expect(f.trajectory.every(p => (p.observed == null) !== (p.projected == null))).toBe(true)
     expect(f.number_one.reduce((s, a) => s + a.probability, 0)).toBeLessThanOrEqual(1)
     expect(f.rankings.artists.reduce((s, a) => s + a.projected_minutes.estimate, 0)).toBeLessThan(f.projected_minutes.estimate)
-    for (const row of SAMPLE.listening_states.result.transitions) expect(row.reduce((a, b) => a + b, 0)).toBeCloseTo(1, 2)
+    for (const x of SAMPLE.listening_states.result.periods) expect(x.shares.reduce((a, b) => a + b.share, 0)).toBeCloseTo(1, 1)
     for (const e of SAMPLE.obsession_analysis.result.episodes) {
       expect(Math.max(...e.weekly.map(w => w.plays))).toBe(e.peak_plays)
       expect(e.weekly.some(w => w.week === e.peak_week)).toBe(true)
@@ -108,19 +108,32 @@ describe('the pages', () => {
     expect(full).not.toMatch(/Illustration only|NaN|undefined/)
     store.results = {}
     expect((await render(overview)).split('Illustration only')).toHaveLength(5)
-  })
+  }, 20_000) // loads all four studies: slow while the other files run
 
-  it('give each study its question, its results and its method, or say what is missing', async () => {
+  it('give each study its question and its results, or say what is missing, and leave the method to its button', async () => {
     for (const x of STUDIES) {
       store.results = SAMPLE
       const html = await render(await PAGES[x.anchor]())
-      expect(html).toContain(`>${x.title}</h1>`)
-      expect(html).toContain(NOTES.find(n => n.id === x.anchor)!.question)
-      expect(html).toContain('Methodology and validation</h2>')
-      expect(html).toContain(`href="/methodology#${x.anchor}"`)
+      expect(html).toContain(x.anchor === 'states' ? '>The ways I listen.</h1>' : `>${x.title}</h1>`)
+      expect(html).toContain(x.anchor === 'states' ? 'An anatomy of musical engagement.' : NOTES.find(n => n.id === x.anchor)!.question)
+      expect(html).toContain(`href="/observatory/${x.anchor}/method"`)
+      expect(html).not.toContain('Limitations</h3>')
       expect(html).not.toMatch(/NaN|undefined|AWAITING DATA/)
       store.results = {}
       expect(await render(await PAGES[x.anchor]())).toContain('AWAITING DATA')
+    }
+  })
+
+  it('explain each method on a page of its own, outside search engines', async () => {
+    const page = await import('@/app/observatory/(studies)/[study]/method/page')
+    expect(page.generateStaticParams()).toEqual(STUDIES.map(x => ({ study: x.anchor })))
+    for (const x of STUDIES) for (const results of [SAMPLE, {}]) {
+      store.results = results
+      const props = { params: Promise.resolve({ study: x.anchor }) }
+      const html = await render({ default: () => page.default(props) })
+      for (const part of ['Methodology and validation</h1>', 'Limitations</h3>', `href="/observatory/${x.anchor}"`, `href="/methodology#${x.anchor}"`]) expect(html).toContain(part)
+      expect(html).not.toMatch(/NaN|undefined/)
+      expect((await page.generateMetadata(props)).robots).toEqual({ index: false })
     }
   })
 })

@@ -6,39 +6,42 @@ import { loadEvaluations } from '@/analytics/site/observatory/evaluations'
 import { requirements, validationRule } from '@/analytics/site/observatory/readiness'
 import type { Envelope } from '@/analytics/site/observatory/schemas'
 import { NOTES } from '@/app/methodology/notes'
-import { buildResults, statesResults } from '@/app/methodology/results'
+import { buildResults } from '@/app/methodology/results'
 import { Results } from '@/app/research/Results'
 import { EmptyStudy } from './EmptyStudy'
 import { DataTable, day } from './parts'
 import { loadArchive } from './readiness'
-import { numberOf, pathOf, STUDIES, type Study } from './studies'
+import { methodOf, numberOf, pathOf, STUDIES, type Study } from './studies'
 import s from './observatory.module.css'
 
 export const studyMetadata = (study: Study): Metadata => ({ title: `${study.title} · The Observatory`, description: study.summary })
 
 /**
- * What the four study pages share: title and question at the top, method and tests at the end.
- * Everything between is `children`, laid out as the study needs. Without a result it says what is still missing.
+ * What the four study pages share: title and question at the top. Method and tests are on a page of their own.
+ * Everything else is `children`, laid out as the study needs. Without a result it says what is still missing.
  */
-export async function StudyPage({ study, envelope: e, children }: { study: Study; envelope: Envelope | null; children?: ReactNode }) {
+export async function StudyPage({ study, envelope: e, children, headline }: {
+  study: Study; envelope: Envelope | null; children?: ReactNode
+  /** Title and line under it, in place of the study's name and question. */
+  headline?: { title: string; line: string }
+}) {
   const note = NOTES.find(n => n.id === study.anchor)!
   const next = STUDIES[(STUDIES.indexOf(study) + 1) % STUDIES.length]
   return (
     <article className={s.article}>
       <header className={s.title}>
-        <p className={s.label}>{numberOf(study)} / {study.field.toUpperCase()}</p>
-        <h1>{study.title}</h1>
-        <p className={s.question}>{note.question}</p>
+        <p className={s.label}>{numberOf(study)} / {(headline ? study.title : study.field).toUpperCase()}</p>
+        <h1>{headline?.title ?? study.title}</h1>
+        <p className={s.question}>{headline?.line ?? note.question}</p>
         <p className={s.meta}>
           <span>{statusOf(e)}</span>
-          <a href="#method" className={s.link}>Methodology and validation</a>
+          <Link href={methodOf(study)} className={s.button}>Methodology and validation</Link>
         </p>
       </header>
       <section aria-labelledby="results">
         <h2 id="results" className={s.sr}>{e ? 'Results' : 'Still collecting'}</h2>
         {e ? children : <Collecting study={study} />}
       </section>
-      <Method study={study} envelope={e} />
       <nav className={s.next} aria-label="Next study"><span className={s.label}>NEXT STUDY</span><Link href={pathOf(next)}><strong>{next.title}</strong></Link></nav>
     </article>
   )
@@ -54,16 +57,13 @@ async function Collecting({ study }: { study: Study }) {
 }
 
 /** From the research note and the stored evaluation: the methodology page says the same, with the formulas. */
-async function Method({ study, envelope: e }: { study: Study; envelope: Envelope | null }) {
+export async function Method({ study, envelope: e }: { study: Study; envelope: Envelope | null }) {
   const note = NOTES.find(n => n.id === study.anchor)!
-  const states = study.feature === 'listening_states' ? statesResults(e as Envelope<'listening_states'> | null) : undefined
-  // Its figure is the table of what follows what, which the page has already shown
-  const results = study.feature === 'listening_states' ? states && { ...states, figure: null } : buildResults(await loadEvaluations())[study.anchor]
+  const results = buildResults(await loadEvaluations())[study.anchor]
   const checks = e?.validation.checks ?? []
   const figure = (v: number) => String(Math.round(v * 100) / 100)
   return (
-    <section id="method" className={s.method} aria-labelledby="method-title">
-      <h2 id="method-title">Methodology and validation</h2>
+    <>
       <Row title="Model type"><p>{note.type}</p></Row>
       <Row title="Method"><p>{note.method[0]}</p><p style={{ marginTop: 12 }}><Link href={`/methodology#${study.anchor}`} className={s.link}>The full research note, with formulas</Link></p></Row>
       <Row title="How it is tested">
@@ -72,11 +72,11 @@ async function Method({ study, envelope: e }: { study: Study; envelope: Envelope
       </Row>
       {results && <Row title="Results"><Results results={results} /></Row>}
       <Row title="Limitations"><p>{note.limitations}</p></Row>
-    </section>
+    </>
   )
 }
 
-function Row({ title, children }: { title: string; children: ReactNode }) {
+export function Row({ title, children }: { title: string; children: ReactNode }) {
   return <div className={s.methodRow}><h3>{title}</h3><div>{children}</div></div>
 }
 

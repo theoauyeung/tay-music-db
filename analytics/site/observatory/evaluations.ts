@@ -1,7 +1,7 @@
 import { unstable_cache } from 'next/cache'
 import { readJson } from '@/data/database/json-files'
 import { createServerClient } from '@/data/database/server'
-import { BUCKET } from './store'
+import { BUCKET, localFile } from './store'
 
 /** Written by analytics/models/evaluate.py: how each model did on listening it had not seen. */
 export interface Evaluations {
@@ -48,9 +48,6 @@ const saved = unstable_cache(
 /** Null when there is none or it cannot be read: the notes then say that results are forthcoming. */
 export async function loadEvaluations(): Promise<Evaluations | null> {
   try {
-    const folder = process.env.OBSERVATORY_LOCAL
-    if (!folder) return readable(await saved())
-    const { readFile } = await import('node:fs/promises')
-    return readable(JSON.parse(await readFile(`${folder}/${EVALUATIONS_FILE}`, 'utf8')))
+    return readable(await localFile(EVALUATIONS_FILE) ?? await saved())
   } catch (err) { console.error('The evaluations could not be read', err); return null }
 }

@@ -14,7 +14,7 @@ export function StudyNav() {
     <nav aria-label="Observatory" className={s.nav}>
       <ul>
         {PAGES.map(({ href, name: [lead, name] }) => (
-          <li key={href}><Link href={href} aria-current={path === href ? 'page' : undefined}>{lead && <i>{lead}</i>}{name}</Link></li>
+          <li key={href}><Link href={href} aria-current={path === href ? 'page' : href !== '/observatory' && path.startsWith(`${href}/`) ? 'true' : undefined}>{lead && <i>{lead}</i>}{name}</Link></li>
         ))}
       </ul>
     </nav>

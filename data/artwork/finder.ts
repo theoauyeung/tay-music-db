@@ -16,9 +16,9 @@ interface Album { name: string; rg: string | null; plays: number }
 
 const songKey = (artist: string, title: string) => `${normName(artist)}|${normName(title)}`
 
-/** Fill in `image_url`. `before`: the previous file's items, so a cover is searched for once. */
+/** Fill in `image_url`. `before`: the previous file's items, so a cover is searched for once. `search` false: only what is already stored. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function addPictures(db: any, items: Pictured[], before: Pictured[] = []): Promise<void> {
+export async function addPictures(db: any, items: Pictured[], before: Pictured[] = [], search = true): Promise<void> {
   const [meta, artists, records, listens] = await Promise.all([
     readFile<EraMeta>(db, META_FILE),
     fetchAll<{ artist_name: string; photo_url: string; image_broken: boolean | null }>(() => db.from('artists').select('artist_name, photo_url, image_broken').not('photo_url', 'is', null).order('artist_mbid')),
@@ -43,8 +43,9 @@ export async function addPictures(db: any, items: Pictured[], before: Pictured[]
   }
   async function sleeve(x: Pictured): Promise<string | null> {
     const rg = listens.find(l => l.release_group_mbid && l.album_name === x.name && normName(l.artist_name) === normName(x.artist_name))?.release_group_mbid
-    return (rg && own.get(rg)) || meta?.covers[coverKey(x.artist_name, x.name)] || known.get(id(x))
-      || (await findDeezerAlbum(x.artist_name, x.name))?.cover || (await getItunesAlbumArt(x.artist_name, x.name))?.artworkUrl || null
+    const stored = (rg && own.get(rg)) || meta?.covers[coverKey(x.artist_name, x.name)] || known.get(id(x))
+    if (stored || !search) return stored || null
+    return (await findDeezerAlbum(x.artist_name, x.name))?.cover || (await getItunesAlbumArt(x.artist_name, x.name))?.artworkUrl || null
   }
   /** The cover of the album the song is played from most; another of its albums when that one has none. */
   async function cover(x: Pictured): Promise<string | null> {
@@ -68,7 +69,7 @@ export async function addPictures(db: any, items: Pictured[], before: Pictured[]
   }))
   // Deezer answers "nothing" when it is asked too fast, so artists without a picture are asked for once more, slowly
   for (const [k, x] of todo) {
-    if (x.entity_type !== 'artist' || found.get(k)) continue
+    if (!search || x.entity_type !== 'artist' || found.get(k)) continue
     await new Promise(r => setTimeout(r, 200))
     found.set(k, await portrait(x))
   }

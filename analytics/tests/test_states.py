@@ -1,4 +1,4 @@
-"""Listening States on invented weeks, whose true states are known."""
+"""Listening States on invented sessions, whose true archetypes are known."""
 import datetime
 import os
 import sys
@@ -8,112 +8,210 @@ import numpy as np
 import pytest
 
 from observatory import listening_states as h
-from observatory.contracts import StatesResult, problems
+from observatory.contracts import ArchetypesResult, problems
 
-MONDAY = datetime.date(2030, 1, 7)
-WEEK = datetime.timedelta(weeks=1)
-
-
-def play(i, at, artist="a", song="s", album="r", ms=600_000):
-    return ({"id": str(i), "listened_at": at.isoformat(), "ms": ms, "track_name": song, "artist_name": artist, "album_name": album, "song_key": f"{artist}|{song}", "album_key": f"{artist}|{album}" if album else None},
-            {"listen_id": str(i), "listened_at": at.isoformat(), "artist_key": artist, "artist_name": artist, "role": "primary", "share": 1.0})
+START = datetime.datetime(2030, 1, 7, 8, tzinfo=datetime.timezone.utc)
+DAY, MINUTE = datetime.timedelta(days=1), datetime.timedelta(minutes=1)
+F = {name: i for i, name in enumerate(h.FEATURES)}
 
 
-def archive(weeks=78):
-    """Two ways of listening, in turns of six weeks: one song at night, or whole albums in the morning by many artists."""
-    rng, rows, truth = np.random.default_rng(0), [], []
-    for w in range(weeks):
-        night = w // 6 % 2 == 0
-        truth.append(night)
-        for day in range(7):
-            at = datetime.datetime.combine(MONDAY + w * WEEK + datetime.timedelta(days=day), datetime.time(22 if night else 8), datetime.timezone.utc)
-            for n in range(int(rng.integers(5, 9))):
-                rows.append((at + datetime.timedelta(minutes=11 * n), "one", "again" if rng.random() < 0.7 else f"b{n}", None) if night
-                            else (at + datetime.timedelta(minutes=11 * n), f"artist {day}", f"track {n}", "album"))
-    listens, credits = zip(*[play(i, *r) for i, r in enumerate(rows)])
-    return list(listens), list(credits), np.array(truth)
+def play(i, ends, artist="a", song="s", album=None, ms=180_000, **more):
+    return ({"id": str(i), "listened_at": ends.isoformat(), "ms": ms, "track_name": song, "artist_name": artist, "album_name": album, "song_key": f"{artist}|{song}", "album_key": f"{artist}|{album}" if album else None, **more},
+            {"listen_id": str(i), "artist_key": artist, "artist_name": artist, "role": "primary", "share": 1.0})
 
 
-def test_a_week_is_described_by_its_habits():
-    start = datetime.datetime(2030, 1, 7, 8, tzinfo=datetime.timezone.utc)
-    rows = []
-    for w in range(1 + h.WARMUP):
-        rows.append(play(f"early{w}", start + w * WEEK, ms=3_600_000))
-    monday = start + (1 + h.WARMUP) * WEEK
-    minute = lambda m: monday + datetime.timedelta(minutes=m)
-    rows += [play("1", minute(0), song="x"), play("2", minute(10), song="y"), play("3", minute(20), song="y"),
-             play("4", minute(15 * 60), artist="new", ms=1_800_000)]
-    listens, credits = map(list, zip(*rows))
-    weeks, x = h.week_table(listens, credits, "UTC", monday.date() + WEEK)
-    assert weeks == [monday.date()]
-    f = dict(zip(h.FEATURES, x[0]))
-    assert np.exp(f["Listening time"]) == pytest.approx(60)
-    assert f["Variety of artists"] == pytest.approx(np.log(2))
-    assert f["Repeated songs"] == pytest.approx(1 / 4)
-    assert f["New artists"] ** 2 == pytest.approx(1 / 4)
-    assert f["Albums in order"] ** 2 == pytest.approx(1 / 4)  # y after x; not y after itself
-    assert np.exp(f["Length of sittings"]) == pytest.approx(30)
-    assert (f["Late nights"], f["Mornings"]) == (pytest.approx(1 / 4), pytest.approx(3 / 4))
+def split(rows):
+    listens, credits = zip(*rows)
+    return list(listens), list(credits)
 
 
-def test_the_week_that_is_not_over_is_left_out():
-    listens, credits, _ = archive(12)
-    stray = play("stray", datetime.datetime(2026, 1, 7, tzinfo=datetime.timezone.utc))  # years before: does not use up the warm-up
-    listens, credits = [stray[0], *listens], [stray[1], *credits]
-    weeks, _ = h.week_table(listens, credits, "UTC", MONDAY + 11 * WEEK + datetime.timedelta(days=3))
-    assert weeks[0] == MONDAY + 5 * WEEK and weeks[-1] == MONDAY + 10 * WEEK
+def archive(days=330):
+    """One session a day, in turns: old favourites, this week's songs, music never heard before, a whole album."""
+    rng, rows = np.random.default_rng(0), []
+    for d in range(days):
+        at, kind = START + d * DAY, d % 4
+        for n in range(int(rng.integers(8, 13))):
+            if kind == 0:
+                a = int(rng.integers(60)); row = (f"old {a}", f"song {rng.integers(6)}", None)
+            elif kind == 1:
+                row = (f"hit {d // 28}", f"song {rng.integers(5)}", None) if rng.random() < 0.8 else (f"old {rng.integers(60)}", "song 0", None)
+            elif kind == 2:
+                row = (f"new {d} {n}", "song", None)
+            else:
+                row = (f"band {d // 4 % 5}", f"track {d} {n}", f"album {d}")
+            rows.append(play(f"{d}-{n}", at + 4 * n * MINUTE, *row))
+    return split(rows)
 
 
-def test_the_likelihood_adds_up_over_every_path():
+@pytest.fixture(scope="module")
+def built():
+    listens, credits = archive()
+    with pytest.MonkeyPatch.context() as m:
+        m.setattr(h, "LEARN_UNTIL", (START + 250 * DAY).date())
+        m.setattr(h, "WARMUP", 14)
+        m.setattr(h, "RESAMPLES", 200)
+        m.setattr(h, "FEWEST_SESSIONS", 100)
+        yield listens, credits, *h.build(listens, credits, "UTC", (START + 340 * DAY).date())
+
+
+def test_a_play_ends_when_it_is_logged_except_on_lastfm():
+    at = START.timestamp()
+    assert h.span(play(1, START)[0]) == (at - 180, at)
+    assert h.span(play(1, START, client="lastfm-import")[0]) == (at, at + 180)
+    exact = play(1, START, client="lastfm", measured_ts=(START + MINUTE).isoformat())[0]
+    assert h.span(exact) == (at + 60 - 180, at + 60)
+
+
+def test_a_session_is_described_by_what_came_before_it():
+    rows = [play("first", START), play("z", START + 60 * DAY, "a", "x"), play("y", START + 97 * DAY, "a", "x")]
+    opened = START + 100 * DAY
+    songs = [("a", "x", "r"), ("a", "y", "r"), ("a", "y", "r"), ("b", "1", None), ("c", "1", None)]
+    rows += [play(f"n{i}", opened + 4 * i * MINUTE, a, s, r) for i, (a, s, r) in enumerate(songs)]
+    rows += [play("later", opened + 5 * DAY, "b", "1")]   # what comes later changes nothing
+    (s,) = h.sessions_of(*split(rows), "UTC")
+    x = s["x"]
+    assert x[F["New songs"]] == pytest.approx(4 / 5)
+    assert x[F["New artists"]] == pytest.approx(2 / 5)
+    assert x[F["Known songs"]] == pytest.approx(np.log(3) / 5)       # x, twice in 90 days
+    assert x[F["Known artists"]] == pytest.approx(3 * np.log(3) / 5)
+    assert x[F["Heavy rotation"]] == pytest.approx(np.log(2) / 5)    # once in 7 days
+    assert x[F["Artist variety"]] == pytest.approx(3)
+    assert x[F["Album in order"]] == pytest.approx(1 / 4)            # y after x; not y after itself
+    assert (s["repeats"], s["in_order"]) == (1, 1)
+    assert s["plain"] == pytest.approx([4 / 5, 2 / 5, 0, 2, 1 / 5, 3, 1 / 4])
+
+
+def test_silence_ends_a_session_and_short_ones_are_left_out():
+    day = START + 100 * DAY
+    six = [play(f"a{i}", day + 4 * i * MINUTE) for i in range(6)]
+    after = [play(f"b{i}", day + (20 + 32 + 4 * i) * MINUTE) for i in range(4)]   # 29 silent minutes: the same session
+    apart = [play(f"c{i}", day + (20 + 34 + 4 * i) * MINUTE) for i in range(4)]   # 31: another, too short to count
+    first = [play("first", START), play("again", START + 50 * DAY)]
+    assert [len(s["plays"]) for s in h.sessions_of(*split(first + six + after), "UTC")] == [10]
+    assert [len(s["plays"]) for s in h.sessions_of(*split(first + six + apart), "UTC")] == [6]
+
+
+def test_a_few_strays_do_not_use_up_the_warm_up():
+    stray = play("stray", START - 700 * DAY)
+    listens, credits = split([stray] + [play(f"{d}-{i}", START + d * DAY + 4 * i * MINUTE) for d in range(100) for i in range(5)])
+    assert h.sessions_of(listens, credits, "UTC")[0]["day"] == (START + h.WARMUP * DAY).date()
+
+
+def test_shares_are_the_nearest_mixture():
     rng = np.random.default_rng(1)
-    z, m = rng.normal(size=(4, 2)), {"mean": rng.normal(size=(2, 2)), "var": np.ones((2, 2)), "start": np.array([0.3, 0.7]), "move": np.array([[0.9, 0.1], [0.4, 0.6]])}
-    d = np.exp(h.log_density(z, m["mean"][None], m["var"][None])[0])
-    total = 0
-    for path in np.ndindex(2, 2, 2, 2):
-        p = m["start"][path[0]] * d[0, path[0]]
-        for t in range(1, 4):
-            p *= m["move"][path[t - 1], path[t]] * d[t, path[t]]
-        total += p
-    chance, fits = h.read(z, m)
-    assert fits == pytest.approx(np.log(total)) and np.allclose(chance.sum(axis=1), 1)
+    z, x = rng.normal(size=(4, 7)), rng.normal(size=(60, 7))
+    w = h.mixture(x, z)
+    assert (w >= 0).all() and np.allclose(w.sum(axis=1), 1)
+    left = ((x - w @ z) ** 2).sum(axis=1)
+    for _ in range(500):   # no random mixture comes nearer
+        assert (left <= ((x - rng.dirichlet(np.ones(4) * 0.5, 60) @ z) ** 2).sum(axis=1) + 1e-9).all()
+    inside = rng.dirichlet(np.ones(4), 60)
+    assert np.allclose(h.mixture(inside @ z, z), inside, atol=1e-5)
+    target = x[0] * 3
+    p = h.nearest_mixture(target, x)
+    assert ((x - p) @ (target - p)).max() < 1e-2   # nothing in the cloud lies further toward the target
 
 
-def test_known_states_are_found_again():
-    m = {"mean": np.array([[2.0, 0], [-2, 0], [0, 3]]), "var": np.full((3, 2), 0.5), "start": np.ones(3) / 3, "move": np.full((3, 3), 0.1) + 0.7 * np.eye(3)}
-    z, truth = h.simulate(m, 200, np.random.default_rng(3))
-    found = h.read(z, h.fit(z, 3, np.random.default_rng(4)))[0].argmax(axis=1)
-    assert h.agreement(truth, found) > 0.9
-    assert abs(h.agreement(truth, np.random.default_rng(5).permutation(truth))) < 0.1
+def test_known_archetypes_are_found_again():
+    rng = np.random.default_rng(2)
+    z = 4 * np.eye(7)[:4]
+    truth = rng.dirichlet(np.full(4, 0.5), 600)
+    x = truth @ z + rng.normal(scale=0.2, size=(600, 7))
+    assert h.agreement(truth, h.mixture(x, h.fit(x, 4, rng))) > 0.95
+    assert h.agreement(truth, rng.permutation(truth)) < 0.3
 
 
-def test_the_number_of_states_does_not_flicker():
-    study = lambda k, scores, returns=5: {"k": k, "scores": np.array(scores, dtype=float), "restarts": 1, "without": 1, "returns": returns}
-    close, far = study(3, [1, 5, 1, 5.4]), study(4, [9, 9, 9, 9])
-    first = study(2, [3, 3, 3, 3])
-    assert h.choose([first, close], 2) is first      # a little better is not enough
-    assert h.choose([first, close], None) is close
-    assert h.choose([first, far], 2) is far
-    assert h.choose([first, {**far, "returns": 1}], None) is first  # seen once: not a state
+def test_factors_see_what_features_have_in_common():
+    rng = np.random.default_rng(3)
+    hidden = rng.normal(size=(800, 3))
+    x = hidden @ rng.normal(size=(3, 7)) + rng.normal(scale=0.3, size=(800, 7))
+    assert min(h.explained_by(hidden[:, j], h.factor_scores(x)) for j in range(3)) > 0.8
 
 
-def test_states_keep_their_ids():
-    weeks = [f"2030-01-{d:02}" for d in range(1, 7)]
-    old = {"states": [{"state_id": "s1"}, {"state_id": "s4"}], "timeline": [{"week": w, "state_id": i} for w, i in zip(weeks, ["s1", "s1", "s1", "s4", "s4"])]}
-    assert h.match_states(weeks, np.array([1, 1, 1, 0, 0, 0]), 2, old) == ["s4", "s1"]
-    assert h.match_states(weeks, np.array([1, 1, 1, 0, 0, 2]), 3, old) == ["s4", "s1", "s5"]
-    assert h.match_states(weeks, np.array([1, 1, 1, 0, 0, 0]), 2, None) == ["s2", "s1"]
+def test_the_whole_model(built):
+    _, _, result, validation, sessions = built
+    assert problems(result, ArchetypesResult) == []
+    assert not result["definition"]["provisional"]
+    z = {a["archetype_id"]: {p["feature"]: p["z"] for p in a["profile"]} for a in result["archetypes"]}
+    assert list(z) == h.IDS
+    assert max(z, key=lambda a: z[a]["Album in order"]) == "immersion"
+    assert max(z, key=lambda a: z[a]["New artists"]) == "discovery"
+    assert max(z, key=lambda a: z[a]["Heavy rotation"]) == "rotation"
+    everything, year = result["periods"]
+    assert (everything["id"], year["id"], year["partial"], everything["partial"]) == ("all", "2030", True, False)
+    for p in result["periods"]:
+        assert sum(s["share"] for s in p["shares"]) == pytest.approx(1, abs=0.01)
+        assert all(s["low"] <= s["share"] <= s["high"] for s in p["shares"])
+    assert year["album_sessions"] / year["sessions"] == pytest.approx(1 / 4, abs=0.02)
+    immersion = dict(zip(h.IDS, year["music"]))["immersion"]
+    assert immersion["artists"] and all(a["name"].startswith("band") and a["times"] > 1 and a["share"] > a["usual"] for a in immersion["artists"])
+    assert sum(m["sessions"] for m in result["months"]) == year["sessions"] == len(sessions)
+    typical = {i: x["values"] for i, x in zip(h.IDS, result["typical"]["archetypes"])}
+    assert typical["discovery"][F["New songs"]] > 0.7 > 0.2 > typical["rotation"][F["New songs"]]
+    assert typical["immersion"][F["Album in order"]] > 0.7 and typical["rotation"][F["Heavy rotation"]] > 0.5
+    assert result["changes"] == []   # one year only
 
 
-def test_the_whole_model_finds_two_habits(monkeypatch):
-    monkeypatch.setattr(h, "COUNTS", (2, 3))
-    listens, credits, truth = archive()
-    result, validation = h.build(listens, credits, "UTC", MONDAY + 78 * WEEK)
-    assert problems(result, StatesResult) == []
-    assert len(result["states"]) == 2 and validation["passed"], validation
-    labels = np.array([t["state_id"] == result["timeline"][1]["state_id"] for t in result["timeline"]])
-    assert abs(h.agreement(labels.astype(int), truth[5:].astype(int))) > 0.9
-    assert {a["name"] for s in result["states"] for a in s["artists"]} >= {"one"}
-    for row in result["transitions"]:
-        assert sum(row) == pytest.approx(1, abs=0.01)
-    again, _ = h.build(listens, credits, "UTC", MONDAY + 78 * WEEK, result)
-    assert again["timeline"] == result["timeline"]
+def test_every_session_can_be_looked_up(built):
+    _, _, result, _, sessions = built
+    assert len({s["id"] for s in sessions}) == len(sessions)
+    for s in sessions[:20]:
+        assert sum(s["shares"]) == pytest.approx(1, abs=0.01) and len(s["z"]) == len(h.FEATURES)
+        assert s["id"].startswith(s["start"][:10]) and s["tracks"][0]["at"] == s["start"][11:]
+        assert not s["measured"]
+    share = np.mean([s["shares"] for s in sessions], axis=0)
+    assert share == pytest.approx([s["share"] for s in result["periods"][0]["shares"]], abs=0.002)
+
+
+def test_both_sources_are_described_alike():
+    """The same plays, once from Spotify's export and once from ListenBrainz, whose play times are only estimates."""
+    listens, credits = archive(120)
+    exported = [{**l, "client": None, "measured_ts": l["listened_at"], "ms": l["ms"] - 20_000} for l in listens]
+    one, two = h.sessions_of(listens, credits, "UTC"), h.sessions_of(exported, credits, "UTC")
+    assert [s["x"] for s in one] == [s["x"] for s in two]
+
+
+def test_little_listening_makes_no_strong_link():
+    plays = lambda who, n: [{"id": f"{who}{i}", "minutes": 4, "album": None} for i in range(n)]
+    day = START.date()
+    sessions = [{"day": day + i * DAY, "plays": plays("often", 25) + (plays("rare", 1) if i < 3 else [])} for i in range(6)] + [{"day": day + i * DAY, "plays": plays("other", 50)} for i in range(6)]
+    credited = {f"{w}{i}": [(w, 1.0)] for w in ("often", "rare", "other") for i in range(50)}
+    shares = np.array([[1.0, 0, 0, 0]] * 6 + [[0, 1.0, 0, 0]] * 6)
+    found = {a["name"]: a for a in h.standing_out(sessions, shares, credited, {w: w for w in ("often", "rare", "other")}, {})[0]["artists"]}
+    raw = found["often"]["share"] / found["often"]["usual"]
+    assert 1 < found["often"]["times"] < raw
+    assert "other" not in found
+
+
+def test_checks_of_the_invented_archive(built):
+    validation = built[3]
+    checks = {c["name"]: c for c in validation["checks"]}
+    assert checks["Same archetypes from separate halves of the weeks"]["passed"]
+    assert checks["Known archetypes recovered from invented sessions"]["value"] > 0.8   # this small archive has blunter archetypes than a real one
+
+
+def test_frozen_archetypes_keep_the_past_and_notice_the_new(built):
+    listens, credits, before, *_ = built
+    strange = [play(f"x{d}-{n}", START + (331 + d) * DAY + 4 * n * MINUTE, f"new {d}", f"song {n}", f"album {d}") for d in range(60) for n in range(10)]   # whole albums by artists never heard before
+    more, given = split(strange)
+    after, *_ = h.build(listens + more, credits + given, "UTC", (START + 400 * DAY).date(), before)
+    assert after["definition"] == before["definition"]
+    months = {m["month"]: m for m in after["months"]}
+    assert all(months[m["month"]] == m for m in before["months"][:-1])
+    assert not any(q["alarm"] for q in before["quarters"])
+    assert after["quarters"][-1]["alarm"]
+
+
+def test_archetypes_change_only_on_purpose(built, monkeypatch):
+    listens, credits, before, *_ = built
+    sessions, today = h.sessions_of(listens, credits, "UTC"), (START + 340 * DAY).date()
+    frozen = {"definition": {**before["definition"], "limit": 99.0}}
+    assert h.definition_for(sessions, today, frozen)["limit"] == 99                                                    # kept
+    assert h.definition_for(sessions, today, {"definition": {**frozen["definition"], "provisional": True}})["limit"] < 99   # not final yet
+    assert h.definition_for(sessions, h.LEARN_UNTIL, None)["provisional"]
+    assert h.definition_for(sessions, today, {"states": [], "timeline": []})["version"] == h.VERSION                    # the result of the weekly model
+    monkeypatch.setattr(h, "VERSION", 2)
+    assert h.definition_for(sessions, today, frozen)["version"] == 2
+    monkeypatch.setattr(h, "VERSION", 0)
+    with pytest.raises(ValueError):
+        h.definition_for(sessions, today, frozen)

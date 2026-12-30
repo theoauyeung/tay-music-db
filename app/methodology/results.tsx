@@ -1,7 +1,8 @@
 import type { Evaluations } from '@/analytics/site/observatory/evaluations'
 import type { Envelope } from '@/analytics/site/observatory/schemas'
+import { TypicalTable } from '@/app/observatory/(studies)/states/TypicalTable'
 import type { ResearchResults } from '@/app/research/Results'
-import { BacktestFigure, DeclineFigure, TransitionFigure } from './figures'
+import { BacktestFigure, DeclineFigure } from './figures'
 import type { NoteId } from './notes'
 
 const pct = (v: number, digits = 0) => `${(v * 100).toFixed(digits)}%`
@@ -74,32 +75,19 @@ export function buildResults(e: Evaluations | null): Partial<Record<NoteId, Rese
 /** Listening States brings its own evaluation: the checks its published result had to pass. */
 export function statesResults(e: Envelope<'listening_states'> | null | undefined): ResearchResults | undefined {
   const value = (name: string) => e?.validation.checks.find(c => c.name === name)?.value
-  const average = value('Unseen weeks: gain over one average state'), order = value('Unseen weeks: gain over ignoring their order')
-  const restarts = value('Same states from other starting points'), fewest = value('Separate stays of the rarest state')
-  if (!e || average == null || order == null || restarts == null || fewest == null || e.result.states.length < 2) return undefined
-  const { states, transitions, timeline } = e.result
-  const names = states.map((s, i) => s.label ?? `State ${String.fromCharCode(65 + i)}`)
-  const at = transitions.map((row, i) => row[i])
-  const firmest = at.indexOf(Math.max(...at)), loosest = at.indexOf(Math.min(...at))
-  const move = transitions.flatMap((row, i) => row.map((p, j) => ({ p, i, j }))).filter(m => m.i !== m.j).reduce((a, b) => (b.p > a.p ? b : a))
-  const signed = (v: number) => `${v < 0 ? '−' : v > 0 ? '+' : ''}${Math.abs(v).toFixed(2)}`
+  const halves = value('Same archetypes from separate halves of the weeks'), ordinary = value('Same archetypes without the most unusual sessions')
+  const told = value('A hidden feature told in unseen weeks'), factors = value('Three factors see the same differences')
+  if (!e || halves == null || ordinary == null || told == null || factors == null) return undefined
+  const { definition: d, periods } = e.result, all = periods.find(p => p.id === 'all')!
   return {
-    figure: <TransitionFigure names={names} transitions={transitions} />,
+    figure: <TypicalTable result={e.result} />,
     metrics: [
-      { label: `${names[firmest]} persistence`, value: pct(at[firmest]), note: 'the state most likely to continue for another week' },
-      { label: `${names[move.i]} to ${names[move.j]}`, value: pct(move.p), note: 'the most likely change' },
-      { label: `Expected length of ${names[firmest]}`, value: `${(1 / (1 - at[firmest])).toFixed(1)} weeks`, note: 'if every week has the same chance of ending it' },
+      { label: 'Agreement between halves', value: halves.toFixed(2), note: 'for the archetype that agrees least; 1 is identical' },
+      { label: 'Hidden feature told', value: pct(told), note: 'of its variation, in weeks the model had not seen; the average explains none' },
+      { label: 'Seen by three factors', value: pct(factors), note: 'of the archetype they explain least' },
     ],
-    comparison: {
-      measure: 'How well hidden weeks are described, as the gain in log-likelihood per week over one average state. Higher is better.', columns: ['Gain'],
-      rows: [
-        { name: 'Hidden Markov model', values: [signed(average)], model: true },
-        { name: 'Gaussian mixture, which ignores order', values: [signed(average - order)] },
-        { name: 'One average state', values: [signed(0)] },
-      ],
-    },
-    interpretation: `${Math.min(...at) > 0.5 ? 'Every state is more likely to continue than to change.' : 'Not every state is more likely to continue than to change.'} ${names[firmest]} holds on longest, and ${names[loosest]} gives way most easily. ${order > 0 ? 'Knowing the week before helps: the model describes hidden weeks better than one that ignores their order.' : 'Knowing the week before does not help to describe hidden weeks.'} Other random starting points lead to ${restarts >= 0.9 ? 'nearly the same' : 'much the same, though not identical,'} states (agreement ${restarts.toFixed(2)}, where 1 is identical). The rarest state has been visited only ${fewest} separate times, so its chances are the least certain.`,
-    evaluation: { data: `${timeline.length} full weeks, an eighth of them hidden at a time`, period: `${month(timeline[0].week)} to ${month(timeline[timeline.length - 1].week)}` },
-    model: { version: e.model.version, updated: dated(e.generated_at) },
+    interpretation: `Archetypes learned from separate halves of the weeks give sessions ${halves >= 0.9 ? 'nearly the same' : 'similar'} weights, and leaving out the most unusual sessions ${ordinary >= 0.9 ? 'changes little' : 'changes them somewhat'}. The other measurements tell a hidden one ${told >= 0.6 ? 'well' : 'only in part'}, so the archetypes keep the main lines of a session and lose detail. In ${pct(all.mixed)} of sessions no archetype has more than half of the weight, which is why sessions are described as mixtures and not sorted into types.`,
+    evaluation: { data: `${d.sessions.toLocaleString('en-US')} sessions, tested on weeks left out in turn`, period: `${day(d.learned_from)} to ${day(d.learned_until)}` },
+    model: { version: `${d.version}${d.provisional ? ' (provisional)' : ''}`, updated: dated(e.generated_at) },
   }
 }
