@@ -34,4 +34,5 @@ def test_mistakes_are_found():
 
 @pytest.mark.parametrize("feature", FEATURES)
 def test_every_study_has_a_model_and_minimums(feature):
-    assert importlib.import_module(f"observatory.{feature}").FEATURE == feature and minimums(feature)
+    folder = {"wrapped_forecast": "forecast", "obsession_analysis": "obsession"}.get(feature, feature)
+    assert importlib.import_module(f"observatory.{folder}.{feature}").FEATURE == feature and minimums(feature)

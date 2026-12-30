@@ -1,140 +1,98 @@
 'use client'
 
-import { useState, type PointerEvent } from 'react'
-import { Artwork } from '@/app/components/Artwork'
-import type { ForecastResult } from '@/analytics/site/observatory/schemas'
-import { Choice, DataTable, day, dayIndex, Figure, INK, MUTED, num, pct, RULE } from '@/app/observatory/parts'
-import s from '@/app/observatory/observatory.module.css'
+import { useState } from 'react'
+import Link from 'next/link'
+import type { ForecastResult, Interval } from '@/analytics/site/observatory/schemas'
+import { Choice, DataTable, day, dayIndex, num, pct } from '@/app/observatory/parts'
+import { Plot } from '@/app/research/Plot'
+import { MUTED, ROLE, THEME } from '@/app/research/theme'
+import type { Season } from './data'
+import { area, Face, line, Reader, Section, yearAxis } from './pieces'
+import { aheadIn, seenIn, Trajectory } from './Trajectory'
+import { chance, daysLeft, KIND_NAMES, steps, type Move } from './words'
+import s from './forecast.module.css'
 
-const W = 1120, H = 360, BASE = 326, TOP = 24, LEFT = 48
-const BAND90 = '#E3DFD4', BAND50 = '#C9C4B6'
-
-function Trajectory({ f }: { f: ForecastResult }) {
-  const [hover, setHover] = useState<number | null>(null)
-  const pts = f.trajectory
-  const first = dayIndex(`${f.year}-01-01`), days = dayIndex(`${f.year}-12-31`) - first
-  const top = Math.max(...pts.map(p => p.projected?.high90 ?? p.observed ?? 0), 1) * 1.04
-  const x = (d: string) => LEFT + ((dayIndex(d) - first) / days) * (W - LEFT)
-  const y = (v: number) => BASE - (v / top) * (BASE - TOP)
-  const seen = pts.filter(p => p.observed != null)
-  const next = pts.filter(p => p.projected != null)
-  const now = { x: x(f.as_of), y: y(f.observed_minutes) }
-  const origin = `${now.x},${now.y}`
-  const band = (hi: 'high50' | 'high90', lo: 'low50' | 'low90') =>
-    [origin, ...next.map(p => `${x(p.date)},${y(p.projected![hi])}`), ...[...next].reverse().map(p => `${x(p.date)},${y(p.projected![lo])}`)].join(' ')
-  const size = 10 ** Math.floor(Math.log10(top))
-  const step = top / size > 4 ? size : size / 2
-  const ticks = Array.from({ length: Math.floor(top / step) }, (_, i) => (i + 1) * step)
-  const p = hover == null ? null : pts[hover]
-  const move = (e: PointerEvent<SVGSVGElement>) => {
-    const box = e.currentTarget.getBoundingClientRect()
-    const at = ((e.clientX - box.left) / box.width) * W
-    setHover(pts.reduce((best, q, i) => (Math.abs(x(q.date) - at) < Math.abs(x(pts[best].date) - at) ? i : best), 0))
-  }
-  return (
-    <Figure caption={`MINUTES THROUGH ${f.year}`} minWidth={640}
-      note={p ? (p.projected
-        ? <>{day(p.date)}, projected: <strong>{num(p.projected.estimate)} min</strong> ({num(p.projected.low90)}–{num(p.projected.high90)})</>
-        : <>{day(p.date)}, observed: <strong>{num(p.observed!)} min</strong></>)
-        : <><i className={s.keyLine} style={{ background: INK }} /> observed <i className={s.keyDash} /> projected <i className={s.keyBand} style={{ background: BAND50 }} /> 50% <i className={s.keyBand} style={{ background: BAND90 }} /> 90% range</>}>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${num(f.observed_minutes)} minutes observed by ${day(f.as_of)}; projected to reach ${num(f.projected_minutes.estimate)} by the end of the year.`} onPointerMove={move} onPointerDown={move} onPointerLeave={() => setHover(null)}>
-        {ticks.map(t => <g key={t}><line x1={LEFT} x2={W} y1={y(t)} y2={y(t)} stroke={RULE} /><text x={0} y={y(t) + 4} fontSize={12} fill={MUTED}>{num(t)}</text></g>)}
-        {Array.from({ length: 12 }, (_, m) => {
-          const d = `${f.year}-${String(m + 1).padStart(2, '0')}-01`
-          return <text key={m} x={x(d)} y={H - 10} fontSize={12} fill={MUTED}>{day(d, { month: 'short' })}</text>
-        })}
-        <polygon points={band('high90', 'low90')} fill={BAND90} />
-        <polygon points={band('high50', 'low50')} fill={BAND50} />
-        <polyline points={[origin, ...next.map(q => `${x(q.date)},${y(q.projected!.estimate)}`)].join(' ')} fill="none" stroke={INK} strokeWidth={2} strokeDasharray="5 5" />
-        <polyline points={seen.map(q => `${x(q.date)},${y(q.observed!)}`).join(' ')} fill="none" stroke={INK} strokeWidth={2} strokeLinejoin="round" />
-        <line x1={LEFT} x2={W} y1={BASE} y2={BASE} stroke={INK} />
-        <line x1={now.x} x2={now.x} y1={TOP - 10} y2={BASE} stroke={INK} />
-        <text x={now.x - 10} y={TOP} textAnchor="end" fontSize={12} fill={INK}>Observed</text>
-        {W - now.x > 70 && <text x={now.x + 10} y={TOP} fontSize={12} fill={INK}>Projected</text>}
-        {p && <g><line x1={x(p.date)} x2={x(p.date)} y1={TOP} y2={BASE} stroke={MUTED} /><circle cx={x(p.date)} cy={y(p.projected?.estimate ?? p.observed!)} r={4.5} fill={INK} stroke="#F7F5EF" strokeWidth={2} /></g>}
-      </svg>
-    </Figure>
-  )
-}
-
-function Snapshots({ f }: { f: ForecastResult }) {
-  const all = f.snapshots.map(q => q.projected_minutes)
-  const lo = Math.min(...all.map(i => i.low)), hi = Math.max(...all.map(i => i.high))
-  const at = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`
-  return (
-    <ol className={s.snapshots}>
-      {[...f.snapshots].reverse().map(q => (
-        <li key={q.as_of}>
-          <span>{day(q.as_of, { day: 'numeric', month: 'short' })}</span>
-          <span className={s.whisker} aria-hidden>
-            <i style={{ left: at(q.projected_minutes.low), right: `calc(100% - ${at(q.projected_minutes.high)})` }} />
-            <b style={{ left: at(q.projected_minutes.estimate) }} />
-          </span>
-          <span><strong>{num(q.projected_minutes.estimate)}</strong> <small>{num(q.projected_minutes.low)}–{num(q.projected_minutes.high)}</small></span>
-          <span>{q.leader} <small>{pct(q.leader_probability)}</small></span>
-        </li>
-      ))}
-    </ol>
-  )
-}
-
-export function ForecastView({ result: f }: { result: ForecastResult }) {
-  const [list, setList] = useState<'artists' | 'songs' | 'albums'>('artists')
-  const t = f.projected_minutes
+/** The forecast of today. `moves`: the total in every forecast of the year, when the archive has them. */
+export function ForecastView({ result: f, season, moves = [] }: { result: ForecastResult; season?: Season | null; moves?: Move[] }) {
+  const t = f.projected_minutes, left = daysLeft(f.as_of, f.year)
   const others = Math.max(0, 1 - f.number_one.reduce((sum, a) => sum + a.probability, 0))
-  const unit = list === 'songs' ? 'plays' : 'minutes'
-  const rows = list === 'songs' ? f.rankings.songs.map(r => ({ ...r, range: r.projected_plays })) : f.rankings[list].map(r => ({ ...r, range: r.projected_minutes }))
-  const best = Math.max(...f.number_one.map(a => a.probability), 0.01)
   return (
     <>
-      <div className={s.forecastLead}>
+      <div className={s.opening}>
         <div>
           <p className={s.label}>PROJECTED FOR {f.year}</p>
           <p className={s.hero}>{num(t.estimate)}</p>
-          <p>minutes by 31 December. {pct(t.level)} likely to fall between {num(t.low)} and {num(t.high)}.</p>
+          <p>minutes by 31 December. {pct(t.level)} of simulated years end between {num(t.low)} and {num(t.high)}.</p>
+          <p className={s.small}>{f.observed_minutes > 0 ? `${num(f.observed_minutes)} of them are already heard. ${left} ${left === 1 ? 'day is' : 'days are'} left.` : 'The year has only just begun: nothing is heard yet.'}</p>
         </div>
-        <div className={s.observed}>
-          <p className={s.label}>OBSERVED SO FAR</p>
-          <p className={s.heroSmall}>{num(f.observed_minutes)}</p>
-          <p>{f.trajectory.some(p => p.observed != null) ? <>minutes by {day(f.as_of, { day: 'numeric', month: 'long' })}. Already counted, not a forecast.</> : 'minutes: the year has only just begun.'}</p>
-        </div>
-      </div>
-      <Trajectory f={f} />
-      <div className={s.forecastPair}>
         <div>
-          <div className={s.subhead}><h3>Chance of finishing first</h3></div>
+          <h2 className={s.h3}>Chance of finishing first</h2>
           <ol className={s.odds}>
             {f.number_one.map(a => (
-              <li key={a.artist_id}>
-                <Artwork src={a.image_url} alt={a.name} kind="artist" size={40} />
-                <div><span>{a.name}</span><i style={{ width: `${(a.probability / best) * 100}%` }} /></div>
-                <strong>{pct(a.probability)}</strong>
-              </li>
+              <li key={a.artist_id}><Face who={{ name: a.name, artist_name: null, image_url: a.image_url }} kind="artists" size={44} /><div><span>{a.name}</span><i style={{ width: `${a.probability * 100}%` }} /></div><strong>{chance(a.probability)}</strong></li>
             ))}
-            {others > 0.004 && <li className={s.others}><span /><div><span>Anyone else</span></div><strong>{pct(others)}</strong></li>}
+            {others > 0.004 && <li><span /><div><span className={s.small}>Anyone else</span></div><strong className={s.small}>{chance(others)}</strong></li>}
           </ol>
-        </div>
-        <div>
-          <div className={s.subhead}>
-            <h3>Projected final rankings</h3>
-            <Choice label="Ranking" value={list} onChange={setList} options={[['artists', 'Artists'], ['songs', 'Songs'], ['albums', 'Albums']]} />
-          </div>
-          <div className={s.scroll}>
-            <table className={s.rankings}>
-              <thead><tr><th scope="col"><span className={s.sr}>Projected rank</span></th><th scope="col">By projected {unit}</th><th scope="col">{unit === 'plays' ? 'Plays' : 'Minutes'}, {pct(t.level)} range</th><th scope="col">Rank now</th></tr></thead>
-              <tbody>
-                {rows.map(r => (
-                  <tr key={r.rank}><td>{r.rank}</td><td>{r.name}{r.artist_name && <small>{r.artist_name}</small>}</td><td>{num(r.range.low)}–{num(r.range.high)}</td><td>{r.observed_rank ?? '—'}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {season && <p className={s.small}><Link href="/observatory/forecast/race">Follow the race through the year</Link>{season.previous && <> · <Link href={`/observatory/forecast/${season.previous}`}>How the forecast of {season.previous} went</Link></>}</p>}
         </div>
       </div>
-      <div className={s.subhead}><h3>How the forecast has changed</h3><p className={s.meaning}>Projected total and favourite at each date. {f.year === 2026 ? 'The months up to November were worked out afterwards, using only what was known on each date; from December on, each is kept as it was made.' : 'Never revised afterwards.'}</p></div>
-      <Snapshots f={f} />
-      <DataTable title="Figures behind the chart" head={['Date', 'Observed', 'Projected', '90% range']}
-        rows={f.trajectory.map(p => [day(p.date), p.observed == null ? '—' : num(p.observed), p.projected ? num(p.projected.estimate) : '—', p.projected ? `${num(p.projected.low90)}–${num(p.projected.high90)}` : '—'])} />
+      <Trajectory title={`Minutes through ${f.year}`} year={f.year} asOf={f.as_of} observed={f.observed_minutes} seen={seenIn(f)} ahead={aheadIn(f)} />
+      <Rankings f={f} season={season} />
+      {moves.length > 1 && <Moves year={f.year} moves={moves} idle={`${num(f.observed_minutes)} minutes are heard so far.`} record="/observatory/forecast/record" />}
+      <DataTable title="Figures behind the charts" head={['Date', 'Heard', 'Projected', '90% range']}
+        rows={f.trajectory.map(p => [day(p.date), p.observed == null ? '–' : num(p.observed), p.projected ? num(p.projected.estimate) : '–', p.projected ? `${num(p.projected.low90)}–${num(p.projected.high90)}` : '–'])} />
     </>
+  )
+}
+
+function Rankings({ f, season }: { f: ForecastResult; season?: Season | null }) {
+  const [list, setList] = useState<'artists' | 'songs' | 'albums'>('artists')
+  const rows: Array<{ rank: number; name: string; artist_name: string | null; image_url: string | null; observed_rank: number | null; range: Interval }> =
+    list === 'songs' ? f.rankings.songs.map(r => ({ ...r, range: r.projected_plays })) : f.rankings[list].map(r => ({ ...r, range: r.projected_minutes }))
+  const top = Math.max(...rows.map(r => r.range.high), 1), unit = list === 'songs' ? 'plays' : 'minutes'
+  const names = season ? Object.values(season.year.names[list]) : []
+  return (
+    <Section id="rankings" title="Projected final rankings" aside={<Choice label="Ranking" value={list} onChange={setList} options={KIND_NAMES} />}>
+      <ol className={s.ranking}>
+        {rows.map(r => (
+          <li key={r.rank}>
+            <b>{r.rank}</b>
+            <Face who={{ name: r.name, artist_name: r.artist_name, image_url: r.image_url ?? names.find(n => n.name === r.name && n.artist_name === r.artist_name)?.image_url ?? null }} kind={list} />
+            <span className={s.who}>{r.name}{r.artist_name && <small>{r.artist_name}</small>}</span>
+            <span className={s.whisker} aria-hidden><i style={{ left: `${r.range.low / top * 100}%`, width: `${Math.max(0.6, (r.range.high - r.range.low) / top * 100)}%` }} /><u style={{ left: `${r.range.estimate / top * 100}%` }} /></span>
+            <span className={s.amount}>{num(r.range.estimate)}<small>{num(r.range.low)} to {num(r.range.high)}</small></span>
+            <span className={s.amount}>{r.observed_rank ? `No. ${r.observed_rank}` : '–'}<small>today</small></span>
+          </li>
+        ))}
+      </ol>
+      <p className={s.small}>In {unit}, by the middle of the simulated years. The bars hold 80% of them.</p>
+    </Section>
+  )
+}
+
+/** How the projected total moved, forecast after forecast. `became`: what the year ended at. */
+export function Moves({ year, moves, idle, became, record }: { year: number; moves: Move[]; idle?: string; became?: number; record: string }) {
+  const [hover, setHover] = useState<number | null>(null)
+  const top = Math.max(...moves.map(m => m.high), became ?? 0) * 1.02, first = moves[0], last = moves[moves.length - 1], m = hover == null ? null : moves[hover]
+  const x = (d: string) => Math.max(dayIndex(`${year}-01-01`), dayIndex(d))
+  return (
+    <Section id="moves" title={became ? 'How the forecast moved' : 'How the forecast has moved'} lead="The projected total for the whole year, as it looked on each date. The range closes as the year fills up.">
+      <Plot title="Projected total, by date of the forecast"
+        summary={`From ${num(first.estimate)} (${num(first.low)} to ${num(first.high)}) at the start to ${num(last.estimate)} (${num(last.low)} to ${num(last.high)}) in the ${became ? 'last' : 'latest'} forecast.${became ? ` The year ended at ${num(became)}.` : ''}`}
+        x={yearAxis(year)} y={{ domain: [0, top], ticks: steps(top), label: 'Minutes in the whole year', format: num }} height={w => (w < 600 ? 240 : 280)}
+        legend={[{ name: 'Projected, median', color: ROLE.model, mark: 'dashed' }, { name: '80% range', color: ROLE.model, mark: 'band' }, ...(became ? [{ name: 'What it became', color: ROLE.observed }] : [])]}>
+        {c => (
+          <>
+            <path d={area(moves.map(q => [c.x(x(q.as_of)), c.y(q.high)]), moves.map(q => [c.x(x(q.as_of)), c.y(q.low)]))} fill={ROLE.model} fillOpacity={THEME.bandOpacity} />
+            <path d={line(moves.map(q => [c.x(x(q.as_of)), c.y(q.estimate)]))} fill="none" stroke={ROLE.model} strokeWidth={THEME.line.data} strokeDasharray="5 4" />
+            {became && <line x1={c.x(x(`${year}-01-01`))} x2={c.x(x(`${year}-12-31`))} y1={c.y(became)} y2={c.y(became)} stroke={ROLE.observed} strokeWidth={THEME.line.data} />}
+            {m && <line x1={c.x(x(m.as_of))} x2={c.x(x(m.as_of))} y1={10} y2={c.y(0)} stroke={MUTED} />}
+            <Reader s={c} xs={moves.map(q => x(q.as_of))} onRead={setHover} />
+          </>
+        )}
+      </Plot>
+      <p className={s.reading} aria-live="polite">{m ? <><strong>{day(m.as_of)}</strong> {num(m.estimate)}, 80% range {num(m.low)} to {num(m.high)}</> : idle ?? (became ? `The year ended at ${num(became)}.` : 'Point at the chart to read a date.')}</p>
+      <p className={s.small}><Link href={record}>Open any of these forecasts in the Time Machine</Link></p>
+    </Section>
   )
 }

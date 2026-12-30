@@ -6,6 +6,7 @@
   "faint": "#B0ADA6",
   "roles": { "observed": "#292923", "model": "#99482F", "baseline": "#686860", "reference": "#B0ADA6" },
   "categorical": ["#99482F", "#195C8D", "#B99246", "#BC79A6"],
+  "contenders": ["#8C3A22", "#31699F", "#CFA544", "#738A3A"],
   "archetypes": { "selection": "#87969B", "rotation": "#A17B68", "discovery": "#7C886D", "immersion": "#B2A17C" },
   "sequential": ["#F0EDE4", "#D8D5CC", "#B0ADA6", "#686860", "#292923"],
   "bandOpacity": 0.14,

@@ -12,8 +12,10 @@ on:
     - cron: '23 10 * * 1'
     # Observatory, weekly. On Tuesday, when the last hour of Sunday has surely arrived.
     - cron: '23 10 * * 2'
-    # And every day of the first week of January, so the forecast moves to the new year at once (00:23 Pacific).
+    # And every day of the first week of January, for how the year before ended (00:23 Pacific).
     - cron: '23 8 1-7 1 *'
+    # The forecast of a new year opens on 1 February, whatever day that is (02:23 Pacific).
+    - cron: '23 10 1 2 *'
   workflow_dispatch:   # Allow manual trigger from GitHub UI
 
 jobs:
@@ -85,7 +87,7 @@ jobs:
   observatory:
     name: Observatory
     runs-on: ubuntu-latest
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && contains(fromJSON('["23 10 * * 2", "23 8 1-7 1 *"]'), github.event.schedule))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'schedule' && contains(fromJSON('["23 10 * * 2", "23 8 1-7 1 *", "23 10 1 2 *"]'), github.event.schedule))
     env:
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
@@ -113,7 +115,7 @@ jobs:
       # These logs are public: show the checks, not the listening
       - name: Fit the obsession model
         shell: bash
-        run: python -m observatory.obsession_analysis "$RUNNER_TEMP/obsession.json" | grep -E '^(PASS|FAIL)'
+        run: python -m observatory.obsession.obsession_analysis "$RUNNER_TEMP/obsession.json" | grep -E '^(PASS|FAIL)'
         working-directory: analytics/models
 
       # Fails, and keeps the last good result, when the model did not pass its test
@@ -124,7 +126,7 @@ jobs:
       - name: Build the Musical Universe
         if: ${{ !cancelled() }}
         shell: bash
-        run: python -m observatory.musical_universe "$RUNNER_TEMP/universe.json" | grep -E '^(PASS|FAIL)'
+        run: python -m observatory.musical_universe.musical_universe "$RUNNER_TEMP/universe.json" | grep -E '^(PASS|FAIL)'
         working-directory: analytics/models
 
       - name: Publish the Musical Universe
@@ -134,7 +136,7 @@ jobs:
       - name: Forecast the year
         if: ${{ !cancelled() }}
         shell: bash
-        run: python -m observatory.wrapped_forecast "$RUNNER_TEMP/forecast.json" | grep -E '^(PASS|FAIL)'
+        run: python -m observatory.forecast.wrapped_forecast "$RUNNER_TEMP/forecast.json" | grep -E '^(PASS|FAIL)'
         working-directory: analytics/models
 
       - name: Publish the forecast
@@ -144,7 +146,7 @@ jobs:
       - name: Find the listening states
         if: ${{ !cancelled() }}
         shell: bash
-        run: python -m observatory.listening_states "$RUNNER_TEMP/states.json" | grep -E '^(PASS|FAIL)'
+        run: python -m observatory.listening_states.listening_states "$RUNNER_TEMP/states.json" | grep -E '^(PASS|FAIL)'
         working-directory: analytics/models
 
       - name: Publish the listening states

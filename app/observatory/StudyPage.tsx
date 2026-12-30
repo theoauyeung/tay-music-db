@@ -51,7 +51,7 @@ export function statusOf(e: Envelope | null | undefined) {
   return !e ? 'Collecting' : e.validation.passed ? `Data to ${day(e.data_end, { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Draft · test not passed'
 }
 
-async function Collecting({ study }: { study: Study }) {
+export async function Collecting({ study }: { study: Study }) {
   const data = await loadArchive()
   return <EmptyStudy study={study} rows={data && requirements(study.feature, data.measures)} rule={validationRule(study.feature)} today={localDate(new Date(), data?.timezone ?? 'America/Los_Angeles')} />
 }

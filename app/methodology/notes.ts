@@ -101,7 +101,7 @@ export const NOTES: Note[] = [
   },
   {
     id: 'obsession', title: 'Anatomy of an Obsession', status: 'live',
-    source: ['analytics/models/observatory/obsession_analysis.py'],
+    source: ['analytics/models/observatory/obsession/obsession_analysis.py'],
     feature: { href: '/observatory/obsession', name: 'Anatomy of an Obsession' },
     question: 'How does a song or an artist take over, and how quickly does it fade?',
     type: 'Threshold-based episode detection, with a power-law decay curve fitted by Poisson likelihood',
@@ -132,7 +132,7 @@ export const NOTES: Note[] = [
   },
   {
     id: 'universe', title: 'Musical Universe', status: 'live',
-    source: ['analytics/models/observatory/musical_universe.py'],
+    source: ['analytics/models/observatory/musical_universe/musical_universe.py'],
     feature: { href: '/observatory/universe', name: 'Musical Universe' },
     question: 'Which artists belong together in the way they are actually heard?',
     type: 'Weighted network analysis with a statistical null model and community detection',
@@ -163,7 +163,7 @@ export const NOTES: Note[] = [
   },
   {
     id: 'forecast', title: 'Year-End Forecast', status: 'live',
-    source: ['analytics/models/observatory/wrapped_forecast.py'],
+    source: ['analytics/models/observatory/forecast/wrapped_forecast.py', 'analytics/models/observatory/forecast/forecast_archive.py'],
     feature: { href: '/observatory/forecast', name: 'Year-End Forecast' },
     question: 'Where will this year’s listening end, and how sure can a forecast be?',
     type: 'Monte Carlo simulation: resampled weeks and drifting shares',
@@ -190,11 +190,11 @@ export const NOTES: Note[] = [
       },
     ],
     validation: 'The forecast is replayed from the first of every past month using only what was known on that day, settings included. It has to beat two simple guesses: the year’s daily average carried forward, and the pace of the last eight weeks. The figure adds a third, the same weeks of last year, and so covers only years that have a full one before them. The 80% ranges for the total, the top ten artists and the top ten songs should hold the truth about 80% of the time.',
-    limitations: 'A few years of history are too little to learn seasons, and new releases cannot be foreseen, so ranges are wide early in the year. It forecasts this archive’s year, not Spotify’s own Wrapped, which counts differently.',
+    limitations: 'A few years of history are too little to learn seasons, and new releases cannot be foreseen, so ranges are wide early in the year. How far a single newcomer gets was tested and is not reliable, so newcomers only have a chance as a group. It forecasts this archive’s year, not Spotify’s own Wrapped, which counts differently.',
   },
   {
     id: 'states', title: 'Listening States', status: 'live',
-    source: ['analytics/models/observatory/listening_states.py'],
+    source: ['analytics/models/observatory/listening_states/listening_states.py'],
     feature: { href: '/observatory/states', name: 'Listening States' },
     question: 'Along which dimensions does the way I engage with music vary, and how does it change over the years?',
     type: 'Archetypal analysis',

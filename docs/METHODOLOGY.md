@@ -145,7 +145,7 @@ on the admin page to set by hand.
 - **Musical Eras** (`analytics/site/eras/build.ts`) never names the artists in `HIDE`, nor
   their songs and records; the next in line takes the place. Totals, genres and shift
   scores still count them.
-- **Obsessions** (`analytics/models/observatory/obsession_analysis.py`) are weeks in
+- **Obsessions** (`analytics/models/observatory/obsession/obsession_analysis.py`) are weeks in
   which a song reached at least 8 plays, or an artist 25, and four times its own
   weekly average; one ends after four weeks under 15% of its peak. At most five plays
   of a song count per day, so a song left on repeat overnight is not one. The half-life
@@ -155,20 +155,25 @@ on the admin page to set by hand.
   last mark was also 10% until 22 December 2026, when the daily limit brought the lead
   down to 8.6%; the page says the lead is small. Artists in `HIDE` are tested on but
   never shown.
-- **Musical Universe** (`analytics/models/observatory/musical_universe.py`) links artists
+- **Musical Universe** (`analytics/models/observatory/musical_universe/musical_universe.py`) links artists
   heard in the same stretch of 20 plays more often than a bipartite configuration model
   expects. The cut-off keeps links made by chance under 15%. Groups come from the Leiden
   algorithm. It is published only when all five of its checks pass.
-- **Listening States** (`analytics/models/observatory/listening_states.py`) describes every
+- **Listening States** (`analytics/models/observatory/listening_states/listening_states.py`) describes every
   session of five plays or more by seven measurements that Spotify's export and
   ListenBrainz share, and as a mixture of four archetypes. It replaced a hidden Markov
   model of weeks on 29 December 2026. The archetypes are provisional until
   `LEARN_UNTIL` has passed and frozen afterwards; to make new ones, raise `VERSION` and
   `LEARN_UNTIL`. They are kept with the result in `listening_sessions.json`. Published only
   when all five checks pass. `data/jobs/observatory.ts` then adds genres and one file of sessions per year and month for the explorer.
-- **Year-End Forecast** (`analytics/models/observatory/wrapped_forecast.py`) is remade every
-  week. Month-end forecasts are kept as first published; those of January to November
-  2026 were worked out afterwards from what was known on each date.
+- **Year-End Forecast** (`analytics/models/observatory/forecast/wrapped_forecast.py`) is remade every
+  week. Every forecast is kept as first stored, in `forecast/<year>.json`: see
+  `forecast_archive.py`. Those before 28 December 2026 are reconstructions: made later, from
+  plays up to their date only, with today's recipe and an archive completed by Spotify's
+  export. The site says which is which. The simulated years are kept for month ends and for
+  the newest forecast. The Scenario Room changes them in the browser and ranks them again;
+  nothing it does is stored. A new year opens on 1 February. In January the job only stores
+  how the year before ended; February's first run then reconstructs January, week by week. To rebuild the past once: `--replay-from=2025`.
 - **Days and weeks** are counted in the archive timezone (America/Los_Angeles by
   default) everywhere: on the site, in New and Back in Rotation, and in era
   detection. A play belongs to the day it ended on. Tracking began at midnight

@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "models"))
 
 import numpy as np
 
-from observatory import wrapped_forecast as w
+from observatory.forecast import wrapped_forecast as w
 from observatory.contracts import ForecastResult, problems
 
 DAY = datetime.timedelta(days=1)

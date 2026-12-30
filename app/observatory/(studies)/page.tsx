@@ -1,11 +1,13 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { localDate } from '@/analytics/site/calendar'
 import { loadResults } from '@/analytics/site/observatory/store'
 import { Miniature } from '@/app/observatory/Miniature'
 import { OldAnchors } from '@/app/observatory/OldAnchors'
 import { statusOf } from '@/app/observatory/StudyPage'
 import { numberOf, pathOf, STUDIES } from '@/app/observatory/studies'
+import { today as now } from './forecast/clock'
+import { readSeason, readWaiting } from './forecast/data'
+import { ForecastFeature } from './forecast/Feature'
 import s from '@/app/observatory/observatory.module.css'
 
 export const metadata: Metadata = {
@@ -14,8 +16,8 @@ export const metadata: Metadata = {
 }
 
 export default async function ObservatoryPage() {
-  const results = await loadResults()
-  const today = localDate(new Date(), 'America/Los_Angeles')
+  const [results, season, waiting] = await Promise.all([loadResults(), readSeason(), readWaiting()])
+  const today = now()
   return (
     <>
       <OldAnchors />
@@ -29,8 +31,9 @@ export default async function ObservatoryPage() {
           <p>How the models work and how they are tested: <Link href="/methodology" className={s.link}>Methodology</Link></p>
         </div>
       </section>
+      <ForecastFeature results={results} season={season} waiting={waiting} today={today} />
       <div className={s.studies}>
-        {STUDIES.map(x => (
+        {STUDIES.filter(x => x.anchor !== 'forecast').map(x => (
           <article key={x.anchor} className={s.entry}>
             <p className={s.label}>{numberOf(x)} / {x.field.toUpperCase()}</p>
             <h2><Link href={pathOf(x)}>{x.title}</Link></h2>

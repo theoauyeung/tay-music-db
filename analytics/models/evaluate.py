@@ -21,7 +21,8 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 
-from observatory import obsession_analysis as obsession, wrapped_forecast as forecast
+from observatory.forecast import wrapped_forecast as forecast
+from observatory.obsession import obsession_analysis as obsession
 
 WINDOWS = (60, 90, 120)  # days on each side of a date; a quarter, as used by Musical Eras, is about 90
 SHUFFLES = 300

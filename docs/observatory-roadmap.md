@@ -1,8 +1,8 @@
 # The Observatory: roadmap
 
 The Observatory has a page, a design, schemas and four models: Anatomy of an Obsession,
-Musical Universe, Listening States and Wrapped Forecast, whose month-end forecasts are kept in
-`forecast_snapshots.json` as first published. This was the order to build them in, and what each needed first.
+Musical Universe, Listening States and Year-End Forecast, whose earlier forecasts are kept
+as first stored. This was the order to build them in, and what each needed first.
 
 ## What exists
 
@@ -12,7 +12,7 @@ Musical Universe, Listening States and Wrapped Forecast, whose month-end forecas
 | Design preview, invented data only | `app/observatory/preview/` |
 | Result schemas, TypeScript and Python | `analytics/site/observatory/schemas.ts`, `analytics/models/observatory/contracts.py` |
 | Data minimums, read by both | `analytics/models/observatory/readiness.json` |
-| The models | `analytics/models/observatory/*.py` |
+| The models | `analytics/models/observatory/`: `forecast/`, `obsession/`, `musical_universe/`, `listening_states/`, each with its scripts and notebooks |
 
 Both pages draw results with the same components, so a finished model needs no new
 design. Both languages' schemas are tested against one sample file.
@@ -39,7 +39,8 @@ minimum and may meet several at once.
   the four models use them.
 - Results are one file per model in the private `observatory` storage bucket, written by
   `data/jobs/observatory.ts` and read by `loadResults()` through `publishable()`.
-  Month-end forecasts are also kept for good, in `forecast_snapshots.json`.
+  Forecasts are also kept for good, in `forecast/` (`forecast_snapshots.json` is the older,
+  shorter list).
 - The weekly job is "Observatory" in `analytics.yml`. Each model calls `check_envelope()`
   before saving; add new ones there and to `LIVE` in `analytics/site/observatory/store.ts`.
 
@@ -57,7 +58,7 @@ least 0.6). Artist links must come from stored credits, never from album credits
 
 **3. Listening States.** Needs about 300 sessions. Built first as a hidden Markov model of
 weeks, then replaced by archetypal analysis of sessions: the experiments are in
-`analytics/models/observatory/listening_states_exploration.ipynb`.
+`analytics/models/observatory/listening_states/listening_states_exploration.ipynb`.
 Passes when: separate halves of the weeks give the same archetypes, and a hidden
 measurement is told in unseen weeks. Still open: how it does on listening after 2026.
 

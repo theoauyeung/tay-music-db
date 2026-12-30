@@ -1,5 +1,5 @@
 /**
- * From the sessions of analytics/models/observatory/listening_states.py to what the page needs beside the model:
+ * From the sessions of analytics/models/observatory/listening_states/listening_states.py to what the page needs beside the model:
  * the genres of each archetype, and files small enough to look up one session.
  */
 import { normName } from '@/analytics/site/attribution'

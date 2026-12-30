@@ -200,7 +200,7 @@ Runs weekly via GitHub Actions. Pipeline:
 
 `validate_eras.py` checks the detector against pass marks on a Spotify export.
 
-**The Observatory** (`analytics/models/observatory/`) has one script per study. `evaluate.py` measures the results shown on the methodology page.
+**The Observatory** (`analytics/models/observatory/`) has one folder per study, with its scripts and notebooks; `contracts.py` and `readiness.json` are shared. `evaluate.py` measures the results shown on the methodology page.
 
 </details>
 

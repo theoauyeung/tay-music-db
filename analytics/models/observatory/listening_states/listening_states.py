@@ -37,7 +37,7 @@ VALIDATION
 The experiments behind these choices are in listening_states_exploration.ipynb, sections 9 to 12.
 
 Run from analytics/models:
-    python -m observatory.listening_states [result.json]
+    python -m observatory.listening_states.listening_states [result.json]
 """
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 
-from .contracts import VERSIONS, ArchetypesResult, Definition, Music, Period, check_envelope
+from ..contracts import VERSIONS, ArchetypesResult, Definition, Music, Period, check_envelope
 
 FEATURE = "listening_states"
 STORED = "listening_sessions.json"             # its file in private storage. The weekly model was in listening_states.json
@@ -550,7 +550,7 @@ def run() -> dict:
     from lib.config import archive_timezone
     from lib.identity import identify
 
-    from .musical_universe import saved
+    from ..musical_universe.musical_universe import saved
 
     timezone, now = archive_timezone(), datetime.datetime.now(datetime.timezone.utc)
     listens, credits = load_archive()

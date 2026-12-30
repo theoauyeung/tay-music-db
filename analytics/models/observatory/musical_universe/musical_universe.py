@@ -37,7 +37,7 @@ NOT DONE YET
     they are written by hand.
 
 Plan: docs/observatory-roadmap.md. Run from analytics/models:
-    python -m observatory.musical_universe [result.json]
+    python -m observatory.musical_universe.musical_universe [result.json]
 """
 from __future__ import annotations
 
@@ -54,7 +54,7 @@ from zoneinfo import ZoneInfo
 import igraph
 import numpy as np
 
-from .contracts import UniverseResult, check_envelope
+from ..contracts import UniverseResult, check_envelope
 
 FEATURE = "musical_universe"
 

@@ -72,7 +72,7 @@ function forecast(f: ForecastResult): Drawing | null {
       <polyline points={points(f.trajectory.flatMap((p): Array<[number, number]> => (p.observed == null ? [] : [[x(p.date), y(p.observed)]])))} fill="none" stroke={ROLE.observed} strokeWidth={THEME.line.data} />
       <Baseline />
     </Frame>,
-    note: `Minutes through ${f.year}: heard by ${day(f.as_of, { day: 'numeric', month: 'long' })}, then projected with its 50% and 90% range.`,
+    note: `Minutes through ${f.year}: ${f.observed_minutes > 0 ? `heard by ${day(f.as_of, { day: 'numeric', month: 'long' })}, then ` : ''}projected with its 50% and 90% range.`,
   }
 }
 

@@ -47,7 +47,7 @@ DATA MATURITY
     looks like a discovery. The Spotify history import fixes this.
 
 Plan: docs/observatory-roadmap.md. Run from analytics/models:
-    python -m observatory.obsession_analysis
+    python -m observatory.obsession.obsession_analysis
 """
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ import sys
 import json 
 from pathlib import Path
 import numpy as np
-from .contracts import ObsessionResult, check_envelope
+from ..contracts import ObsessionResult, check_envelope
 
 FEATURE = "obsession_analysis"
 

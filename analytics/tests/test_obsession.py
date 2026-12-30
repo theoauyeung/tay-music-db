@@ -4,7 +4,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "models"))
 
 import rotation
-from observatory import obsession_analysis as o
+from observatory.obsession import obsession_analysis as o
 from observatory.contracts import Episode, problems
 
 MONDAY = datetime.date(2024, 1, 1)

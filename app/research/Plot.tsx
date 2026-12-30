@@ -8,7 +8,7 @@ export interface Axis { domain: [number, number]; ticks: number[]; label: string
 export interface Scales { x: (v: number) => number; y: (v: number) => number; width: number; height: number }
 export interface LegendItem { name: string; color: string; mark?: 'line' | 'dashed' | 'dotted' | 'band' | 'dot' }
 
-const LEFT = 44, RIGHT = 12, TOP = 10, BOTTOM = 26
+const RIGHT = 12, TOP = 10, BOTTOM = 26
 
 /**
  * The frame every research chart is drawn in: title, legend, grid and axes in the
@@ -38,6 +38,8 @@ export function Plot({ kicker, title, summary, x, y, legend = [], height: tall =
     return () => ro.disconnect()
   }, [])
 
+  // Room for the longest name on the left axis
+  const LEFT = Math.max(44, Math.max(0, ...y.ticks.map(v => (y.format ?? String)(v).length)) * THEME.size.tick * 0.6 + 12)
   const scale = ([lo, hi]: [number, number], from: number, to: number) => (v: number) => from + (v - lo) / (hi - lo || 1) * (to - from)
   const px = scale(x.domain, LEFT, width - RIGHT), py = scale(y.domain, height - BOTTOM, TOP)
   // On a narrow screen every second label is left out

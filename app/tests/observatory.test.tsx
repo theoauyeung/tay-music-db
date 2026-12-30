@@ -10,7 +10,7 @@ import { publishable } from '@/analytics/site/observatory/schemas'
 
 // The real pages with the sample behind them: what is tested is the pages, not the storage
 const store = vi.hoisted(() => ({ results: {} as Record<string, unknown>, path: '/observatory' }))
-vi.mock('@/analytics/site/observatory/store', async load => ({ ...await load<object>(), loadResults: async () => store.results, readResult: async (f: string) => store.results[f] ?? null }))
+vi.mock('@/analytics/site/observatory/store', async load => ({ ...await load<object>(), loadResults: async () => store.results, readResult: async (f: string) => store.results[f] ?? null, readForecastYears: async () => [], readForecastYear: async () => null, readOutcome: async () => null }))
 vi.mock('@/analytics/site/observatory/evaluations', async load => ({ ...await load<object>(), loadEvaluations: async () => null }))
 vi.mock('@/app/observatory/readiness', () => ({ loadArchive: async () => null }))
 vi.mock('next/navigation', async load => ({ ...await load<object>(), usePathname: () => store.path, useRouter: () => ({ replace() {} }) }))
@@ -54,6 +54,10 @@ describe('sample data', () => {
 })
 
 describe('studies', () => {
+  it('begin with the forecast', () => {
+    expect(STUDIES.map(x => x.anchor)).toEqual(['forecast', 'obsession', 'universe', 'states'])
+  })
+
   it('draw the sample, and nothing without a result', () => {
     for (const { feature } of STUDIES) {
       expect(renderToStaticMarkup(studyResult(feature, SAMPLE)!)).toContain('<svg')
@@ -116,7 +120,8 @@ describe('the pages', () => {
       const html = await render(await PAGES[x.anchor]())
       expect(html).toContain(x.anchor === 'states' ? '>The ways I listen.</h1>' : `>${x.title}</h1>`)
       expect(html).toContain(x.anchor === 'states' ? 'An anatomy of musical engagement.' : NOTES.find(n => n.id === x.anchor)!.question)
-      expect(html).toContain(`href="/observatory/${x.anchor}/method"`)
+      // The Forecast has its method in a navigation of its own
+      if (x.anchor !== 'forecast') expect(html).toContain(`href="/observatory/${x.anchor}/method"`)
       expect(html).not.toContain('Limitations</h3>')
       expect(html).not.toMatch(/NaN|undefined|AWAITING DATA/)
       store.results = {}
@@ -126,8 +131,9 @@ describe('the pages', () => {
 
   it('explain each method on a page of its own, outside search engines', async () => {
     const page = await import('@/app/observatory/(studies)/[study]/method/page')
-    expect(page.generateStaticParams()).toEqual(STUDIES.map(x => ({ study: x.anchor })))
-    for (const x of STUDIES) for (const results of [SAMPLE, {}]) {
+    const others = STUDIES.filter(x => x.anchor !== 'forecast')
+    expect(page.generateStaticParams()).toEqual(others.map(x => ({ study: x.anchor })))
+    for (const x of others) for (const results of [SAMPLE, {}]) {
       store.results = results
       const props = { params: Promise.resolve({ study: x.anchor }) }
       const html = await render({ default: () => page.default(props) })

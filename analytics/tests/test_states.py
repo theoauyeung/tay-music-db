@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "models"))
 import numpy as np
 import pytest
 
-from observatory import listening_states as h
+from observatory.listening_states import listening_states as h
 from observatory.contracts import ArchetypesResult, problems
 
 START = datetime.datetime(2030, 1, 7, 8, tzinfo=datetime.timezone.utc)

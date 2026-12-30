@@ -27,10 +27,9 @@
 /* Overview */
 .intro p { font-size: 15px; line-height: 1.7; text-wrap: pretty; }
 .intro p + p { margin-top: 14px; font-size: 13px; color: var(--muted); }
-.studies { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); font-variant-numeric: lining-nums; }
-.entry { position: relative; display: grid; grid-template-rows: subgrid; grid-row: span 6; gap: 0; align-content: start; padding: 32px 48px 36px 0; border-bottom: 1px solid var(--ink); }
-.entry:nth-child(even) { padding: 32px 0 36px 48px; border-left: 1px solid var(--rule); }
-.entry h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(28px, 3vw, 36px); line-height: 1.12; letter-spacing: -0.012em; margin-top: 12px; }
+.studies { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 40px; font-variant-numeric: lining-nums; }
+.entry { position: relative; display: grid; grid-template-rows: subgrid; grid-row: span 6; gap: 0; align-content: start; padding: 32px 0 36px; border-bottom: 1px solid var(--ink); }
+.entry h2 { font-family: var(--serif); font-weight: 400; font-size: clamp(26px, 2.5vw, 31px); line-height: 1.12; letter-spacing: -0.012em; margin-top: 12px; }
 /* The whole entry leads to the study */
 .entry h2 a::after { content: ''; position: absolute; inset: 0; }
 .entry > p:not(.label) { font-size: 14px; line-height: 1.6; max-width: 52ch; margin-top: 12px; text-wrap: pretty; }
@@ -88,7 +87,7 @@
 
 .table { margin-top: 24px; font-size: 13px; }
 .table summary { cursor: pointer; color: var(--muted); font-size: 12px; padding: 8px 0; }
-.table table, .rankings { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: lining-nums tabular-nums; }
+.table table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: lining-nums tabular-nums; }
 .table > div { max-height: 360px; overflow-y: auto; }
 .table th, .table td { text-align: left; padding: 6px 16px 6px 0; border-bottom: 1px solid var(--rule); }
 .table th { font-weight: 400; color: var(--muted); font-size: 12px; }
@@ -147,33 +146,6 @@
 .communities i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
 .communities p { font-size: 13px; line-height: 1.55; margin-top: 6px; }
 
-/* 3. Forecast */
-.forecastLead { display: grid; grid-template-columns: 1.6fr 1fr; gap: 24px 56px; align-items: end; margin-bottom: 40px; font-size: 14px; }
-.hero { font-family: var(--serif); font-size: clamp(76px, 13vw, 148px); line-height: 0.95; letter-spacing: -0.035em; margin: 8px 0 14px; font-variant-numeric: lining-nums; }
-.heroSmall { font-family: var(--serif); font-size: 48px; line-height: 1; margin: 8px 0 12px; font-variant-numeric: lining-nums; }
-.observed { border-left: 1px solid var(--rule); padding-left: 32px; }
-.forecastPair { display: grid; grid-template-columns: 1fr 1.35fr; gap: 0 64px; }
-.forecastPair > * { min-width: 0; }
-.odds { list-style: none; border-top: 1px solid var(--ink); }
-.odds li { display: grid; grid-template-columns: 40px 1fr 52px; gap: 14px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
-.odds i { display: block; height: 4px; background: var(--ink); margin-top: 7px; }
-.odds strong { font-family: var(--serif); font-weight: 400; font-size: 22px; text-align: right; }
-.others { color: var(--muted); }
-.rankings { border-top: 1px solid var(--ink); }
-.rankings th { font-weight: 400; font-size: 11px; color: var(--muted); text-align: left; padding: 8px 12px 6px 0; }
-.rankings td { border-top: 1px solid var(--rule); padding: 7px 12px 7px 0; white-space: nowrap; }
-.rankings td:nth-child(1) { font-family: var(--serif); font-size: 17px; width: 32px; }
-.rankings td:nth-child(2) { font-size: 14px; white-space: normal; }
-.rankings td:nth-child(n + 3), .rankings th:nth-child(n + 3) { text-align: right; padding-right: 0; padding-left: 16px; }
-.rankings small { display: block; font-size: 12px; color: var(--muted); }
-.snapshots { list-style: none; border-top: 1px solid var(--ink); font-size: 13px; font-variant-numeric: lining-nums tabular-nums; }
-.snapshots li { display: grid; grid-template-columns: 56px minmax(0, 1fr) 170px 170px; gap: 24px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rule); }
-.snapshots small { color: var(--muted); font-size: 12px; }
-.snapshots strong { font-weight: 600; }
-.whisker { position: relative; height: 12px; margin: 0 6px; }
-.whisker i { position: absolute; top: 5px; height: 2px; background: #B0ADA6; }
-.whisker b { position: absolute; top: 1px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--ink); }
-
 /* Preview banner, and foot of the live page */
 .banner { position: sticky; top: 0; z-index: 5; background: var(--ink); color: var(--ivory); font-size: 13px; }
 .banner div { max-width: 1200px; margin: 0 auto; padding: 10px 40px; }
@@ -182,13 +154,12 @@
 .foot p:first-child { max-width: 640px; }
 
 @media (max-width: 900px) {
-  .opening, .emptyPair, .flip, .obsession, .universe, .forecastLead, .forecastPair { grid-template-columns: minmax(0, 1fr); }
+  .opening, .emptyPair, .flip, .obsession, .universe { grid-template-columns: minmax(0, 1fr); }
   .flip > :first-child { order: 0; }
   .opening { padding: 40px 0 36px; }
   .plate { max-width: 260px; }
   .portrait { max-width: 180px; }
   .communities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .observed { border-left: none; padding-left: 0; }
   .findings { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .methodRow { grid-template-columns: minmax(0, 1fr); }
 }
@@ -197,7 +168,7 @@
   .nav ul { gap: 14px; justify-content: space-between; }
   .nav i { display: none; }
   .studies { grid-template-columns: minmax(0, 1fr); }
-  .entry, .entry:nth-child(even) { padding: 28px 0 30px; border-left: none; }
+  .entry { padding: 28px 0 30px; }
   .title { padding: 36px 0 24px; margin-bottom: 28px; }
   /* The empty frames shrink to fit, so their labels grow to stay readable */
   .frame text { font-size: 21px; }
@@ -207,7 +178,5 @@
   .archive svg { grid-column: 1 / -1; grid-row: 2; }
   .archiveStat:last-child, .archiveAxis { display: none; }
   .communities { grid-template-columns: minmax(0, 1fr); }
-  .snapshots li { grid-template-columns: 56px minmax(0, 1fr); gap: 4px 16px; }
-  .snapshots li > :nth-child(n + 3) { grid-column: 2; }
 }
 @media (prefers-reduced-motion: reduce) { .node, .nodeLabel { transition: none; } }

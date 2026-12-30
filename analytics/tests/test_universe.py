@@ -7,7 +7,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "models"))
 import numpy as np
 import pytest
 
-from observatory import musical_universe as u
+from observatory.musical_universe import musical_universe as u
 from observatory.contracts import check_envelope
 
 START = datetime.datetime(2030, 1, 7, tzinfo=datetime.timezone.utc)

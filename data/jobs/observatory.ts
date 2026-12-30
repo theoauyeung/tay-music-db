@@ -4,7 +4,7 @@
  * pictures, and store it as one file. Reads the listening tables only; writes to the
  * "observatory" storage bucket. A result that failed is not stored, so the last good one stays.
  *
- * First, in analytics/models:  python -m observatory.obsession_analysis result.json  (or musical_universe, wrapped_forecast, listening_states)
+ * First, in analytics/models:  python -m observatory.obsession.obsession_analysis result.json  (or musical_universe.musical_universe, forecast.wrapped_forecast, listening_states.listening_states)
  * Then: npx tsx --tsconfig tsconfig.workers.json data/jobs/observatory.ts --file=result.json [--local=folder]
  *   --local   keep the file in a folder instead: for a preview, nothing is uploaded
  */
@@ -13,6 +13,7 @@ import { dirname, join } from 'path'
 import type { EraMeta } from '@/analytics/site/eras/types'
 import { META_FILE, readFile } from '@/analytics/site/eras/store'
 import { genrePeriods, monthFile, sessionMonths, sessionYears, yearFile, type DraftSession } from '@/analytics/site/observatory/behaviour'
+import { keepForecasts, KINDS, outcomeFileOf, YEARS_FILE, packFile, yearFileOf, isMonthEnd, isOpen, type ForecastArchive, type ForecastYear, type Names, type Outcome } from '@/analytics/site/observatory/forecast'
 import { publishable, type Envelope, type ForecastSnapshot, type Results } from '@/analytics/site/observatory/schemas'
 import { keepSnapshots, SNAPSHOTS_FILE } from '@/analytics/site/observatory/snapshots'
 import { BUCKET, fileOf, LIVE } from '@/analytics/site/observatory/store'
@@ -75,6 +76,36 @@ async function addSessions(db: ReturnType<typeof createServerClient>, e: Envelop
   delete e.sessions
 }
 
+/** The pictures of everyone with a name. A song's cover is that of its album. */
+const portraits = (names: Names): Pictured[] => KINDS.flatMap(kind => Object.entries(names[kind]).map(([id, x]): Pictured => ({
+  entity_type: kind === 'artists' ? 'artist' : kind === 'albums' ? 'album' : 'track', entity_id: id, name: x.name, artist_name: x.artist_name ?? x.name,
+  get image_url() { return x.image_url }, set image_url(url) { x.image_url = url ?? null },
+})))
+
+/** What happened is not a forecast: it is measured again on every run. */
+async function addOutcomes(outcomes: Outcome[], read: <T>(name: string) => Promise<T | null>, write: (name: string, value: unknown) => Promise<void>) {
+  for (const o of outcomes) await write(outcomeFileOf(o.year), o)
+  await write(YEARS_FILE, [...new Set([...await read<number[]>(YEARS_FILE) ?? [], ...outcomes.map(o => o.year)])].sort())
+}
+
+/** The Forecast pages: earlier forecasts, the simulated years and what happened. A forecast that is stored is never replaced. */
+async function addForecasts(db: ReturnType<typeof createServerClient>, archive: ForecastArchive, read: <T>(name: string) => Promise<T | null>, write: (name: string, value: unknown) => Promise<void>) {
+  const { years, outcomes, packs } = archive, newest = packs.at(-1)?.as_of
+  const merged = await Promise.all(years.map(async y => keepForecasts(await read<ForecastYear>(yearFileOf(y.year)), y)))
+  const items = [...merged.map(m => m.year), ...outcomes].flatMap(x => portraits(x.names))
+  await addPictures(db, items, items.map(x => ({ ...x, image_url: x.image_url })))
+  // The simulated years go first: a summary that is stored would keep them from being stored later
+  const added = new Set(merged.flatMap(m => m.added))
+  for (const p of packs) for (const what of ['futures', 'scenario'] as const) {
+    if (!p[what]) continue
+    if (added.has(p.as_of) && isMonthEnd(p.as_of)) await write(packFile(what, p.as_of), p[what])
+    if (p.as_of === newest) await write(packFile(what, 'current'), p[what])
+  }
+  for (const m of merged) await write(yearFileOf(m.year.year), m.year)
+  await addOutcomes(outcomes, read, write)
+  console.log(`${added.size} forecasts added to the archive, ${items.filter(x => !x.image_url).length} names without a picture`)
+}
+
 async function main() {
   const result = JSON.parse(readFileSync(args.file, 'utf8')) as Result
   const FEATURE = LIVE.find(f => f === result.feature)
@@ -98,6 +129,19 @@ async function main() {
   await addPictures(db, items, before ? pictured(before) : undefined)
 
   if (result.feature === 'wrapped_forecast') {
+    const draft = result as Envelope<'wrapped_forecast'> & { archive?: ForecastArchive }
+    if (!draft.archive) throw new Error('Not published: the forecast came without its archive')
+    const { result: { year } } = draft
+    if (!isOpen(year, draft.data_end)) {
+      // January: the year before gets its ending, and the new one waits. The run of February works January out again
+      const over = draft.archive.outcomes.filter(o => o.year < year)
+      await addPictures(db, over.flatMap(o => portraits(o.names)))
+      await addOutcomes(over, read, write)
+      console.log(`The forecast of ${year} opens on 1 February: only the end of the year before was stored`)
+      return
+    }
+    await addForecasts(db, draft.archive, read, write)
+    delete draft.archive
     const forecast = (result as Envelope<'wrapped_forecast'>).result
     const kept = keepSnapshots(await read<ForecastSnapshot[]>(SNAPSHOTS_FILE) ?? [], forecast.snapshots)
     forecast.snapshots = kept.shown

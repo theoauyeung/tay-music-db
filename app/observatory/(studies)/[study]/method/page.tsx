@@ -10,7 +10,8 @@ import { BehindTheModel } from '../../states/BehindTheModel'
 interface Props { params: Promise<{ study: string }> }
 
 export const dynamicParams = false
-export const generateStaticParams = () => STUDIES.map(x => ({ study: x.anchor }))
+/** The Forecast explains itself on a page of its own design. */
+export const generateStaticParams = () => STUDIES.filter(x => x.anchor !== 'forecast').map(x => ({ study: x.anchor }))
 const find = async ({ params }: Props) => { const { study } = await params; return STUDIES.find(x => x.anchor === study) as Study }
 
 /** Reached only by the button on the study's page, so search engines are asked to leave it out. */
