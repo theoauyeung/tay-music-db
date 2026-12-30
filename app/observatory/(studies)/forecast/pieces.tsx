@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import type { ForecastYear, Kind, Name, PastForecast } from '@/analytics/site/observatory/forecast'
 import { Artwork } from '@/app/components/Artwork'
 import { day, dayIndex } from '@/app/observatory/parts'
@@ -58,14 +58,17 @@ export function Pick({ label, value, onChange, children }: { label: string; valu
 }
 
 /** Move through the forecasts of a year. */
-export function Scrubber({ year, forecasts, at, onChange, note }: { year: number; forecasts: PastForecast[]; at: number; onChange: (i: number) => void; note?: ReactNode }) {
+export function Scrubber({ year, forecasts, at, onChange, note, slower = 1 }: { year: number; forecasts: PastForecast[]; at: number; onChange: (i: number) => void; note?: ReactNode; slower?: number }) {
   const [playing, setPlaying] = useState(false), last = forecasts.length - 1
+  // Drawing the page again, as pointing at the chart does, must not start the wait anew
+  const change = useRef(onChange)
+  useEffect(() => { change.current = onChange })
   useEffect(() => {
     if (!playing) return
     if (at >= last) { setPlaying(false); return }
-    const t = setTimeout(() => onChange(at + 1), forecasts.length > 20 ? 220 : 700)
+    const t = setTimeout(() => change.current(at + 1), (forecasts.length > 20 ? 220 : 700) * slower)
     return () => clearTimeout(t)
-  }, [playing, at, last, onChange, forecasts.length])
+  }, [playing, at, last, slower, forecasts.length])
   return (
     <div className={s.scrubber}>
       <button type="button" className={s.button} disabled={!last} onClick={() => { if (!playing && at >= last) onChange(0); setPlaying(!playing) }}>{playing ? 'Pause' : 'Play the year'}</button>

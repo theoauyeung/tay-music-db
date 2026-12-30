@@ -26,7 +26,7 @@ export function RaceView({ opening }: { opening: Season }) {
         <Choice label="Ranking" value={kind} onChange={setKind} options={KIND_NAMES} />
       </div>
       {file.failed && <Failed retry={file.retry} />}
-      <Scrubber year={y.year} forecasts={y.forecasts} at={at} onChange={i => setDate(y.forecasts[i].as_of)} note={<> · {left} {left === 1 ? 'day' : 'days'} left · {f.how === 'published' ? 'published at the time' : 'reconstructed'}</>} />
+      <Scrubber slower={4} year={y.year} forecasts={y.forecasts} at={at} onChange={i => setDate(y.forecasts[i].as_of)} note={<> · {left} {left === 1 ? 'day' : 'days'} left · {f.how === 'published' ? 'published at the time' : 'reconstructed'}</>} />
       <Story year={y} kind={kind} at={at} />
       <Standings rows={rows} kind={kind} names={names} leaders={leaders[kind]} then={then} year={y.year} span={span} setSpan={setSpan} />
       <Section id="lines" title="How the chances moved" aside={<Choice label="Chance of finishing" value={goal} onChange={setGoal} options={GOALS} />}>
