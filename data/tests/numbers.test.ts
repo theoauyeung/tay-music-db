@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { FakeDb } from '@/data/database/memory'
 import { toEntries, type Entry } from '@/data/hundred/collection'
+import { found } from '@/data/hundred/find'
 import { mainArtists, numbers } from '@/data/hundred/numbers'
 import { albumYear, firstYear } from '@/data/hundred/released'
 import { fillYears, readYears } from '@/data/hundred/years'
@@ -17,7 +18,7 @@ describe('the numbers', () => {
     const n = numbers(entries(...rows), {})
     expect(n).toMatchObject({ songs: 4, artists: 3, albums: 3, span: { from: 1971, to: 2003 }, topDecades: [1990], topArtists: ['Oasis'], undated: 0 })
     expect(n.decades).toEqual([{ decade: 1970, songs: 1 }, { decade: 1980, songs: 0 }, { decade: 1990, songs: 2 }, { decade: 2000, songs: 1 }])
-    expect(numbers(entries(...[...rows].reverse()), {})).toEqual(n)
+    expect(numbers(entries(...[...rows].reverse()), {})).toEqual({ ...n, ranking: expect.anything() })
   })
   it('leave songs without a year out of the dates, and nowhere else', () => {
     const e = entries(['A', 'X', 'One'], ['B', 'Y', 'Two'])
@@ -27,6 +28,10 @@ describe('the numbers', () => {
   it('prefer a year set by hand', () => {
     const e = entries(['A', 'X', 'One', 1969])
     expect(numbers(e, { [e[0].key]: 2009 }).span).toEqual({ from: 1969, to: 1969 })
+  })
+  it('put the artist with the higher song first when two are tied', () => {
+    const n = numbers(entries(['A', 'Zed'], ['B', 'Two'], ['C', 'Abba'], ['D', 'Two']), {})
+    expect(n.ranking).toEqual([{ name: 'Two', songs: 2, rank: 1 }, { name: 'Zed', songs: 1, rank: 2 }, { name: 'Abba', songs: 1, rank: 2 }])
   })
   it('name every artist and decade that is tied', () => {
     const n = numbers(entries(['A', 'X', '1', 1990], ['B', 'Y', '2', 2000]), {})
@@ -41,6 +46,15 @@ describe('the numbers', () => {
   })
   it('take two editions of an album as one', () => {
     expect(numbers(entries(['A', 'The Beatles', 'Abbey Road'], ['B', 'The Beatles', 'Abbey Road (Remastered 2009)'], ['C', 'Someone', 'Abbey Road']), {}).albums).toBe(2)
+  })
+})
+
+describe('the search', () => {
+  it.each([['radioh', true], ['Karma radiohead', true], ['karma police', true], ['  ', true], ['adiohead', false], ['karma oasis', false], ['!?', false]])('for "%s"', (q, hit) => {
+    expect(found(q, { title: 'Karma Police', artist: 'Radiohead' })).toBe(hit)
+  })
+  it('does not mind accents, dots and apostrophes', () => {
+    expect([['mkgee', 'Mk.gee'], ['mk.gee', 'Mk.gee'], ['beyonce', 'Beyoncé'], ["gallagher's", 'Noel Gallagher’s High Flying Birds'], ['gallaghers', "Noel Gallagher's High Flying Birds"]].map(([q, artist]) => found(q, { title: 'x', artist }))).toEqual([true, true, true, true, true])
   })
 })
 

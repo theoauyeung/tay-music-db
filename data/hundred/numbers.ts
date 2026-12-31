@@ -1,6 +1,6 @@
 /**
  * The collection in numbers: a description of the hand-picked list and nothing else. Every song
- * counts once, whatever its rank and however often it was played.
+ * counts once, whatever its rank and however often it was played. Ranks only order artists that are tied.
  */
 import { normName } from '@/analytics/site/attribution'
 import { albumTitle } from '@/analytics/site/eras/build'
@@ -19,7 +19,7 @@ export interface Numbers {
   /** All that share the highest count. */
   topDecades: number[]
   topArtists: string[]
-  /** Every artist: most songs first, then by name. */
+  /** Every artist: most songs first, and of those with equally many the one whose best song stands higher. */
   ranking: Ranked[]
   /** Songs whose first release is not known. They are left out of the span and the decades. */
   undated: number
@@ -45,9 +45,11 @@ export function numbers(entries: Entry[], years: Record<string, number | null>):
   const most = <K>(m: Map<K, number>) => { const top = Math.max(0, ...m.values()); return [...m].filter(([, n]) => n === top).map(([k]) => k) }
 
   const artists = mainArtists(entries.map(e => e.artist))
-  const perArtist = count(artists), topArtists = most(perArtist).sort((a, b) => a.localeCompare(b))
-  const sorted = [...perArtist].map(([name, songs]) => ({ name, songs })).sort((a, b) => b.songs - a.songs || a.name.localeCompare(b.name))
-  const ranking = sorted.map(a => ({ ...a, rank: sorted.findIndex(b => b.songs === a.songs) + 1 }))
+  const perArtist = count(artists)
+  const best = (name: string) => Math.min(...entries.filter((_, i) => artists[i] === name).map(e => e.rank))
+  const sorted = [...perArtist].map(([name, songs]) => ({ name, songs, best: best(name) })).sort((a, b) => b.songs - a.songs || a.best - b.best)
+  const ranking = sorted.map(({ name, songs }) => ({ name, songs, rank: sorted.findIndex(b => b.songs === songs) + 1 }))
+  const topArtists = ranking.filter(a => a.rank === 1).map(a => a.name)
 
   const known = entries.map(e => e.year ?? years[e.key] ?? null).filter((y): y is number => y !== null)
   const span = known.length ? { from: Math.min(...known), to: Math.max(...known) } : null

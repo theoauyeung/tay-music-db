@@ -1,9 +1,9 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { Masthead } from '@/app/components/Masthead'
-import { displayTitle, fullTitleHint } from '@/app/components/titles'
-import { Picture } from '@/app/eras/Picture'
-import type { Collection, Entry } from '@/data/hundred/collection'
+import type { Collection } from '@/data/hundred/collection'
+import { mainArtists } from '@/data/hundred/numbers'
+import { Chart } from './Chart'
 import { ME } from './me'
 import { Numbers } from './Numbers'
 import s from './about.module.css'
@@ -34,33 +34,11 @@ export function About({ collection, years = {} }: { collection: Collection | nul
           {collection && <p className={s.updated}>Last updated {day(collection.published_at)}</p>}
         </header>
         {collection?.entries.length
-          ? <ol className={s.chart}>{collection.entries.map(e => <li key={e.id}><Song entry={e} /></li>)}</ol>
+          ? <Chart entries={collection.entries} artists={mainArtists(collection.entries.map(e => e.artist))} />
           : <p className={s.empty}>The list is still being written.</p>}
       </section>
 
       <footer className={s.foot}><Link href="/about/edit" rel="nofollow" prefetch={false}>Edit collection</Link></footer>
     </div>
-  )
-}
-
-function Song({ entry: e }: { entry: Entry }) {
-  const row = <>
-    <span className={s.rank}>{e.rank}</span>
-    <Picture px={250} src={e.image} alt="" kind="album" size={52} />
-    <span className={s.song}>
-      <b title={fullTitleHint(e.title)}>{displayTitle(e.title)}</b>
-      <small>{e.artist}<span className={s.inline}> · {e.album}</span></small>
-    </span>
-    <span className={s.album}>{e.album}</span>
-  </>
-  if (!e.note) return <div className={s.row}>{row}<span className={s.arrow} /></div>
-  return (
-    <details>
-      <summary className={s.row}>
-        {row}
-        <svg className={s.arrow} viewBox="0 0 20 20" aria-hidden><path d="m5 8 5 5 5-5" /></svg>
-      </summary>
-      <p className={s.note}>{e.note}</p>
-    </details>
   )
 }

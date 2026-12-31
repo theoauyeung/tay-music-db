@@ -16,6 +16,15 @@
 .updated { font-size: 12px; color: var(--muted); margin-top: 14px; }
 .empty { font-size: 14px; color: var(--muted); padding: 26px 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); }
 
+.filters { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 12px 32px; }
+.filters input, .filters select { width: 100%; height: 44px; border: none; border-bottom: 1px solid var(--rule); border-radius: 0; background: transparent; color: var(--ink); font-family: var(--sans); font-size: 16px; }
+.filters input { padding: 0; appearance: none; }
+.filters input::placeholder { color: var(--muted); opacity: 1; }
+.filters input::-webkit-search-cancel-button { display: none; }
+.filters :is(input, select):focus-visible { outline: none; border-bottom-color: var(--ink); box-shadow: 0 1px 0 var(--ink); }
+.found { min-height: 44px; padding: 12px 0; font-size: 13px; line-height: 20px; color: var(--muted); }
+.found button { margin-left: 8px; padding: 0; border: none; background: none; color: var(--ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
 .chart { list-style: none; border-top: 1px solid var(--ink); }
 .chart li { border-bottom: 1px solid #E5E2D9; }
 .row { display: flex; align-items: center; gap: 18px; min-height: 68px; padding: 7px 0; }
@@ -42,6 +51,7 @@
   .me { grid-template-columns: 1fr; gap: 22px; padding: 28px 0 32px; }
   .photo { width: 200px; }
   .hundred { padding: 36px 0 28px; }
+  .filters { grid-template-columns: 1fr; }
   .row { gap: 12px; }
   .rank { width: 32px; font-size: 18px; }
   .song b { font-size: 17px; white-space: normal; overflow-wrap: anywhere; }
