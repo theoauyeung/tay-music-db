@@ -1,5 +1,6 @@
 import type { Entry } from '@/data/hundred/collection'
 import { numbers } from '@/data/hundred/numbers'
+import { Artists } from './Artists'
 import s from './numbers.module.css'
 
 const plural = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`
@@ -11,7 +12,7 @@ export function Numbers({ entries, years }: { entries: Entry[]; years: Record<st
   const most = Math.max(1, ...n.decades.map(d => d.songs))
   const decade = n.topDecades.length === 0 ? ['–', 'not known yet'] : n.topDecades.length === 1 ? [`${n.topDecades[0]}s`, plural(most, 'song', 'songs')]
     : n.topDecades.length === 2 ? [n.topDecades.map(d => `${d}s`).join(', '), `tied at ${plural(most, 'song', 'songs')}`] : ['A tie', `between ${n.topDecades.length} decades`]
-  const top = n.leading[0].songs
+  const top = n.ranking[0].songs
   const artist = n.topArtists.length === 1 ? [n.topArtists[0], plural(top, 'song', 'songs')]
     : n.topArtists.length === 2 ? [n.topArtists.join(', '), `tied at ${plural(top, 'song', 'songs')}`] : ['A tie', `between ${n.topArtists.length} artists`]
   const years_ = n.span ? n.span.to - n.span.from : 0
@@ -45,13 +46,7 @@ export function Numbers({ entries, years }: { entries: Entry[]; years: Record<st
           )}
           {n.undated > 0 && <p>{n.decades.length ? `${plural(n.undated, 'song', 'songs')} without a known release date ${n.undated === 1 ? 'is' : 'are'} left out.` : 'The release dates are still being looked up.'}</p>}
         </div>
-        <div>
-          <h3>Most represented artists</h3>
-          {top > 1 ? <>
-            <ol className={s.artists}>{n.leading.map(a => <li key={a.name}><i>{a.rank}</i><span>{a.name}</span><b>{a.songs}<span className={s.hidden}> {a.songs === 1 ? 'song' : 'songs'}</span></b></li>)}</ol>
-            {n.tiedBelow > 0 && <p>{plural(n.tiedBelow, 'more artist has', 'more artists have')} {plural(n.leading[n.leading.length - 1].songs, 'song', 'songs')} as well.</p>}
-          </> : <p>{n.artists === 1 ? `Only ${n.topArtists[0]} so far.` : 'No artist appears more than once so far.'}</p>}
-        </div>
+        <Artists ranking={n.ranking} />
       </div>
     </section>
   )

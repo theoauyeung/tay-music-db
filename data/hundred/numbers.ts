@@ -6,7 +6,8 @@ import { normName } from '@/analytics/site/attribution'
 import { albumTitle } from '@/analytics/site/eras/build'
 import type { Entry } from './collection'
 
-export interface Counted { name: string; songs: number }
+/** Those with equal counts share a rank. */
+export interface Ranked { name: string; songs: number; rank: number }
 export interface Numbers {
   songs: number
   artists: number
@@ -18,15 +19,12 @@ export interface Numbers {
   /** All that share the highest count. */
   topDecades: number[]
   topArtists: string[]
-  /** Most songs first, then by name; those with equal counts share a rank. */
-  leading: Array<Counted & { rank: number }>
-  /** How many artists have as many songs as the last one in `leading` and did not fit. */
-  tiedBelow: number
+  /** Every artist: most songs first, then by name. */
+  ranking: Ranked[]
   /** Songs whose first release is not known. They are left out of the span and the decades. */
   undated: number
 }
 
-export const LEADING = 5
 const GUESTS = /\s*[([]?\s*\b(?:feat\.?|ft\.?|featuring)\s.*$/i
 
 /**
@@ -48,9 +46,8 @@ export function numbers(entries: Entry[], years: Record<string, number | null>):
 
   const artists = mainArtists(entries.map(e => e.artist))
   const perArtist = count(artists), topArtists = most(perArtist).sort((a, b) => a.localeCompare(b))
-  const ranked = [...perArtist].map(([name, songs]) => ({ name, songs })).sort((a, b) => b.songs - a.songs || a.name.localeCompare(b.name))
-  const leading = ranked.slice(0, LEADING).map(a => ({ ...a, rank: ranked.findIndex(b => b.songs === a.songs) + 1 }))
-  const last = leading[leading.length - 1]?.songs
+  const sorted = [...perArtist].map(([name, songs]) => ({ name, songs })).sort((a, b) => b.songs - a.songs || a.name.localeCompare(b.name))
+  const ranking = sorted.map(a => ({ ...a, rank: sorted.findIndex(b => b.songs === a.songs) + 1 }))
 
   const known = entries.map(e => e.year ?? years[e.key] ?? null).filter((y): y is number => y !== null)
   const span = known.length ? { from: Math.min(...known), to: Math.max(...known) } : null
@@ -62,7 +59,7 @@ export function numbers(entries: Entry[], years: Record<string, number | null>):
     songs: entries.length, artists: perArtist.size,
     // One album in its remastered and its plain edition is one album; two artists' "Greatest Hits" are two
     albums: new Set(entries.map((e, i) => `${normName(artists[i])}|${normName(albumTitle(e.album))}`)).size,
-    span, decades, topDecades: most(perDecade).sort((a, b) => a - b), topArtists, leading,
-    tiedBelow: ranked.slice(LEADING).filter(a => a.songs === last).length, undated: entries.length - known.length,
+    span, decades, topDecades: most(perDecade).sort((a, b) => a - b), topArtists, ranking,
+    undated: entries.length - known.length,
   }
 }

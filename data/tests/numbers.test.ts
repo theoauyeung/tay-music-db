@@ -30,9 +30,9 @@ describe('the numbers', () => {
   })
   it('name every artist and decade that is tied', () => {
     const n = numbers(entries(['A', 'X', '1', 1990], ['B', 'Y', '2', 2000]), {})
-    expect([n.topArtists, n.topDecades, n.leading.map(a => a.rank)]).toEqual([['X', 'Y'], [1990, 2000], [1, 1]])
+    expect([n.topArtists, n.topDecades, n.ranking.map(a => a.rank)]).toEqual([['X', 'Y'], [1990, 2000], [1, 1]])
     const many = numbers(entries(...'abcdefg'.split('').map((x): Row => [x, `Artist ${x}`])), {})
-    expect([many.leading.length, many.tiedBelow]).toEqual([5, 2])
+    expect([many.ranking.length, many.ranking.at(-1)]).toEqual([7, { name: 'Artist g', songs: 1, rank: 1 }])
   })
   it('count a collaboration for its main artist, and never cut a name in two', () => {
     expect(mainArtists(['Drake, Rihanna', 'Drake', 'Dave (feat. Tems)', 'Dave'])).toEqual(['Drake', 'Drake', 'Dave', 'Dave'])
