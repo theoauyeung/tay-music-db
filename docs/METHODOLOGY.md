@@ -23,8 +23,10 @@ estimate in `analytics/site/listening-time.ts`.
 4. **Doubles count once.** Many plays arrive through both connections. A Last.fm
    start and a Spotify end of the same song that fit one playback are paired one to
    one, so a replay stays a play of its own. A song paused halfway and finished
-   later is one play too: its start and its end are paired up to 3 hours apart, if
-   nothing else happened in between. Spotify's end usually arrives 8 to 10 seconds
+   later is one play too: a start and a later end of the same song, each without a
+   partner, are paired up to 3 hours apart, also with other songs in between. A real
+   second play would have left a start and an end of its own. A song logged as started
+   again before it could have finished belongs to the same play. Spotify's end usually arrives 8 to 10 seconds
    after the next song has started, so an end up to 15 seconds after a start
    belongs to the song before it. If Spotify reports two ends after one start, too
    close together for two full plays, only the last one counts. The second copy is
@@ -68,6 +70,8 @@ On 1 January 2027 the late ends were found to hide most pauses: the end of the s
 before looked like another play in between, so a paused song counted twice. Allowing
 for them removed 18 double plays since 14 December and restored one that had been
 dropped. Spotify's export covers four of the 18 and shows a single full play each time.
+Pairing late ends with other songs in between removed 13 more. Spotify's export cannot
+settle all of these; the listener confirmed five of the songs as one play each.
 
 Wrapped's own total was compared too. Plays of 30 seconds or more, private sessions
 included, come within 10 minutes of the 2026 figure if counting stopped on 15

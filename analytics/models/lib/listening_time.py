@@ -92,15 +92,21 @@ def _find_doubles(spans: list[dict]) -> set[str]:
         paired |= ids
         doubles.add(b["l"]["id"] if a["kind"] == "measured" else a["l"]["id"])
 
-    # Paused halfway: the start is followed directly by the end of the same song
-    events = _in_order([s for s in spans if s["l"]["id"] not in doubles])
-    for a, b in zip(events, events[1:]):
-        if a["kind"] != "start" or b["kind"] == "start" or _via_lastfm(b["l"]) or {a["l"]["id"], b["l"]["id"]} & paired:
+    # Paused halfway, or reported late: a start and a later end of the same song, each without a partner, are one play
+    waiting: dict[str, list[dict]] = {}
+    for s in _in_order([s for s in spans if s["l"]["id"] not in doubles | paired and s["l"].get("track_name")]):
+        starts = waiting.setdefault(song_title(s["l"]["track_name"]), [])
+        if s["kind"] == "start":
+            starts.append(s)
             continue
-        if not _same_song(a, b) or b["start"] - a["start"] > PAUSED_MS:
+        if _via_lastfm(s["l"]) or not starts or s["start"] - starts[-1]["start"] > PAUSED_MS:
             continue
-        paired |= {a["l"]["id"], b["l"]["id"]}
+        a = starts.pop()
         doubles.add(a["l"]["id"])
+        # Logged as started again before it could have finished: still the same play
+        while starts and s["known"] and a["start"] - starts[-1]["start"] < s["ms"] - LATE_END_MS:
+            a = starts.pop()
+            doubles.add(a["l"]["id"])
     return doubles
 
 

@@ -144,16 +144,27 @@ function findDoubles(all: Span[]): Set<string> {
     doubles.add(a.kind === 'measured' ? b.l.id : a.l.id)
   }
 
-  // Paused halfway: the start is followed directly by the end of the same song
-  const events = inOrder(spans.filter(s => !doubles.has(s.l.id)))
-  events.slice(1).forEach((b, i) => {
-    const a = events[i]
-    if (a.kind !== 'start' || b.kind === 'start' || viaLastfm(b.l) || paired.has(a.l.id) || paired.has(b.l.id)) return
-    if (!sameSong(a, b)) return
-    if (b.start - a.start > PAUSED_MS) return
-    paired.add(a.l.id).add(b.l.id)
+  // Paused halfway, or reported late: a start and a later end of the same song, each
+  // without a partner, are one play, also with other songs in between. A real second
+  // play would have left a start and an end of its own. Five such pairs the export
+  // could not settle were each confirmed as one play by the listener (2027-01-01).
+  const waiting = new Map<string, Span[]>()
+  for (const s of inOrder(spans.filter(x => !doubles.has(x.l.id) && !paired.has(x.l.id) && x.l.track_name))) {
+    const title = songTitle(s.l.track_name!)
+    if (s.kind === 'start') { waiting.set(title, [...(waiting.get(title) ?? []), s]); continue }
+    if (viaLastfm(s.l)) continue
+    const starts = waiting.get(title) ?? []
+    let a = starts.at(-1)
+    if (!a || s.start - a.start > PAUSED_MS) continue
     doubles.add(a.l.id)
-  })
+    starts.pop()
+    // Logged as started again before it could have finished: still the same play
+    for (let b = starts.at(-1); b && s.known && a.start - b.start < s.ms - LATE_END_MS; b = starts.at(-1)) {
+      doubles.add(b.l.id)
+      starts.pop()
+      a = b
+    }
+  }
   return doubles
 }
 
