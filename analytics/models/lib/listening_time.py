@@ -26,6 +26,7 @@ def _instant(value) -> datetime.datetime:
 
 
 CLOCK_MS = 10_000          # the two connections' clocks may differ by this much
+LATE_END_MS = 15_000       # Spotify reports an end up to this long after Last.fm logged the next start
 EARLY_START_MS = 120_000   # Last.fm sometimes logs a start this much too early
 PAUSED_MS = 10_800_000     # a song paused halfway may end this much later than it would have
 
@@ -34,10 +35,42 @@ def _via_lastfm(l: dict) -> bool:
     return "lastfm" in (l.get("client") or "").lower()
 
 
+def _in_order(spans: list[dict]) -> list[dict]:
+    """The order things happened: an end reported late goes before the start of the next song."""
+    return sorted(spans, key=lambda s: (s["start"] + LATE_END_MS if s["kind"] == "start" else s["end"], s["l"]["id"]))
+
+
+def _same_song(a: dict, b: dict) -> bool:
+    from lib.identity import song_title
+
+    titles = [s["l"].get("track_name") for s in (a, b)]
+    return all(titles) and song_title(titles[0]) == song_title(titles[1])
+
+
+def _find_stray_ends(spans: list[dict]) -> set[str]:
+    """Ends reported in the middle of a play: one start, then two ends too close together for two full plays. The last is real."""
+    stray: set[str] = set()
+    events, start = _in_order(spans), None
+    for s, after in zip(events, events[1:] + [None]):
+        if s["kind"] == "start":
+            start = s
+            continue
+        unfinished = (start and s["kind"] == "end" and s["known"] and _same_song(start, s)
+                      and s["end"] - start["start"] < s["ms"] - LATE_END_MS)
+        if (unfinished and after and after["kind"] != "start" and not _via_lastfm(after["l"]) and after["known"]
+                and _same_song(s, after) and after["end"] - s["end"] < s["ms"] - LATE_END_MS):
+            stray.add(s["l"]["id"])
+        else:
+            start = None
+    return stray
+
+
 def _find_doubles(spans: list[dict]) -> set[str]:
     """Plays stored once per connection: paired one to one, closest first; the measured or Spotify copy stays."""
     from lib.identity import song_title
 
+    doubles = _find_stray_ends(spans)
+    spans = [s for s in spans if s["l"]["id"] not in doubles]
     others: dict[str, list[dict]] = {}
     for s in spans:
         if not _via_lastfm(s["l"]) and s["l"].get("track_name"):
@@ -52,7 +85,6 @@ def _find_doubles(spans: list[dict]) -> set[str]:
             if b["start"] - EARLY_START_MS <= a["start"] <= max(b["end"] - CLOCK_MS, b["start"] + CLOCK_MS):
                 pairs.append((abs(a["start"] - b["start"]), a["l"]["id"], a, b))
     paired: set[str] = set()
-    doubles: set[str] = set()
     for _, _, a, b in sorted(pairs, key=lambda p: p[:2]):
         ids = {a["l"]["id"], b["l"]["id"]}
         if ids & paired:
@@ -61,13 +93,11 @@ def _find_doubles(spans: list[dict]) -> set[str]:
         doubles.add(b["l"]["id"] if a["kind"] == "measured" else a["l"]["id"])
 
     # Paused halfway: the start is followed directly by the end of the same song
-    events = sorted((s for s in spans if s["l"]["id"] not in doubles),
-                    key=lambda s: (s["start"] if s["kind"] == "start" else s["end"], s["l"]["id"]))
+    events = _in_order([s for s in spans if s["l"]["id"] not in doubles])
     for a, b in zip(events, events[1:]):
         if a["kind"] != "start" or b["kind"] == "start" or _via_lastfm(b["l"]) or {a["l"]["id"], b["l"]["id"]} & paired:
             continue
-        titles = [s["l"].get("track_name") for s in (a, b)]
-        if not all(titles) or song_title(titles[0]) != song_title(titles[1]) or b["start"] - a["start"] > PAUSED_MS:
+        if not _same_song(a, b) or b["start"] - a["start"] > PAUSED_MS:
             continue
         paired |= {a["l"]["id"], b["l"]["id"]}
         doubles.add(a["l"]["id"])
@@ -93,14 +123,12 @@ def estimate_ms(listens: list[dict], track_durations: dict[str, int | None]) -> 
         ms = real if real is not None else known(l) or fallback
         at = _instant(l["measured_ts"] if real is not None else l["listened_at"]).timestamp() * 1000
         if real is None and _via_lastfm(l):
-            spans.append({"l": l, "start": at, "end": at + ms, "ms": ms, "kind": "start"})
+            spans.append({"l": l, "start": at, "end": at + ms, "ms": ms, "known": known(l) is not None, "kind": "start"})
         else:
-            spans.append({"l": l, "start": at - ms, "end": at, "ms": ms, "kind": "measured" if real is not None else "end"})
+            spans.append({"l": l, "start": at - ms, "end": at, "ms": ms, "known": real is not None or known(l) is not None, "kind": "measured" if real is not None else "end"})
 
     doubles = _find_doubles(spans)
-    # A start goes after an end logged in the same moments: that play came before it
-    ordered = sorted((s for s in spans if s["l"]["id"] not in doubles),
-                     key=lambda s: s["start"] + CLOCK_MS if s["kind"] == "start" else s["end"])
+    ordered = _in_order([s for s in spans if s["l"]["id"] not in doubles])
     out: dict[str, float] = {i: 0 for i in doubles}
     prev = None
     for i, s in enumerate(ordered):

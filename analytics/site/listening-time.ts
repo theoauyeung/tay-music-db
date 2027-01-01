@@ -67,6 +67,12 @@ export interface DurationEstimate {
 
 /** Clocks of the two connections may differ by this much. */
 const CLOCK_MS = 10_000
+/**
+ * Spotify's connection reports an end late, usually 8 to 10 seconds after Last.fm
+ * has logged the start of the next song (14 at most, December 2026). An end this
+ * soon after a start belongs to the play before it.
+ */
+const LATE_END_MS = 15_000
 /** Last.fm sometimes logs a start this much too early (see data/spotify/history.ts). */
 const EARLY_START_MS = 120_000
 /**
@@ -82,12 +88,38 @@ const measuredMs = (l: DurationListen) => (l.measured_ts && l.measured_ms != nul
 
 interface Span { l: DurationListen; start: number; end: number; ms: number; known: boolean; kind: 'measured' | 'start' | 'end' }
 
+/** All plays in the order they happened: an end reported late goes before the start of the next song. */
+const moment = (s: Span) => (s.kind === 'start' ? s.start + LATE_END_MS : s.end)
+const inOrder = (spans: Span[]) => [...spans].sort((x, y) => moment(x) - moment(y) || (x.l.id < y.l.id ? -1 : 1))
+const sameSong = (a: Span, b: Span) => !!a.l.track_name && !!b.l.track_name && songTitle(a.l.track_name) === songTitle(b.l.track_name)
+
+/**
+ * Ends that Spotify's connection reported in the middle of a play. One start is
+ * followed by two ends of the same song and nothing else: the first too soon for
+ * the song to have finished, the second too soon after it for another full play.
+ * That is one play, and the last end is the real one. Without a start, or with an
+ * unknown track length, nothing shows this and both ends stay.
+ */
+function findStrayEnds(spans: Span[]): Set<string> {
+  const stray = new Set<string>(), events = inOrder(spans)
+  let start: Span | null = null
+  events.forEach((s, i) => {
+    if (s.kind === 'start') { start = s; return }
+    const next = events[i + 1]
+    const unfinished = start && s.kind === 'end' && s.known && sameSong(start, s) && s.end - start.start < s.ms - LATE_END_MS
+    if (unfinished && next && next.kind !== 'start' && !viaLastfm(next.l) && next.known && sameSong(s, next) && next.end - s.end < s.ms - LATE_END_MS) stray.add(s.l.id)
+    else start = null
+  })
+  return stray
+}
+
 /**
  * Plays stored twice, once per connection: Last.fm logged the start, Spotify's
  * connection the end. Paired one to one, closest first, so a replay stays a
  * play. The copy Spotify measured is kept, else the one from Spotify.
  */
-function findDoubles(spans: Span[]): Set<string> {
+function findDoubles(all: Span[]): Set<string> {
+  const doubles = findStrayEnds(all), spans = all.filter(s => !doubles.has(s.l.id))
   const others = new Map<string, Span[]>()
   for (const s of spans) {
     if (viaLastfm(s.l) || !s.l.track_name) continue
@@ -105,7 +137,7 @@ function findDoubles(spans: Span[]): Set<string> {
       if (from >= b.start - EARLY_START_MS && from <= Math.max(b.end - CLOCK_MS, b.start + CLOCK_MS)) pairs.push({ a, b, off: Math.abs(from - b.start) })
     }
   }
-  const paired = new Set<string>(), doubles = new Set<string>()
+  const paired = new Set<string>()
   for (const { a, b } of pairs.sort((x, y) => x.off - y.off || (x.a.l.id < y.a.l.id ? -1 : 1))) {
     if (paired.has(a.l.id) || paired.has(b.l.id)) continue
     paired.add(a.l.id).add(b.l.id)
@@ -113,12 +145,11 @@ function findDoubles(spans: Span[]): Set<string> {
   }
 
   // Paused halfway: the start is followed directly by the end of the same song
-  const moment = (s: Span) => (s.kind === 'start' ? s.start : s.end)
-  const events = spans.filter(s => !doubles.has(s.l.id)).sort((x, y) => moment(x) - moment(y) || (x.l.id < y.l.id ? -1 : 1))
+  const events = inOrder(spans.filter(s => !doubles.has(s.l.id)))
   events.slice(1).forEach((b, i) => {
     const a = events[i]
     if (a.kind !== 'start' || b.kind === 'start' || viaLastfm(b.l) || paired.has(a.l.id) || paired.has(b.l.id)) return
-    if (!a.l.track_name || !b.l.track_name || songTitle(a.l.track_name) !== songTitle(b.l.track_name)) return
+    if (!sameSong(a, b)) return
     if (b.start - a.start > PAUSED_MS) return
     paired.add(a.l.id).add(b.l.id)
     doubles.add(a.l.id)
@@ -150,9 +181,7 @@ export function estimateListenDurations(
       : { l, start: at - ms, end: at, ms, known: real != null || known != null, kind: real != null ? 'measured' : 'end' }
   })
   const doubles = findDoubles(spans)
-  // A start goes after an end logged in the same moments: that play came before it
-  const order = (s: Span) => (s.kind === 'start' ? s.start + CLOCK_MS : s.end)
-  const sorted = spans.filter(s => !doubles.has(s.l.id)).sort((a, b) => order(a) - order(b))
+  const sorted = inOrder(spans.filter(s => !doubles.has(s.l.id)))
 
   const byId = new Map<string, ListenDuration>()
   let prev = previousListenedAt ? new Date(previousListenedAt).getTime() : null

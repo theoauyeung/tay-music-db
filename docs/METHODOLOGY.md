@@ -24,10 +24,13 @@ estimate in `analytics/site/listening-time.ts`.
    start and a Spotify end of the same song that fit one playback are paired one to
    one, so a replay stays a play of its own. A song paused halfway and finished
    later is one play too: its start and its end are paired up to 3 hours apart, if
-   nothing else happened in between. The second copy is left out of every figure;
-   nothing is deleted.
-5. **No other adjustment.** Pauses are not detected (a paused-then-finished play
-   counts at most its track length). The first play after a break is never cut,
+   nothing else happened in between. Spotify's end usually arrives 8 to 10 seconds
+   after the next song has started, so an end up to 15 seconds after a start
+   belongs to the song before it. If Spotify reports two ends after one start, too
+   close together for two full plays, only the last one counts. The second copy is
+   left out of every figure; nothing is deleted.
+5. **No other adjustment.** Nothing reports a pause itself (a paused-then-finished
+   play counts at most its track length). The first play after a break is never cut,
    because there is no recent play to measure it against: a track skipped as the
    first of a session counts in full. Idle time between plays is never counted.
 6. **The uncertain amount.** A play that started more than an hour after the
@@ -60,6 +63,11 @@ length or 4 minutes. Songs paused and finished later counted twice, which put th
 total 4.6% too high. With starts and ends paired across a pause it is under 1%, and
 a single month is off by about 1.5% on average. A play stopped between 30 seconds and
 half its length reaches us through neither connection; an export adds it later.
+
+On 1 January 2027 the late ends were found to hide most pauses: the end of the song
+before looked like another play in between, so a paused song counted twice. Allowing
+for them removed 18 double plays since 14 December and restored one that had been
+dropped. Spotify's export covers four of the 18 and shows a single full play each time.
 
 Wrapped's own total was compared too. Plays of 30 seconds or more, private sessions
 included, come within 10 minutes of the 2026 figure if counting stopped on 15
