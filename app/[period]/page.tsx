@@ -13,6 +13,7 @@ import {
 } from '@/app/components/editorial'
 import { localDate, weeksBetween } from '@/analytics/site/calendar'
 import { TRACKING_START } from '@/analytics/site/periods'
+import { readLastSync, statsUrl, syncMessage } from '@/app/sync'
 import { isHistoryFile, toBatches } from '@/data/spotify/history'
 import type { ImportBatchResult, SpotifyHistoryRecord } from '@/data/spotify/types'
 
@@ -62,19 +63,6 @@ function kicker(stats: StatsResponse, period: PeriodType) {
   return parts.join(' · ').toUpperCase()
 }
 
-// ─── Sync status (independent of the period) ─────────────────────────────────
-
-function useLastSync() {
-  const [lastSync, setLastSync] = useState<string | null>(null)
-  useEffect(() => {
-    fetch('/api/sync/status').then(r => (r.ok ? r.json() : null)).catch(() => null).then(s => {
-      const done = (s?.logs ?? []).find((l: { status: string; completed_at: string | null }) => l.status === 'completed' && l.completed_at)
-      setLastSync(done?.completed_at ?? null)
-    })
-  }, [])
-  return lastSync
-}
-
 // ─── Page ──────────────────────────────────────────────────────────────────────
 
 export default function DashboardPage() {
@@ -98,13 +86,16 @@ export default function DashboardPage() {
   // The action waiting for the admin password, if one was refused without it
   const [locked, setLocked] = useState<'sync' | 'import' | null>(null)
   const [password, setPassword] = useState('')
-  const lastSync = useLastSync()
+  const [lastSync, setLastSync] = useState<string | null>(null)
+  const syncRef = useRef<string | null>(null)
 
-  const fetchStats = useCallback(async (p: PeriodType, off: number) => {
+  /** `look`: first see whether there was a sync since, as on opening the page. */
+  const fetchStats = useCallback(async (p: PeriodType, off: number, look = false) => {
     setStatsLoading(true)
     setStatsError(null)
     try {
-      const res = await fetch(`/api/stats/${p}?offset=${off}`)
+      if (look) setLastSync(syncRef.current = await readLastSync() ?? syncRef.current)
+      const res = await fetch(statsUrl(p, off, syncRef.current))
       if (!res.ok) {
         const body = await res.json().catch(() => ({}))
         setStatsError(body.error ?? 'Failed to load')
@@ -123,7 +114,7 @@ export default function DashboardPage() {
     // ?offset=-1 is the previous period (the Listening Calendar links use it)
     const fromUrl = Math.min(0, parseInt(new URLSearchParams(window.location.search).get('offset') ?? '0') || 0)
     setOffset(fromUrl)
-    fetchStats(period, fromUrl)
+    fetchStats(period, fromUrl, true)
   }, [period, validPeriod, fetchStats, router])
 
   if (!validPeriod) return null
@@ -161,8 +152,8 @@ export default function DashboardPage() {
       const res = await adminPost('/api/sync/run', 'sync')
       if (!res) return
       const data = await res.json()
-      setSyncMsg(res.ok ? data.imported ? `Synced — ${plural(data.imported, 'new play')}` : 'Synced — no new plays' : (data.error ?? 'Sync failed'))
-      if (res.ok) fetchStats(period, offset)
+      setSyncMsg(res.ok ? data.error ? 'Sync failed' : syncMessage({ imported: data.imported, newest: data.maxTsSynced }, stats?.timezone) : (data.error ?? 'Sync failed'))
+      if (res.ok) fetchStats(period, offset, true)
     } catch {
       setSyncMsg('Network error')
     } finally {
@@ -202,7 +193,7 @@ export default function DashboardPage() {
       setSyncMsg(`Added ${plural(added, 'play')}; ${matched.toLocaleString()} were already here`)
       setSpotifyFiles(null)
       if (fileInputRef.current) fileInputRef.current.value = ''
-      fetchStats(period, offset)
+      fetchStats(period, offset, true)
     } catch (err) {
       setSyncMsg(`${err instanceof Error ? err.message : 'Import failed'} It is safe to run it again.`)
     } finally {
